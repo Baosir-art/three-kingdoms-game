@@ -1,0 +1,1100 @@
+/* 遊戲主流程：推進事件、結算四維、判定結局 */
+(function () {
+  var STAT_KEYS = ["army", "people", "food", "prestige"];
+
+  var state = createEmptyState();
+
+  function createEmptyState() {
+    return {
+      factionId: null,
+      scenario: null,
+      stats: { army: 50, people: 50, food: 50, prestige: 50 },
+      flags: [],
+      roster: [],
+      historyIds: [],
+      currentEvent: null,
+      turnCount: 0,
+      ending: null,
+      period: 0,
+      entryResolved: {},
+      pendingBios: [],
+      seenBios: [],
+      fallen: [],
+      resumeEventId: "",
+      insertUsed: {},
+      control: {},
+      here: "",
+      mood: null,
+      notices: [],
+      seenStages: [],
+      xinyeSacked: false
+    };
+  }
+
+  function chapterWords(n) {
+    var digit = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+    if (n <= 0) return "第一章";
+    if (n < 10) return "第" + digit[n] + "章";
+    if (n === 10) return "第十章";
+    if (n < 20) return "第十" + digit[n - 10] + "章";
+    return "第" + n + "章";
+  }
+
+  function chapterIndex() {
+    var at = state.seenStages.indexOf(state.period);
+    if (at !== -1) return at + 1;
+    return state.seenStages.length || 1;
+  }
+
+  var ADVISORS = ["諸葛亮", "龐統", "徐庶", "法正", "司馬徽", "李鐵", "胡三"];
+  var CORE_GENERALS = ["關羽", "張飛", "趙雲"];
+
+  function countNames(list, names) {
+    var n = 0;
+    for (var i = 0; i < names.length; i++) {
+      if (list.indexOf(names[i]) !== -1) n += 1;
+    }
+    return n;
+  }
+
+  function advisorCount() {
+    return countNames(state.roster, ADVISORS);
+  }
+
+  function coreDeadCount() {
+    return countNames(state.fallen, CORE_GENERALS);
+  }
+
+  /* 讀取開局數值；劇本沒寫的項目以 50 計算。 */
+  function createStats(initial) {
+    var source = initial || {};
+    var stats = {};
+    for (var i = 0; i < STAT_KEYS.length; i++) {
+      var key = STAT_KEYS[i];
+      stats[key] = typeof source[key] === "number" && isFinite(source[key]) ? source[key] : 50;
+    }
+    return stats;
+  }
+
+  function copyStats(stats) {
+    return {
+      army: stats.army,
+      people: stats.people,
+      food: stats.food,
+      prestige: stats.prestige
+    };
+  }
+
+  function copyMap(source) {
+    var copy = {};
+    if (!source) return copy;
+    for (var key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) copy[key] = source[key];
+    }
+    return copy;
+  }
+
+  function copyBios(list) {
+    var copy = [];
+    if (!list) return copy;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i]) copy.push({
+        name: list[i].name,
+        birthplace: list[i].birthplace,
+        background: list[i].background,
+        personality: list[i].personality,
+        role: list[i].role || "",
+        reason: list[i].reason || ""
+      });
+    }
+    return copy;
+  }
+
+  /* 冇寫兵力上限嘅劇本，仍然用 100 做爆表線。 */
+  function armyLimit() {
+    var scale = state.scenario && state.scenario.armyScale;
+    if (scale && typeof scale.max === "number" && isFinite(scale.max)) return scale.max;
+    return 100;
+  }
+
+  function periodName() {
+    var periods = state.scenario && state.scenario.periods;
+    if (!periods) return "";
+    for (var i = 0; i < periods.length; i++) {
+      if (periods[i] && periods[i].stage === state.period) {
+        if (periods[i].heldName && hasAllFlags(["held_xinye"])) return periods[i].heldName;
+        if (periods[i].byAdvisor) {
+          var present = [];
+          var n;
+          for (n = 0; n < ADVISORS.length; n++) {
+            if (living(ADVISORS[n])) present.push(ADVISORS[n]);
+          }
+          if (present.length === 1 && periods[i].byAdvisor[present[0]]) return periods[i].byAdvisor[present[0]];
+          if (present.length > 1 && periods[i].manyName) return periods[i].manyName;
+        }
+        return periods[i].name || "";
+      }
+    }
+    return "";
+  }
+
+  function hasAllFlags(required) {
+    if (!required || !required.length) return true;
+    for (var i = 0; i < required.length; i++) {
+      if (state.flags.indexOf(required[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  function findEventById(eventId) {
+    if (!eventId || !state.scenario) return null;
+    var lists = [state.scenario.events || [], state.scenario.insertEvents || []];
+    for (var n = 0; n < lists.length; n++) {
+      var events = lists[n];
+      for (var i = 0; i < events.length; i++) {
+        if (events[i] && events[i].id === eventId) return events[i];
+      }
+    }
+    return null;
+  }
+
+  /* 開局優先取第一個 stage 為 1、且旗標已滿足的事件。 */
+  function pickStartEvent(events) {
+    for (var i = 0; i < events.length; i++) {
+      if (events[i] && events[i].stage === 1 && hasAllFlags(events[i].requireFlags)) {
+        return events[i];
+      }
+    }
+    return events[0] || null;
+  }
+
+  /* 主線接不上時，在尚未走過、且旗標已滿足的事件中，取 stage 最小的一個。 */
+  function pickFallbackEvent() {
+    var events = state.scenario.events || [];
+    var best = null;
+    var bestStage = 0;
+    for (var i = 0; i < events.length; i++) {
+      var event = events[i];
+      if (!event || !event.id) continue;
+      if (state.historyIds.indexOf(event.id) !== -1) continue;
+      if (!hasAllFlags(event.requireFlags)) continue;
+      var stage = typeof event.stage === "number" ? event.stage : 999;
+      if (!best || stage < bestStage) {
+        best = event;
+        bestStage = stage;
+      }
+    }
+    return best;
+  }
+
+  function nextPeriodStart() {
+    var periods = state.scenario && state.scenario.periods;
+    if (!periods) return null;
+    var stage = state.currentEvent && typeof state.currentEvent.stage === "number"
+      ? state.currentEvent.stage
+      : state.period;
+    for (var i = 0; i < periods.length; i++) {
+      if (!periods[i] || typeof periods[i].stage !== "number" || periods[i].stage <= stage) continue;
+      var event = findEventById(periods[i].startEventId);
+      if (event && hasAllFlags(event.requireFlags)) return event;
+    }
+    return null;
+  }
+
+  function applyEffect(effect) {
+    var source = effect || {};
+    for (var i = 0; i < STAT_KEYS.length; i++) {
+      var key = STAT_KEYS[i];
+      var delta = source[key];
+      if (typeof delta !== "number" || !isFinite(delta)) delta = 0;
+      state.stats[key] += delta;
+    }
+  }
+
+  /* 軍隊用劇本上限，其餘三項仍然以 100 為頂。順序係軍隊、民心、糧草、聲望。 */
+  function findBurstStat() {
+    for (var i = 0; i < STAT_KEYS.length; i++) {
+      var key = STAT_KEYS[i];
+      var value = state.stats[key];
+      var high = key === "army" ? armyLimit() : 100;
+      if (value <= 0) return key + "_0";
+      if (value >= high) return key + "_100";
+    }
+    return null;
+  }
+
+  function clampStats() {
+    var highArmy = armyLimit();
+    if (state.stats.army < 0) state.stats.army = 0;
+    if (state.stats.army > highArmy) state.stats.army = highArmy;
+    var keys = ["people", "food", "prestige"];
+    for (var i = 0; i < keys.length; i++) {
+      if (state.stats[keys[i]] < 0) state.stats[keys[i]] = 0;
+      if (state.stats[keys[i]] > 100) state.stats[keys[i]] = 100;
+    }
+  }
+
+  function copyControl(source) {
+    var copy = {};
+    if (!source) return copy;
+    for (var key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) copy[key] = source[key];
+    }
+    return copy;
+  }
+
+  function initialControl(scenario) {
+    var map = {};
+    var regions = scenario && scenario.mapRegions ? scenario.mapRegions : [];
+    for (var i = 0; i < regions.length; i++) {
+      if (regions[i] && regions[i].id) map[regions[i].id] = regions[i].owner || "";
+    }
+    return map;
+  }
+
+  function applyControl(next) {
+    if (!next) return;
+    for (var key in next) {
+      if (!Object.prototype.hasOwnProperty.call(next, key) || !next[key]) continue;
+      if (key === "xinye" && next[key] === "cao" && state.control.xinye === "liubei") noteXinyeSacked();
+      state.control[key] = next[key];
+    }
+  }
+
+  /* 主公徽章跟時期所在城；事件寫明 setHere 就以該城為準。 */
+  function placeLord(event) {
+    if (!event) return;
+    var periods = state.scenario && state.scenario.periods ? state.scenario.periods : [];
+    var spot = "";
+    for (var i = 0; i < periods.length; i++) {
+      if (periods[i] && periods[i].stage === event.stage && periods[i].here) spot = periods[i].here;
+    }
+    if (spot) state.here = spot;
+    if (event.setHere) state.here = event.setHere;
+  }
+
+  function personUnavailable(name) {
+    if (!name) return false;
+    return state.roster.indexOf(name) !== -1 || state.fallen.indexOf(name) !== -1;
+  }
+
+  function living(name) {
+    return !!name && state.roster.indexOf(name) !== -1;
+  }
+
+  /* 人唔喺班底，換成另一條選項。戰死唔會再顯示成「已喺營」。 */
+  function overlayGone(choice, alt) {
+    var merged = {};
+    var key;
+    for (key in choice) {
+      if (Object.prototype.hasOwnProperty.call(choice, key) && key !== "fallback" && key !== "ifGone") {
+        merged[key] = choice[key];
+      }
+    }
+    merged.text = alt.text || choice.text;
+    if (alt.effect) merged.effect = alt.effect;
+    merged.setFlags = alt.setFlags || [];
+    if (Object.prototype.hasOwnProperty.call(alt, "nextEventId")) merged.nextEventId = alt.nextEventId;
+    merged.addRoster = alt.addRoster || [];
+    merged.removeRoster = alt.removeRoster || [];
+    merged.recruit = alt.recruit || null;
+    merged.need = alt.need || "";
+    merged.ifGone = alt.ifGone || null;
+    merged.hold = alt.hold || null;
+    merged.endingId = alt.endingId || null;
+    if (alt.setControl) merged.setControl = alt.setControl;
+    merged.deathChance = 0;
+    merged.deathTarget = "";
+    merged.deathBattle = "";
+    merged.deathNext = "";
+    merged.deathHoldNext = "";
+    if (alt.death && alt.death.name) {
+      merged.deathChance = typeof alt.death.chance === "number" ? alt.death.chance : 0.1;
+      merged.deathTarget = alt.death.name;
+      merged.deathBattle = alt.death.battle || "";
+      merged.deathNext = alt.death.next || "";
+      merged.deathHoldNext = alt.death.holdNext || "";
+    }
+    return merged;
+  }
+
+  function overlayFallback(choice) {
+    var merged = {};
+    var key;
+    var alt = choice.fallback;
+    for (key in choice) {
+      if (Object.prototype.hasOwnProperty.call(choice, key) && key !== "fallback") merged[key] = choice[key];
+    }
+    for (key in alt) {
+      if (!Object.prototype.hasOwnProperty.call(alt, key) || typeof alt[key] === "undefined") continue;
+      merged[key] = alt[key];
+    }
+    if (!alt.nextEventId && choice.nextEventId) merged.nextEventId = choice.nextEventId;
+    if (!alt.setFlags) merged.setFlags = choice.setFlags;
+    merged.recruit = null;
+    merged.addRoster = alt.addRoster || [];
+    return merged;
+  }
+
+  /* 人已經喺班底或者已經戰死，招募選項換成替代獎勵，唔會再收入同一個人。 */
+  function resolveChoice(choice) {
+    if (!choice) return choice;
+    var guard = 0;
+    while (choice.need && !living(choice.need) && choice.ifGone && guard < 8) {
+      choice = overlayGone(choice, choice.ifGone);
+      guard += 1;
+    }
+    if (choice.recruit && state.fallen.indexOf(choice.recruit) !== -1 && choice.ifGone) {
+      return overlayGone(choice, choice.ifGone);
+    }
+    if (!choice.recruit || !choice.fallback || !personUnavailable(choice.recruit)) return choice;
+    return overlayFallback(choice);
+  }
+
+  function copyNames(list) {
+    var names = [];
+    if (!list) return names;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && names.indexOf(list[i]) === -1) names.push(list[i]);
+    }
+    return names;
+  }
+
+  function queueBios(names, reason) {
+    var bios = (state.scenario && state.scenario.bios) || {};
+    for (var i = 0; i < names.length; i++) {
+      var name = names[i];
+      if (!name || state.seenBios.indexOf(name) !== -1) continue;
+      state.seenBios.push(name);
+      var info = bios[name] || {};
+      state.pendingBios.push({
+        name: info.name || name,
+        birthplace: info.birthplace || "不詳",
+        background: info.background || "暫時未有詳細背景。",
+        personality: info.personality || "仲要你自己觀察。",
+        role: info.role || "",
+        reason: reason || "相遇"
+      });
+    }
+  }
+
+  /* 先加人，再送走。新加入嘅人會排隊彈出簡介。 */
+  function changeRoster(addList, removeList) {
+    var i;
+    var added = [];
+    var next = copyNames(addList);
+    for (i = 0; i < next.length; i++) {
+      if (state.fallen.indexOf(next[i]) !== -1) continue;
+      if (state.roster.indexOf(next[i]) === -1) {
+        state.roster.push(next[i]);
+        added.push(next[i]);
+      }
+    }
+    var leaving = removeList || [];
+    for (i = 0; i < leaving.length; i++) {
+      var at = state.roster.indexOf(leaving[i]);
+      if (at !== -1) state.roster.splice(at, 1);
+    }
+    if (added.length) queueBios(added, "加入");
+  }
+
+  function addFlags(list) {
+    if (!list || !list.length) return;
+    for (var i = 0; i < list.length; i++) {
+      var flag = list[i];
+      if (!flag || state.flags.indexOf(flag) !== -1) continue;
+      state.flags.push(flag);
+    }
+  }
+
+  function rememberEvent(eventId) {
+    if (!eventId || state.historyIds.indexOf(eventId) !== -1) return;
+    state.historyIds.push(eventId);
+  }
+
+  function entryPasses(check) {
+    if (!check) return false;
+    var tests = check.tests || [];
+    var i;
+    for (i = 0; i < tests.length; i++) {
+      var test = tests[i];
+      if (!test || !test.stat) return false;
+      var value = state.stats[test.stat];
+      if (typeof test.gte === "number" && value < test.gte) return false;
+      if (typeof test.lte === "number" && value > test.lte) return false;
+    }
+    if (check.hasFlags && check.hasFlags.length && !hasAllFlags(check.hasFlags)) return false;
+    if (!tests.length && !(check.hasFlags && check.hasFlags.length)) return false;
+    return true;
+  }
+
+  function applyEntry(event) {
+    if (!event || !event.entryCheck || state.entryResolved[event.id]) return;
+    var check = event.entryCheck;
+    var passed = entryPasses(check);
+    var branch = passed ? check.pass : check.fail;
+    state.entryResolved[event.id] = passed ? "pass" : "fail";
+    if (!branch) return;
+    if (branch.setFlags) addFlags(branch.setFlags);
+    if (branch.addRoster) changeRoster(branch.addRoster, branch.removeRoster);
+    if (branch.setControl) applyControl(branch.setControl);
+    if (branch.setHere) state.here = branch.setHere;
+    if (branch.showBios) queueBios(branch.showBios, branch.bioReason || "相遇");
+  }
+
+  function allLiving(names) {
+    for (var i = 0; i < names.length; i++) {
+      if (!living(names[i])) return false;
+    }
+    return true;
+  }
+
+  function anyLiving(names) {
+    for (var i = 0; i < names.length; i++) {
+      if (living(names[i])) return true;
+    }
+    return false;
+  }
+
+  /* 按班底揀一句對白。先命中先用。 */
+  function applyVoice(view, source) {
+    var lines = source && source.voice;
+    if (!lines || !lines.length) return;
+    var i;
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line) continue;
+      if (line.hasFlags && !hasAllFlags(line.hasFlags)) continue;
+      if (line.has && !allLiving(line.has)) continue;
+      if (line.lacks && anyLiving(line.lacks)) continue;
+      if (line.character) view.character = line.character;
+      if (line.title) view.title = line.title;
+      if (line.dialogue) view.dialogue = line.dialogue;
+      return true;
+    }
+    return false;
+  }
+
+  /* 主講人已經唔喺班底，換過對白，唔好再叫死人開口。 */
+  function applyWhenGone(view, event) {
+    var book = event && event.whenGone;
+    var name = event && event.character;
+    var alt = book && name && book[name];
+    if (!alt || living(name)) return;
+    if (alt.character) view.character = alt.character;
+    if (alt.title) view.title = alt.title;
+    if (alt.dialogue) view.dialogue = alt.dialogue;
+  }
+
+  function griefDialogue(fallenCores) {
+    var dead = [];
+    var i;
+    for (i = 0; i < CORE_GENERALS.length; i++) {
+      if (state.fallen.indexOf(CORE_GENERALS[i]) !== -1) dead.push(CORE_GENERALS[i]);
+    }
+    var who = dead.join("、");
+    var held = hasAllFlags(["held_xinye"]);
+    if (fallenCores >= 2) {
+      if (held) return who + "都倒咗。新野城牆仲喺你手，你把刀握到白。你可以照住守城同南下嘅令打，或者由怒火帶你衝出去。";
+      return who + "都唔喺你身邊。你握刀握到白。可以咬實牙關照原計劃，或者由怒火帶住你。";
+    }
+    if (held) return "席上少咗" + who + "。新野仲係你嘅，你把聲低咗，令仲要下。";
+    return "席上少咗" + who + "。你把聲低咗，但呢一步仲要行。";
+  }
+
+  /* 帳裡多過一個軍師，就由玩家揀用邊個嘅計。得一個就用佢嗰條。 */
+  function applyPlans(view, event) {
+    var source = event.planSource ? findEventById(event.planSource) : event;
+    if (!source || !source.plans || !source.plans.length) return false;
+    var plans = [];
+    var i;
+    for (i = 0; i < source.plans.length; i++) {
+      if (source.plans[i] && living(source.plans[i].need)) plans.push(source.plans[i]);
+    }
+    if (event.planOffset) plans = plans.slice(event.planOffset);
+    if (!plans.length) return false;
+    var extras = event.planOffset ? (event.planExtras || []) : (event.planExtras || []);
+    var choices = [];
+    var many = plans.length > 1;
+    if (!many) {
+      choices.push(plans[0].choice);
+      for (i = 0; i < extras.length && choices.length < 3; i++) choices.push(extras[i]);
+      if (plans[0].character) view.character = plans[0].character;
+      if (plans[0].title) view.title = plans[0].title;
+      if (plans[0].dialogue) view.dialogue = plans[0].dialogue;
+    } else {
+      var room = plans.length > 2 ? 2 : plans.length;
+      for (i = 0; i < room; i++) choices.push(plans[i].choice);
+      if (plans.length > 2 && event.planMore) choices.push(event.planMore);
+      else if (event.planTail) choices.push(event.planTail);
+      else {
+        for (i = 0; i < extras.length && choices.length < 3; i++) choices.push(extras[i]);
+      }
+      if (event.planDialogue) view.dialogue = event.planDialogue;
+      if (event.planTitle) view.title = event.planTitle;
+      view.character = event.planSpeaker || "劉備";
+    }
+    view.choices = choices;
+    return true;
+  }
+
+  function resolveView(event) {
+    if (!event) return null;
+    var view = {
+      id: event.id,
+      stage: event.stage,
+      year: event.year,
+      title: event.title || "",
+      character: event.character,
+      dialogue: event.dialogue,
+      special: event.special || "",
+      insert: !!event.insert,
+      choices: event.choices || []
+    };
+    var branchLocked = false;
+    if (event.entryCheck && state.entryResolved[event.id]) {
+      var branch = event.entryCheck[state.entryResolved[event.id]];
+      if (branch) {
+        if (branch.character) view.character = branch.character;
+        if (branch.title) view.title = branch.title;
+        if (branch.dialogue) view.dialogue = branch.dialogue;
+        if (branch.special) view.special = branch.special;
+        if (branch.choices) view.choices = branch.choices;
+        applyVoice(view, branch);
+        branchLocked = !!(branch.dialogue || branch.voice);
+      }
+    }
+    if (!branchLocked) applyVoice(view, event);
+    if (!branchLocked) applyPlans(view, event);
+    applyWhenGone(view, event);
+    var grief = event.grief;
+    var fallenCores = coreDeadCount();
+    if (grief && event.stage < 9 && fallenCores >= 1) {
+      view.title = fallenCores >= 2 ? "怒火蓋過軍令" : "席上少咗人";
+      view.dialogue = griefDialogue(fallenCores);
+      if (fallenCores >= 2) {
+        view.choices = (view.choices || []).concat([{
+          text: "悲憤衝出去",
+          effect: { army: -800, prestige: -2 },
+          setFlags: ["grief_charge"],
+          addRoster: [],
+          removeRoster: [],
+          nextEventId: null,
+          endingId: "liubei_grief"
+        }]);
+      }
+    } else if (grief && fallenCores >= 2 && grief.broken) {
+      if (grief.broken.dialogue) view.dialogue = grief.broken.dialogue;
+      if (grief.broken.title) view.title = grief.broken.title;
+      if (grief.broken.choices) view.choices = grief.broken.choices;
+    } else if (grief && fallenCores >= 1 && grief.mourning) {
+      if (grief.mourning.dialogue) view.dialogue = grief.mourning.dialogue;
+      if (grief.mourning.title) view.title = grief.mourning.title;
+    }
+    view.choices = (view.choices || []).map(resolveChoice);
+    view.choices = hideSpentChoices(view.choices);
+    return view;
+  }
+
+  /* 用過一次嘅入口唔好再出現，避免開仗前添人同軍師點兵兜圈。 */
+  function hideSpentChoices(choices) {
+    var next = [];
+    var i;
+    for (i = 0; i < choices.length; i++) {
+      var choice = choices[i];
+      if (choice && choice.skipIfFlags && hasAllFlags(choice.skipIfFlags)) continue;
+      next.push(choice);
+    }
+    return next.length ? next : choices;
+  }
+
+  function noteXinyeSacked() {
+    if (state.xinyeSacked) return;
+    state.xinyeSacked = true;
+    if (state.control.xinye === "liubei") state.control.xinye = "cao";
+    state.notices.push({
+      kind: "loss",
+      kicker: "城池失守",
+      title: "曹操掠奪新野",
+      body: "新野守唔住。曹操入城，糧、屋、街都搶掠一空。"
+    });
+  }
+
+  function noteChapter(event) {
+    if (!event || event.insert || typeof event.stage !== "number") return;
+    if (state.seenStages.indexOf(event.stage) !== -1) return;
+    state.seenStages.push(event.stage);
+    state.notices.push({
+      kind: "chapter",
+      kicker: "進入章節",
+      title: chapterWords(state.seenStages.length),
+      body: periodName()
+    });
+  }
+
+  function presentEvent(event) {
+    state.currentEvent = event || null;
+    if (!event) return;
+    if (typeof event.stage === "number") state.period = event.stage;
+    placeLord(event);
+    noteChapter(event);
+    if (event.id === "p4_stand") noteXinyeSacked();
+    if (event.setControl) applyControl(event.setControl);
+    applyEntry(event);
+    if (event.introduce && event.introduce.length) queueBios(event.introduce, "相遇");
+  }
+
+  /* 選項結算若中途失敗，整步退回，避免數值被重複結算。 */
+  function checkpoint() {
+    return {
+      factionId: state.factionId,
+      scenario: state.scenario,
+      stats: copyStats(state.stats),
+      flags: state.flags.slice(),
+      roster: state.roster.slice(),
+      historyIds: state.historyIds.slice(),
+      turnCount: state.turnCount,
+      currentEvent: state.currentEvent,
+      ending: state.ending,
+      period: state.period,
+      entryResolved: copyMap(state.entryResolved),
+      pendingBios: copyBios(state.pendingBios),
+      seenBios: state.seenBios.slice(),
+      fallen: state.fallen.slice(),
+      resumeEventId: state.resumeEventId || "",
+      insertUsed: copyMap(state.insertUsed),
+      control: copyControl(state.control),
+      here: state.here || "",
+      mood: typeof state.mood === "number" ? state.mood : null,
+      notices: state.notices ? state.notices.slice() : [],
+      seenStages: state.seenStages ? state.seenStages.slice() : [],
+      xinyeSacked: !!state.xinyeSacked
+    };
+  }
+
+  function restore(saved) {
+    state.factionId = saved.factionId;
+    state.scenario = saved.scenario;
+    state.stats = saved.stats;
+    state.flags = saved.flags;
+    state.roster = saved.roster;
+    state.historyIds = saved.historyIds;
+    state.turnCount = saved.turnCount;
+    state.currentEvent = saved.currentEvent;
+    state.ending = saved.ending;
+    state.period = saved.period || 0;
+    state.entryResolved = saved.entryResolved || {};
+    state.pendingBios = saved.pendingBios || [];
+    state.seenBios = saved.seenBios || [];
+    state.fallen = saved.fallen ? saved.fallen.slice() : [];
+    state.resumeEventId = saved.resumeEventId || "";
+    state.insertUsed = saved.insertUsed || {};
+    state.control = saved.control || {};
+    state.here = saved.here || "";
+    state.mood = typeof saved.mood === "number" ? saved.mood : null;
+    state.notices = saved.notices ? saved.notices.slice() : [];
+    state.seenStages = saved.seenStages ? saved.seenStages.slice() : [];
+    state.xinyeSacked = !!saved.xinyeSacked;
+  }
+
+  function finishEnding(endingObj, type) {
+    if (!endingObj || !endingObj.id) {
+      throw new Error(type === "extreme" ? "找不到對應的極端結局。" : "找不到本局結局。");
+    }
+    var unlockType = endingObj.category || type || "extreme";
+    var isNewUnlock = false;
+    try {
+      if (window.GameStorage && typeof window.GameStorage.unlockEnding === "function") {
+        isNewUnlock = window.GameStorage.unlockEnding(state.factionId, endingObj, unlockType) === true;
+      }
+    } catch (err) {
+      isNewUnlock = false;
+    }
+    state.ending = {
+      endingId: endingObj.id,
+      title: endingObj.title || "",
+      desc: endingObj.desc || "",
+      type: unlockType,
+      isNewUnlock: isNewUnlock
+    };
+    state.currentEvent = null;
+  }
+
+  function findStoryEnding(id) {
+    var scenario = state.scenario || {};
+    var lists = [];
+    if (scenario.finalEndings) lists = lists.concat(scenario.finalEndings);
+    if (scenario.endingCatalog) lists = lists.concat(scenario.endingCatalog);
+    if (scenario.trueEnding) lists.push(scenario.trueEnding);
+    if (scenario.hiddenEnding) lists.push(scenario.hiddenEnding);
+    var extremes = scenario.extremeEndings || {};
+    for (var key in extremes) {
+      if (Object.prototype.hasOwnProperty.call(extremes, key) && extremes[key]) lists.push(extremes[key]);
+    }
+    for (var i = 0; i < lists.length; i++) {
+      if (lists[i] && lists[i].id === id) return lists[i];
+    }
+    return null;
+  }
+
+  /* 有結局清單就先對旗標；否則維持隱藏結局，再落到正史。 */
+  function settleFinalEnding() {
+    var list = state.scenario.finalEndings || [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (item && hasAllFlags(item.requireFlags)) {
+        finishEnding(item, item.category || item.type || "true");
+        return;
+      }
+    }
+    var hidden = state.scenario.hiddenEnding;
+    if (hidden && hasAllFlags(hidden.requireFlags)) {
+      finishEnding(hidden, hidden.category || "hidden");
+      return;
+    }
+    var truth = state.scenario.trueEnding;
+    finishEnding(truth, (truth && (truth.category || truth.type)) || "true");
+  }
+
+  function resolveNextEvent(choice, nextOverride) {
+    var nextId = nextOverride || choice.nextEventId;
+    if (nextId) {
+      var linked = findEventById(nextId);
+      if (linked && hasAllFlags(linked.requireFlags)) {
+        state.resumeEventId = "";
+        return linked;
+      }
+    }
+    if (state.resumeEventId) {
+      var resumeId = state.resumeEventId;
+      state.resumeEventId = "";
+      var resume = findEventById(resumeId);
+      if (resume && hasAllFlags(resume.requireFlags)) return resume;
+    }
+    if (state.scenario.periods && state.scenario.periods.length) return nextPeriodStart();
+    return pickFallbackEvent();
+  }
+
+  function isPeriodOpener(event) {
+    if (!event || event.insert) return false;
+    var periods = state.scenario && state.scenario.periods ? state.scenario.periods : [];
+    for (var i = 0; i < periods.length; i++) {
+      if (periods[i] && periods[i].startEventId === event.id) return true;
+    }
+    return false;
+  }
+
+  function insertChance(stage) {
+    return stage === 10 ? 0.35 : 0.55;
+  }
+
+  /* 招募人選若已入營或已戰死，又冇替代選項，呢條特別事件就唔抽。 */
+  function insertEligible(event) {
+    var choices = event && event.choices ? event.choices : [];
+    if (!choices.length) return false;
+    for (var i = 0; i < choices.length; i++) {
+      var choice = choices[i];
+      if (!choice || !choice.recruit) return true;
+      if (!personUnavailable(choice.recruit) || choice.fallback) return true;
+    }
+    return false;
+  }
+
+  function pickInsert(stage) {
+    var pool = state.scenario.insertEvents || [];
+    var ready = [];
+    for (var i = 0; i < pool.length; i++) {
+      var event = pool[i];
+      if (!event || event.stage !== stage || !event.id) continue;
+      if (state.historyIds.indexOf(event.id) !== -1) continue;
+      if (!hasAllFlags(event.requireFlags)) continue;
+      if (!insertEligible(event)) continue;
+      ready.push(event);
+    }
+    if (!ready.length) return null;
+    return ready[Math.floor(Math.random() * ready.length)];
+  }
+
+  function isCoreGeneral(name) {
+    return CORE_GENERALS.indexOf(name) !== -1;
+  }
+
+  /* 守新城野只認一條故事線。數值堆得再高都唔會另開一條。 */
+  function holdSucceeds(hold) {
+    if (!hold) return false;
+    var needed = hold.needFlags || [];
+    if (!needed.length) return false;
+    return hasAllFlags(needed);
+  }
+
+  function clearHoldLine() {
+    state.flags = state.flags.filter(function (flag) {
+      return flag.indexOf("hold_") !== 0 && flag !== "xinye_hold_ready";
+    });
+  }
+
+  function holdLineQuiet(event) {
+    if (!event) return false;
+    if (event.insert) return true;
+    return !!(event.id && event.id.indexOf("die_") === 0);
+  }
+
+  /* 正路一步步蓋印。第三期之內揀咗正路以外嘅選擇，條線就斷。 */
+  function applyHoldLine(choice) {
+    if (holdLineQuiet(state.currentEvent)) return;
+    if (choice && choice.holdStep) {
+      var ready = choice.holdStep === 1 || state.flags.indexOf("hold_" + (choice.holdStep - 1)) !== -1;
+      clearHoldLine();
+      if (ready) addFlags([choice.holdDone ? "xinye_hold_ready" : "hold_" + choice.holdStep]);
+      return;
+    }
+    if (state.currentEvent && state.currentEvent.stage <= 3) clearHoldLine();
+  }
+
+  function finishStory(id) {
+    var picked = findStoryEnding(id);
+    if (!picked) throw new Error("找不到本局結局。");
+    finishEnding(picked, picked.category || picked.type || "death");
+  }
+
+  /* 只對仲喺班底嘅人擲戰死。機率由選項自己寫。擲中就移出班底、記低、跌情緒。 */
+  function applyDeath(choice, nextOverride) {
+    if (!choice || !choice.deathTarget || typeof choice.deathChance !== "number") return null;
+    var name = choice.deathTarget;
+    if (state.fallen.indexOf(name) !== -1) return null;
+    if (state.roster.indexOf(name) === -1) return null;
+    if (Math.random() >= choice.deathChance) return null;
+    changeRoster([], [name]);
+    state.fallen.push(name);
+    applyEffect({ people: -1, prestige: -2 });
+    var moodDrop = 0;
+    if (typeof state.mood === "number") {
+      moodDrop = isCoreGeneral(name) ? 28 : 12;
+      state.mood -= moodDrop;
+    }
+    var bios = (state.scenario && state.scenario.bios) || {};
+    var info = bios[name] || {};
+    var battle = choice.deathBattle || "戰場";
+    var moodLine = moodDrop ? "劉備情緒 -" + moodDrop + "，而家剩 " + Math.max(0, state.mood) + "。" : "";
+    var coreLine = isCoreGeneral(name) ? "呢一下係剜心。關張趙再倒，佢會頂唔住。" : "帳裡少一個能出計嘅人。";
+    state.pendingBios.unshift({
+      name: info.name || name,
+      birthplace: info.birthplace || "不詳",
+      background: (info.name || name) + "喺" + battle + "戰死，再冇返到營。",
+      personality: "民心 -1、威望 -2。" + moodLine + coreLine,
+      role: info.role || "",
+      reason: "戰死"
+    });
+    if (typeof state.mood === "number" && (state.mood <= 0 || coreDeadCount() >= 3)) return "__mood__";
+    if (choice.hold && nextOverride === choice.hold.success && choice.deathHoldNext) return choice.deathHoldNext;
+    return choice.deathNext || "";
+  }
+
+  /* 對外只交快照，避免畫面直接改到局內狀態。 */
+  function snapshot() {
+    return {
+      factionId: state.factionId,
+      scenario: state.scenario,
+      stats: copyStats(state.stats),
+      flags: state.flags.slice(),
+      roster: state.roster.slice(),
+      currentEvent: state.currentEvent,
+      view: resolveView(state.currentEvent),
+      turnCount: state.turnCount,
+      ending: state.ending ? {
+        endingId: state.ending.endingId,
+        title: state.ending.title,
+        desc: state.ending.desc,
+        type: state.ending.type,
+        isNewUnlock: state.ending.isNewUnlock
+      } : null,
+      period: state.period,
+      periodName: periodName(),
+      chapter: chapterIndex(),
+      chapterLabel: chapterWords(chapterIndex()),
+      notices: state.notices ? state.notices.slice() : [],
+      pendingBios: copyBios(state.pendingBios),
+      fallen: state.fallen.slice(),
+      control: copyControl(state.control),
+      here: state.here || "",
+      mood: typeof state.mood === "number" ? state.mood : null
+    };
+  }
+
+  function startGame(factionId) {
+    if (!window.SCENARIOS) {
+      throw new Error("劇本資料尚未載入。");
+    }
+    if (typeof factionId !== "string" || !factionId) {
+      throw new Error("請先選擇主公。");
+    }
+    var scenario = window.SCENARIOS[factionId];
+    if (!scenario || typeof scenario !== "object") {
+      throw new Error("找不到這位主公的劇本。");
+    }
+    var events = scenario.events;
+    if (!events || !events.length) {
+      throw new Error("此主公劇本尚未設定事件。");
+    }
+
+    var saved = checkpoint();
+    state = createEmptyState();
+    state.factionId = factionId;
+    state.scenario = scenario;
+    state.stats = createStats(scenario.initialStats);
+    state.roster = copyNames(scenario.initialRoster);
+    state.mood = typeof scenario.initialMood === "number" ? scenario.initialMood : null;
+    state.control = initialControl(scenario);
+    if (scenario.periods && scenario.periods.length && scenario.periods[0].startEventId) {
+      state.currentEvent = findEventById(scenario.periods[0].startEventId);
+    }
+    if (!state.currentEvent) state.currentEvent = pickStartEvent(events);
+    if (!state.currentEvent) {
+      restore(saved);
+      throw new Error("此主公劇本尚未設定事件。");
+    }
+    presentEvent(state.currentEvent);
+    return snapshot();
+  }
+
+  function chooseOption(choiceIndex) {
+    if (!state.factionId || !state.scenario) {
+      throw new Error("對局尚未開始，請先選擇主公。");
+    }
+    if (state.ending) {
+      throw new Error("本局已經結束。");
+    }
+    if (!state.currentEvent) {
+      throw new Error("目前沒有進行中的事件。");
+    }
+
+    var view = resolveView(state.currentEvent);
+    var choices = view && view.choices ? view.choices : [];
+    var indexInvalid = typeof choiceIndex !== "number" ||
+      !isFinite(choiceIndex) ||
+      Math.floor(choiceIndex) !== choiceIndex ||
+      choiceIndex < 0 ||
+      choiceIndex >= choices.length;
+    if (indexInvalid || !choices[choiceIndex]) {
+      throw new Error("沒有這個選項。");
+    }
+
+    var choice = choices[choiceIndex];
+    var saved = checkpoint();
+    try {
+      var nextOverride = null;
+      if (choice.hold) {
+        if (holdSucceeds(choice.hold)) {
+          nextOverride = choice.hold.success;
+          addFlags(choice.hold.setFlags || ["held_xinye"]);
+        } else if (choice.hold.fail) {
+          nextOverride = choice.hold.fail;
+        }
+      }
+
+      applyEffect(choice.effect);
+      if (typeof choice.setArmy === "number" && isFinite(choice.setArmy)) state.stats.army = choice.setArmy;
+
+      var burstKey = findBurstStat();
+      if (burstKey) {
+        var extremeEnding = (state.scenario.extremeEndings || {})[burstKey];
+        if (!extremeEnding) throw new Error("找不到對應的極端結局。");
+        clampStats();
+        finishEnding(extremeEnding, extremeEnding.category || "extreme");
+        return snapshot();
+      }
+
+      /* 未爆表先夾回上限，供畫面顯示。判定本身用加總後嘅實際數值。 */
+      clampStats();
+      addFlags(choice.setFlags);
+      applyHoldLine(choice);
+      changeRoster(choice.addRoster, choice.removeRoster);
+      applyControl(choice.setControl);
+      if (choice.setHere) state.here = choice.setHere;
+
+      var deathNextId = applyDeath(choice, nextOverride);
+      if (deathNextId === "__mood__") {
+        finishStory("liubei_mood_break");
+        return snapshot();
+      }
+      if (deathNextId !== null) {
+        var burstAfter = findBurstStat();
+        if (burstAfter) {
+          var deathExtreme = (state.scenario.extremeEndings || {})[burstAfter];
+          if (!deathExtreme) throw new Error("找不到對應的極端結局。");
+          clampStats();
+          finishEnding(deathExtreme, deathExtreme.category || "extreme");
+          return snapshot();
+        }
+        clampStats();
+      }
+
+      state.turnCount += 1;
+      var answered = state.currentEvent;
+      rememberEvent(answered && answered.id);
+
+      if (choice.endingId) {
+        var picked = findStoryEnding(choice.endingId);
+        if (!picked) throw new Error("找不到本局結局。");
+        finishEnding(picked, picked.category || picked.type || "glory");
+        return snapshot();
+      }
+
+      var forcedDeath = deathNextId ? findEventById(deathNextId) : null;
+      if (forcedDeath) state.resumeEventId = "";
+      var nextEvent = forcedDeath || resolveNextEvent(choice, nextOverride);
+      if (!nextEvent) {
+        settleFinalEnding();
+        return snapshot();
+      }
+
+      if (nextEvent.needsAdvisor && advisorCount() === 0) {
+        finishStory("liubei_no_advisor");
+        return snapshot();
+      }
+
+      /* 插入只放喺兩期之間，唔好插喺「人殺到」同打法中間。 */
+      var betweenPeriods = nextEvent && isPeriodOpener(nextEvent) &&
+        answered && typeof answered.stage === "number" && answered.stage !== nextEvent.stage;
+      if (!forcedDeath && betweenPeriods && !state.insertUsed[answered.stage]) {
+        if (Math.random() < insertChance(answered.stage)) {
+          var insert = pickInsert(answered.stage);
+          if (insert) {
+            state.insertUsed[answered.stage] = true;
+            state.resumeEventId = nextEvent.id;
+            presentEvent(insert);
+            return snapshot();
+          }
+        }
+      }
+
+      presentEvent(nextEvent);
+      return snapshot();
+    } catch (err) {
+      restore(saved);
+      throw err;
+    }
+  }
+
+  function dismissBio() {
+    if (state.pendingBios.length) state.pendingBios.shift();
+    return snapshot();
+  }
+
+  function dismissNotice() {
+    if (state.notices && state.notices.length) state.notices.shift();
+    return snapshot();
+  }
+
+  function getState() {
+    return snapshot();
+  }
+
+  window.GameEngine = {
+    startGame: startGame,
+    chooseOption: chooseOption,
+    dismissBio: dismissBio,
+    dismissNotice: dismissNotice,
+    getState: getState
+  };
+})();

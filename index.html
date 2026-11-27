@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12100e">
+  <title>三國主公模擬器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <p id="run-label" class="run-label">尚未出征</p>
+      <p id="period-label" class="period-label" hidden></p>
+      <div class="meters" id="meters" aria-label="目前四維">
+        <div class="meter" data-stat="army">
+          <div class="meter-head"><span>兵力</span><span class="meter-value">—</span></div>
+          <div class="meter-track"><div class="meter-fill"></div></div>
+        </div>
+        <div class="meter" data-stat="people">
+          <div class="meter-head"><span>民心</span><span class="meter-value">—</span></div>
+          <div class="meter-track"><div class="meter-fill"></div></div>
+        </div>
+        <div class="meter" data-stat="food">
+          <div class="meter-head"><span>糧草</span><span class="meter-value">—</span></div>
+          <div class="meter-track"><div class="meter-fill"></div></div>
+        </div>
+        <div class="meter" data-stat="prestige">
+          <div class="meter-head"><span>威望</span><span class="meter-value">—</span></div>
+          <div class="meter-track"><div class="meter-fill"></div></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="ghost-btn" data-action="open-roster">旗下班底</button>
+        <button type="button" class="ghost-btn" data-action="open-map">三國地圖</button>
+        <button type="button" class="ghost-btn" data-action="open-gallery">結局圖鑑</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section id="screen-select" class="screen">
+        <div class="panel intro">
+          <h1>三國主公模擬器</h1>
+          <p class="lead">而家跟劉備，由新野行到赤壁。數值見頂或見底，便是結局。</p>
+        </div>
+        <div class="lord-grid">
+          <button type="button" class="lord-card lord-shu" data-action="start" data-faction="liubei">
+            <span class="lord-faction">蜀</span>
+            <span class="lord-name">劉備</span>
+            <span class="lord-title">落難皇叔</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="screen-play" class="screen" hidden>
+        <article class="panel play-panel">
+          <p id="play-year" class="year"></p>
+          <p id="play-who" class="who"></p>
+          <h2 id="play-title" tabindex="-1"></h2>
+          <p id="play-special" class="play-special" hidden></p>
+          <p id="play-dialogue" class="dialogue"></p>
+        </article>
+        <div class="play-dock">
+          <p id="play-delta" class="last-delta" hidden></p>
+          <p id="play-debug" class="debug"></p>
+          <div id="play-choices" class="choices"></div>
+        </div>
+      </section>
+
+      <section id="screen-ending" class="screen" hidden>
+        <article class="panel ending-panel">
+          <p id="ending-type" class="ending-type"></p>
+          <p id="ending-new" class="new-badge" hidden>首次解鎖</p>
+          <h2 id="ending-title" tabindex="-1"></h2>
+          <p id="ending-desc" class="ending-desc"></p>
+          <h3 class="final-heading">最終四項數值</h3>
+          <div id="ending-stats" class="final-stats"></div>
+          <p id="ending-delta" class="last-delta" hidden></p>
+          <div class="ending-actions">
+            <button type="button" class="solid-btn" data-action="again">再玩一次</button>
+            <button type="button" class="ghost-btn" data-action="back">返回揀主公</button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <div id="roster-modal" class="modal" hidden>
+      <div class="modal-card panel" role="dialog" aria-modal="true" aria-labelledby="roster-title">
+        <div class="modal-head">
+          <h2 id="roster-title">旗下班底</h2>
+          <button type="button" class="ghost-btn" data-action="close-roster">關閉</button>
+        </div>
+        <div id="roster-body"></div>
+      </div>
+    </div>
+
+    <div id="notice-modal" class="modal" hidden>
+      <div class="modal-card panel notice-card" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+        <p id="notice-kicker" class="bio-kicker"></p>
+        <h2 id="notice-title"></h2>
+        <p id="notice-body"></p>
+        <button type="button" class="solid-btn" id="dismiss-notice" data-action="dismiss-notice">知道咗</button>
+      </div>
+    </div>
+
+    <div id="bio-modal" class="modal" hidden>
+      <div class="modal-card panel bio-card" role="dialog" aria-modal="true" aria-labelledby="bio-name">
+        <p id="bio-kicker" class="bio-kicker"></p>
+        <h2 id="bio-name"></h2>
+        <p id="bio-place" class="bio-place"></p>
+        <p id="bio-bg"></p>
+        <p id="bio-trait"></p>
+        <button type="button" class="solid-btn" id="dismiss-bio" data-action="dismiss-bio">知道咗</button>
+      </div>
+    </div>
+
+    <div id="map-modal" class="modal map-modal" hidden>
+      <div class="modal-card panel map-sheet" role="dialog" aria-modal="true" aria-labelledby="map-title">
+        <div class="map-frame-head">
+          <h2 id="map-title">三國地圖</h2>
+          <button type="button" class="map-close" data-action="close-map">關閉</button>
+        </div>
+        <div id="map-body"></div>
+      </div>
+    </div>
+
+    <div id="gallery" class="modal" hidden>
+      <div class="modal-card panel" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+        <div class="modal-head">
+          <h2 id="gallery-title">結局圖鑑</h2>
+          <button type="button" class="ghost-btn" data-action="close-gallery">關閉</button>
+        </div>
+        <p id="gallery-overall" class="gallery-overall"></p>
+        <div id="gallery-body"></div>
+        <button type="button" class="danger-btn" data-action="clear-gallery">清除紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/liubei.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
