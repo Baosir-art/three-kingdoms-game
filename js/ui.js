@@ -1,0 +1,895 @@
+/* 畫面顯示：選主公、推進事件、結局與圖鑑 */
+(function () {
+  var STATS = [
+    { key: "army", label: "兵力" },
+    { key: "people", label: "民心" },
+    { key: "food", label: "糧草" },
+    { key: "prestige", label: "威望" }
+  ];
+
+  var ENDING_TYPES = {
+    extreme: "極端數值",
+    true: "正史",
+    hidden: "隱藏改寫",
+    death: "死亡敗亡",
+    emperor: "登基稱帝",
+    glory: "豐功偉績",
+    path: "自立門戶"
+  };
+
+  var EXTREME_SLOTS = [
+    ["army_0", "兵力歸零"],
+    ["army_100", "兵力極盛"],
+    ["people_0", "民心盡失"],
+    ["people_100", "民心歸附"],
+    ["food_0", "糧草斷絕"],
+    ["food_100", "糧草充盈"],
+    ["prestige_0", "威望墜地"],
+    ["prestige_100", "威望極盛"]
+  ];
+
+  var EVENT_TITLES = {
+    wuchao_raid: "官渡襲烏巢",
+    wuhuan_campaign: "北伐烏桓",
+    guojia_illness: "郭嘉病重",
+    chibi_chain: "赤壁連環",
+    chibi_fire: "火攻赤壁",
+    imperial_title: "稱帝之議",
+    unify_push: "一統南北",
+    three_visits: "三顧草廬",
+    pick_advisor: "另搵軍師",
+    brother_oath: "兄弟拍板",
+    sima_plan: "水鏡出計",
+    meet_pangtong: "遇上龐統",
+    meet_fazheng: "截住法正",
+    rescue_tianfeng: "劫獄救田豐",
+    grass_army: "草莽起兵",
+    zhao_walkout: "趙雲翻臉",
+    chibi_chaos: "赤壁趁亂",
+    poach_liao: "挖張遼",
+    poach_xunyou: "荀攸笑你",
+    poach_xuhuang: "請徐晃飲酒",
+    camp_split: "班底散檔",
+    final_banner: "自己收科",
+    cao_south: "曹操南下",
+    red_cliffs_wu: "赤壁破曹",
+    zhouyu_chaisang: "柴桑養傷",
+    jianye_move: "遷都建業",
+    hefei_battle: "合肥之戰",
+    jingzhou_scheme: "荊州抉擇",
+    wu_empire: "稱帝立吳"
+  };
+
+  var currentFaction = null;
+  var lastDelta = "";
+  var toastTimer = null;
+  var busy = false;
+  var manualBio = null;
+  var mapPin = null;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function showScreen(name) {
+    ["select", "play", "ending"].forEach(function (key) {
+      byId("screen-" + key).hidden = key !== name;
+    });
+  }
+
+  function statMax(scenario, key) {
+    if (key === "army" && scenario && scenario.armyScale && typeof scenario.armyScale.max === "number") {
+      return scenario.armyScale.max;
+    }
+    return 100;
+  }
+
+  function formatStat(value, max, key) {
+    var rounded = Math.round(value);
+    if (key === "army" && max > 100) return rounded.toLocaleString("zh-Hant") + " 人";
+    return String(rounded);
+  }
+
+  function activeEvent(state) {
+    return (state && state.view) || (state && state.currentEvent) || null;
+  }
+
+  function formatDelta(effect) {
+    var parts = [];
+    STATS.forEach(function (stat) {
+      var value = effect && effect[stat.key];
+      if (typeof value !== "number" || !isFinite(value) || value === 0) return;
+      parts.push(stat.label + " " + (value > 0 ? "+" : "") + value);
+    });
+    return parts.length ? parts.join("、") : "四維沒有變動";
+  }
+
+  function formatChoiceDelta(effect) {
+    var parts = [];
+    STATS.forEach(function (stat) {
+      var value = effect && effect[stat.key];
+      if (typeof value !== "number" || !isFinite(value) || value === 0) return;
+      parts.push((value > 0 ? "+" : "") + value + " " + stat.label);
+    });
+    return parts.join("、");
+  }
+
+  var SPECIAL_LABELS = {
+    recruit: "特別事件 · 招募",
+    attack: "特別事件 · 攻打",
+    fork: "特別事件 · 抉擇"
+  };
+
+  function showToast(text) {
+    var toast = byId("toast");
+    toast.textContent = text;
+    toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.hidden = true;
+    }, 2200);
+  }
+
+  function setDelta(text) {
+    lastDelta = text || "";
+    ["play-delta", "ending-delta"].forEach(function (id) {
+      var node = byId(id);
+      node.textContent = lastDelta ? "上次變動：" + lastDelta : "";
+      node.hidden = !lastDelta;
+    });
+  }
+
+  function renderMeters(stats, scenario) {
+    STATS.forEach(function (stat) {
+      var meter = document.querySelector('.meter[data-stat="' + stat.key + '"]');
+      if (!meter) return;
+      var valueNode = meter.querySelector(".meter-value");
+      var fill = meter.querySelector(".meter-fill");
+      if (!stats) {
+        valueNode.textContent = "—";
+        fill.style.width = "0%";
+        fill.classList.remove("is-low", "is-high");
+        return;
+      }
+      var max = statMax(scenario, stat.key);
+      var value = stats[stat.key];
+      var shown = Math.max(0, Math.min(max, value));
+      var ratio = max ? shown / max : 0;
+      valueNode.textContent = formatStat(shown, max, stat.key);
+      fill.style.width = (ratio * 100) + "%";
+      fill.classList.toggle("is-low", ratio <= 0.2);
+      fill.classList.toggle("is-high", ratio >= 0.8);
+    });
+  }
+
+  function renderRunLabel(state) {
+    var label = byId("run-label");
+    var period = byId("period-label");
+    if (!state || !state.scenario) {
+      label.textContent = "尚未出征";
+      if (period) {
+        period.hidden = true;
+        period.textContent = "";
+      }
+      return;
+    }
+    label.textContent = state.scenario.faction + " · " + state.scenario.name;
+    if (!period) return;
+    if (state.periodName) {
+      period.hidden = false;
+      var periodText = (state.chapterLabel || ("第 " + state.period + " 章")) + "：" + state.periodName;
+      if (typeof state.mood === "number") periodText += " · 情緒 " + state.mood;
+      period.textContent = periodText;
+    } else {
+      period.hidden = true;
+      period.textContent = "";
+    }
+  }
+
+  function chanceWords(pct) {
+    if (pct === 10) return "一成";
+    if (pct === 15) return "一成半";
+    if (pct === 20) return "兩成";
+    if (pct === 25) return "兩成半";
+    if (pct === 30) return "三成";
+    if (pct === 35) return "三成半";
+    if (pct === 40) return "四成";
+    return pct + "%";
+  }
+
+  function renderPlay(state) {
+    var event = activeEvent(state);
+    byId("play-year").textContent = event && event.year ? "公元" + event.year + "年" : "";
+    byId("play-who").textContent = event && event.character ? event.character : "";
+    var title = byId("play-title");
+    var titled = event && (event.title || EVENT_TITLES[event.id]);
+    title.textContent = titled || (event ? event.character : "");
+    var special = byId("play-special");
+    if (special) {
+      var specialText = event && SPECIAL_LABELS[event.special];
+      special.hidden = !specialText;
+      special.textContent = specialText || "";
+    }
+    byId("play-dialogue").textContent = event && event.dialogue ? event.dialogue : "";
+
+    byId("play-debug").textContent = "回合 " + state.turnCount +
+      " · 階段 " + (event && event.stage ? event.stage : "—") +
+      " · " + (event && event.id ? event.id : "—");
+
+    var choices = byId("play-choices");
+    clearNode(choices);
+    (event && event.choices ? event.choices : []).forEach(function (choice, index) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "choice-btn";
+      button.setAttribute("data-action", "choose");
+      button.setAttribute("data-index", String(index));
+      var label = document.createElement("span");
+      label.className = "choice-label";
+      label.textContent = choice.text;
+      button.appendChild(label);
+      var deltaText = formatChoiceDelta(choice.effect);
+      var rosterNote = [];
+      if (typeof choice.setArmy === "number") rosterNote.push("兵力改為 " + choice.setArmy.toLocaleString());
+      if (choice.addRoster && choice.addRoster.length) rosterNote.push(choice.addRoster.join("、") + " 加入");
+      if (choice.removeRoster && choice.removeRoster.length) rosterNote.push(choice.removeRoster.join("、") + " 離開");
+      var aside = [deltaText].concat(rosterNote).filter(Boolean).join("、");
+      if (aside) {
+        var delta = document.createElement("span");
+        delta.className = "choice-delta";
+        delta.textContent = aside;
+        button.appendChild(delta);
+      }
+      if (choice.deathChance && choice.deathTarget && state.roster && state.roster.indexOf(choice.deathTarget) !== -1) {
+        var risk = document.createElement("span");
+        risk.className = "choice-delta choice-risk";
+        var pct = Math.round(choice.deathChance * 100);
+        risk.textContent = chanceWords(pct) + "機會戰死：" + choice.deathTarget;
+        button.appendChild(risk);
+      }
+      choices.appendChild(button);
+    });
+
+    setDelta(lastDelta);
+    showScreen("play");
+    title.focus();
+  }
+
+  function renderEnding(state) {
+    var ending = state.ending;
+    byId("ending-type").textContent = ending ? (ENDING_TYPES[ending.type] || ending.type) : "";
+    byId("ending-new").hidden = !(ending && ending.isNewUnlock);
+    var title = byId("ending-title");
+    title.textContent = ending ? ending.title : "";
+    byId("ending-desc").textContent = ending ? ending.desc : "";
+
+    var list = byId("ending-stats");
+    clearNode(list);
+    STATS.forEach(function (stat) {
+      var wrap = document.createElement("div");
+      var term = document.createElement("span");
+      var desc = document.createElement("span");
+      term.className = "final-label";
+      desc.className = "final-num";
+      term.textContent = stat.label;
+      desc.textContent = formatStat(state.stats[stat.key], statMax(state.scenario, stat.key), stat.key);
+      wrap.appendChild(term);
+      wrap.appendChild(desc);
+      list.appendChild(wrap);
+    });
+
+    setDelta(lastDelta);
+    showScreen("ending");
+    title.focus();
+  }
+
+  function endingEntries(scenario) {
+    if (scenario.endingCatalog && scenario.endingCatalog.length) {
+      return scenario.endingCatalog.map(function (item) {
+        return {
+          ending: item,
+          type: item.category || item.type || "extreme",
+          slot: item.slot || ""
+        };
+      });
+    }
+    var entries = [];
+    var extremes = scenario.extremeEndings || {};
+    EXTREME_SLOTS.forEach(function (slot) {
+      if (extremes[slot[0]]) entries.push({ ending: extremes[slot[0]], type: "extreme", slot: slot[1] });
+    });
+    if (scenario.trueEnding) entries.push({ ending: scenario.trueEnding, type: "true", slot: "正史結局" });
+    if (scenario.hiddenEnding) entries.push({ ending: scenario.hiddenEnding, type: "hidden", slot: "隱藏結局" });
+    return entries;
+  }
+
+  function renderGallery() {
+    var body = byId("gallery-body");
+    clearNode(body);
+    var scenarios = window.SCENARIOS || {};
+    var stats = window.GameStorage.getUnlockStats(scenarios);
+    var overall = stats.overall || { unlocked: 0, total: 0 };
+    byId("gallery-overall").textContent = "全圖鑑 " + overall.unlocked + " / " + overall.total;
+
+    Object.keys(scenarios).forEach(function (key) {
+      var scenario = scenarios[key];
+      if (!scenario || !scenario.id) return;
+      var block = document.createElement("section");
+      block.className = "faction-block";
+      var count = stats[scenario.id] || { unlocked: 0, total: 0 };
+      var heading = document.createElement("h3");
+      heading.textContent = scenario.name + " · " + scenario.faction + "　" + count.unlocked + " / " + count.total;
+      block.appendChild(heading);
+
+      var list = document.createElement("ul");
+      list.className = "ending-list";
+      endingEntries(scenario).forEach(function (entry) {
+        var unlocked = window.GameStorage.isUnlocked(scenario.id, entry.ending.id);
+        var row = document.createElement("li");
+        row.className = "ending-row " + (unlocked ? "is-unlocked" : "is-locked");
+        var slot = document.createElement("span");
+        slot.className = "ending-slot";
+        slot.textContent = entry.slot;
+        var kind = document.createElement("span");
+        kind.className = "ending-kind";
+        kind.textContent = ENDING_TYPES[entry.type];
+        var name = document.createElement("strong");
+        name.className = "ending-name";
+        name.textContent = unlocked ? entry.ending.title : "未解鎖";
+        row.appendChild(slot);
+        row.appendChild(kind);
+        row.appendChild(name);
+        if (unlocked && entry.ending.desc) {
+          var brief = document.createElement("p");
+          brief.className = "ending-brief";
+          brief.textContent = entry.ending.desc;
+          row.appendChild(brief);
+        }
+        list.appendChild(row);
+      });
+      block.appendChild(list);
+      body.appendChild(block);
+    });
+  }
+
+  function openGallery() {
+    renderGallery();
+    byId("gallery").hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closeGallery() {
+    byId("gallery").hidden = true;
+    document.body.classList.remove("modal-open");
+  }
+
+  function changeText(choice) {
+    var parts = [];
+    var delta = formatDelta(choice.effect);
+    if (delta && delta !== "四維沒有變動") parts.push(delta);
+    if (choice.addRoster && choice.addRoster.length) parts.push(choice.addRoster.join("、") + " 加入");
+    if (choice.removeRoster && choice.removeRoster.length) parts.push(choice.removeRoster.join("、") + " 離開");
+    return parts.length ? parts.join("、") : "局面沒有大變";
+  }
+
+  function closeRoster() {
+    var modal = byId("roster-modal");
+    if (modal) modal.hidden = true;
+  }
+
+  function closeMap() {
+    var modal = byId("map-modal");
+    if (modal) modal.hidden = true;
+    mapPin = null;
+  }
+
+  function mapOwnerId(state, region) {
+    if (state.control && state.control[region.id]) return state.control[region.id];
+    return region.owner || "";
+  }
+
+  function factionClass(ownerId) {
+    if (ownerId === "cao" || ownerId === "sun" || ownerId === "liubei" || ownerId === "allied" || ownerId === "man") return ownerId;
+    return "other";
+  }
+
+  var FACTION_MARK = {
+    cao: "魏",
+    sun: "吳",
+    liubei: "蜀",
+    allied: "聯",
+    liubiao: "荊",
+    liuqi: "夏",
+    liuzhang: "益",
+    zhanglu: "漢",
+    contested: "爭",
+    man: "蠻"
+  };
+
+  function zoneMark(cities, state, regions) {
+    var tally = {};
+    var best = "";
+    var bestN = 0;
+    for (var i = 0; i < cities.length; i++) {
+      var owner = "";
+      var id = cities[i];
+      if (state.control && state.control[id]) owner = state.control[id];
+      else {
+        for (var r = 0; r < regions.length; r++) {
+          if (regions[r].id === id) owner = regions[r].owner || "";
+        }
+      }
+      var mark = FACTION_MARK[owner] || "？";
+      tally[mark] = (tally[mark] || 0) + 1;
+      if (tally[mark] > bestN) {
+        best = mark;
+        bestN = tally[mark];
+      }
+    }
+    return best;
+  }
+
+  function showMapCard(id) {
+    var card = byId("map-card");
+    var state = window.GameEngine.getState();
+    var scenario = state.scenario;
+    var regions = scenario && scenario.mapRegions ? scenario.mapRegions : [];
+    var region = null;
+    for (var i = 0; i < regions.length; i++) {
+      if (regions[i].id === id) region = regions[i];
+    }
+    if (!card || !region) return;
+    var names = scenario.ownerNames || {};
+    var ownerId = mapOwnerId(state, region);
+    card.hidden = false;
+    card.className = "map-card owner-" + factionClass(ownerId);
+    byId("map-card-name").textContent = region.name;
+    byId("map-card-owner").textContent = "而家歸：" + (names[ownerId] || "未明");
+    byId("map-card-blurb").textContent = region.blurb || region.area || "";
+  }
+
+  function renderMap() {
+    var body = byId("map-body");
+    var state = window.GameEngine.getState();
+    clearNode(body);
+    var scenario = state.scenario;
+    var regions = scenario && scenario.mapRegions ? scenario.mapRegions : [];
+    if (!regions.length) {
+      var empty = document.createElement("p");
+      empty.className = "roster-empty";
+      empty.textContent = "呢條線暫時未有地圖。";
+      body.appendChild(empty);
+      return;
+    }
+
+    var scroll = document.createElement("div");
+    scroll.className = "map-scroll";
+    var stage = document.createElement("div");
+    stage.className = "map-stage";
+    stage.innerHTML = mapSvgMarkup(state, regions);
+    scroll.appendChild(stage);
+    var card = document.createElement("div");
+    card.id = "map-card";
+    card.className = "map-card";
+    card.hidden = true;
+    card.innerHTML = "<strong id=\"map-card-name\"></strong><span id=\"map-card-owner\"></span><p id=\"map-card-blurb\"></p>";
+    var frame = document.createElement("div");
+    frame.className = "map-frame";
+    frame.appendChild(scroll);
+    frame.appendChild(card);
+    body.appendChild(frame);
+    var hereNode = stage.querySelector(".is-here");
+    var svgNode = stage.querySelector(".map-svg");
+    if (hereNode && svgNode && svgNode.viewBox && svgNode.viewBox.baseVal) {
+      var match = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(hereNode.getAttribute("transform") || "");
+      var box = svgNode.getBoundingClientRect();
+      var view = scroll.getBoundingClientRect();
+      var vb = svgNode.viewBox.baseVal;
+      if (match && box.width && vb.width) {
+        var scaleX = box.width / vb.width;
+        var scaleY = box.height / vb.height;
+        var cx = box.left + Number(match[1]) * scaleX;
+        var cy = box.top + Number(match[2]) * scaleY;
+        scroll.scrollLeft += cx - view.left - view.width / 2;
+        scroll.scrollTop += cy - view.top - view.height / 2;
+      }
+    }
+
+    var legend = document.createElement("div");
+    legend.className = "map-legend";
+    legend.innerHTML = "" +
+      "<span><i class=\"swatch owner-cao\"></i>曹操</span>" +
+      "<span><i class=\"swatch owner-sun\"></i>孫權</span>" +
+      "<span><i class=\"swatch owner-liubei\"></i>劉備</span>" +
+      "<span><i class=\"swatch owner-allied\"></i>聯軍</span>" +
+      "<span><i class=\"swatch owner-man\"></i>五溪蠻</span>" +
+      "<span><i class=\"swatch owner-other\"></i>其他</span>" +
+      "<span><i class=\"swatch here-mark\"></i>主公所在</span>";
+    body.appendChild(legend);
+
+    var note = document.createElement("p");
+    note.className = "map-note";
+    note.textContent = "點城池睇歸邊個。金色「主」字就係你而家行到嘅城。手機可以拖動地圖。";
+    body.appendChild(note);
+
+    var cities = stage.querySelectorAll("[data-city]");
+    for (var c = 0; c < cities.length; c++) {
+      (function (node) {
+        node.addEventListener("mouseenter", function () {
+          showMapCard(node.getAttribute("data-city"));
+        });
+        node.addEventListener("mouseleave", function () {
+          if (mapPin) return;
+          var card = byId("map-card");
+          if (card) card.hidden = true;
+        });
+        node.addEventListener("focus", function () {
+          showMapCard(node.getAttribute("data-city"));
+        });
+      })(cities[c]);
+    }
+    stage.addEventListener("click", function (event) {
+      var node = event.target;
+      if (node && node.closest && node.closest("[data-city]")) return;
+      mapPin = null;
+      var card = byId("map-card");
+      if (card) card.hidden = true;
+    });
+    if (mapPin) showMapCard(mapPin);
+  }
+
+  function castleMarkup(here) {
+    var badge = here
+      ? "<g class=\"map-here\"><path d=\"M0 -48 l7 7 -7 7 -7 -7 z\"></path><text y=\"-44\">主</text></g>"
+      : "";
+    return "" +
+      "<ellipse class=\"castle-shadow\" cx=\"0\" cy=\"12\" rx=\"18\" ry=\"5\"></ellipse>" +
+      "<path class=\"castle-left\" d=\"M-15 7 L0 15 L0 -8 L-15 -16 Z\"></path>" +
+      "<path class=\"castle-right\" d=\"M15 7 L0 15 L0 -8 L15 -16 Z\"></path>" +
+      "<path class=\"castle-roof\" d=\"M-17 -14 L0 -24 L17 -14 L0 -6 Z\"></path>" +
+      "<path class=\"castle-left\" d=\"M-17 -10 L-17 -20 L-9 -16 L-9 -6 Z\"></path>" +
+      "<path class=\"castle-roof\" d=\"M-20 -20 L-13 -27 L-6 -20 L-13 -15 Z\"></path>" +
+      "<path class=\"castle-right\" d=\"M17 -10 L17 -20 L9 -16 L9 -6 Z\"></path>" +
+      "<path class=\"castle-roof\" d=\"M20 -20 L13 -27 L6 -20 L13 -15 Z\"></path>" +
+      "<path class=\"castle-door\" d=\"M-4 11 L0 13 L0 3 L-4 1 Z\"></path>" +
+      "<line class=\"map-pole\" x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-36\"></line>" +
+      "<path class=\"map-flag\" d=\"M0 -36 l12 4 -12 4 z\"></path>" +
+      badge;
+  }
+
+  function mapSvgMarkup(state, regions) {
+    var zones = [
+      { d: "M790 96 L990 68 L1055 140 L1002 206 L868 190 L824 168 Z", fill: "#8eae72", mark: "遼東", x: 930, y: 148, size: 34 },
+      { d: "M292 100 L640 62 L790 96 L824 168 L748 228 L520 252 L302 236 L268 172 Z", fill: "#8fba6e", cities: ["luoyang", "guandu", "xuchang", "wancheng"], x: 575, y: 168, size: 78 },
+      { d: "M70 170 L200 96 L292 100 L268 172 L302 236 L148 252 L68 214 Z", fill: "#9dc47a", cities: ["changan"], x: 118, y: 224, size: 36 },
+      { d: "M68 214 L148 252 L302 236 L268 348 L226 478 L92 508 L46 360 Z", fill: "#6ea25d", cities: ["hanzhong", "chengdu", "bajun", "linjiang"], x: 175, y: 400, size: 64 },
+      { d: "M302 236 L520 252 L648 312 L592 428 L392 496 L226 478 L268 348 Z", fill: "#7eb368", cities: ["xinye", "fancheng", "xiangyang", "changban", "jiangling", "jiangxia", "hanshui", "jingshan"], x: 430, y: 390, size: 72 },
+      { d: "M648 312 L748 228 L824 168 L868 190 L1002 206 L1048 310 L972 418 L748 478 L592 428 Z", fill: "#62a878", cities: ["wulin", "chibi", "chaisang", "jianye", "wujun"], x: 860, y: 330, size: 76 },
+      { d: "M92 508 L226 478 L392 496 L592 428 L748 478 L820 555 L500 620 L170 598 L70 540 Z", fill: "#5c9458", cities: ["wuling"], x: 470, y: 575, size: 40 }
+    ];
+
+    var fills = "";
+    var marks = "";
+    var borders = "";
+    for (var z = 0; z < zones.length; z++) {
+      var zone = zones[z];
+      var glyph = zone.cities ? zoneMark(zone.cities, state, regions) : zone.mark;
+      fills += "<path class=\"map-region\" d=\"" + zone.d + "\" fill=\"" + zone.fill + "\"></path>";
+      borders += "<path class=\"map-border\" d=\"" + zone.d + "\"></path>";
+      marks += "<text class=\"map-power\" x=\"" + zone.x + "\" y=\"" + zone.y + "\" font-size=\"" + zone.size + "\">" + glyph + "</text>";
+    }
+
+    var peaks = "" +
+      "<path class=\"map-peak\" d=\"M120 228 l-9 16 h18 z M155 220 l-10 18 h20 z M188 230 l-8 15 h16 z M230 224 l-9 16 h18 z\"></path>" +
+      "<path class=\"map-peak\" d=\"M250 300 l-8 14 h16 z M290 292 l-9 16 h18 z M330 308 l-7 13 h14 z\"></path>" +
+      "<path class=\"map-peak\" d=\"M360 530 l-8 14 h16 z M410 548 l-10 16 h20 z M470 536 l-8 14 h16 z M250 545 l-7 12 h14 z\"></path>";
+
+    var cities = "";
+    for (var i = 0; i < regions.length; i++) {
+      var region = regions[i];
+      if (typeof region.x !== "number" || typeof region.y !== "number") continue;
+      var ownerId = mapOwnerId(state, region);
+      var faction = factionClass(ownerId);
+      var here = state.here === region.id;
+      var plate = 16 + region.name.length * 16;
+      cities += "" +
+        "<g class=\"map-city owner-" + faction + (here ? " is-here" : "") + "\" transform=\"translate(" + region.x + " " + region.y + ")\" data-city=\"" + region.id + "\" data-action=\"map-city\" data-id=\"" + region.id + "\" tabindex=\"0\" role=\"button\" aria-label=\"" + region.name + "\">" +
+          "<rect class=\"map-hit\" x=\"-26\" y=\"-52\" width=\"52\" height=\"88\"></rect>" +
+          castleMarkup(here) +
+          "<rect class=\"map-plate\" x=\"" + (-plate / 2) + "\" y=\"18\" width=\"" + plate + "\" height=\"20\" rx=\"2\"></rect>" +
+          "<text class=\"map-label\" x=\"0\" y=\"33\">" + region.name + "</text>" +
+        "</g>";
+    }
+
+    return "" +
+      "<svg class=\"map-svg\" viewBox=\"0 0 1080 660\" role=\"img\" aria-label=\"建安年間郡縣版圖\">" +
+        "<defs>" +
+          "<linearGradient id=\"sea-fill\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">" +
+            "<stop offset=\"0\" stop-color=\"#4eafc4\"></stop>" +
+            "<stop offset=\"0.45\" stop-color=\"#1d7390\"></stop>" +
+            "<stop offset=\"1\" stop-color=\"#0d3c50\"></stop>" +
+          "</linearGradient>" +
+        "</defs>" +
+        "<rect class=\"map-sea\" width=\"1080\" height=\"660\" fill=\"url(#sea-fill)\"></rect>" +
+        "<path class=\"map-wave\" d=\"M860 470 q28 -10 56 0 t56 0 M900 520 q26 -8 52 0 t52 0 M820 575 q30 -9 60 0 t60 0 M70 80 q24 8 48 0\"></path>" +
+        fills +
+        peaks +
+        "<path class=\"map-river map-yellow\" d=\"M150 158 C280 126 440 156 590 126 C730 102 870 142 1030 168\"></path>" +
+        "<path class=\"map-river map-yangtze\" d=\"M70 405 C165 442 270 412 380 458 C490 494 620 448 770 426 C890 400 980 358 1055 318\"></path>" +
+        "<path class=\"map-river map-han\" d=\"M175 328 C275 370 390 408 520 440\"></path>" +
+        "<path class=\"map-river map-han\" d=\"M240 360 C320 410 400 455 468 498 C420 540 385 558 348 568\"></path>" +
+        "<text class=\"map-water\" x=\"700\" y=\"118\">黃河</text>" +
+        "<text class=\"map-water\" x=\"560\" y=\"478\">長江</text>" +
+        "<text class=\"map-water\" x=\"150\" y=\"318\">漢水</text>" +
+        "<text class=\"map-water\" x=\"455\" y=\"612\">五溪</text>" +
+        borders +
+        marks +
+        "<g class=\"map-places\">" + cities + "</g>" +
+      "</svg>";
+  }
+
+  function openMap() {
+    byId("map-modal").hidden = false;
+    renderMap();
+  }
+
+  function renderNotice(state) {
+    var modal = byId("notice-modal");
+    if (!modal) return;
+    var note = state && state.notices && state.notices[0];
+    if (!note) {
+      modal.hidden = true;
+      return;
+    }
+    modal.hidden = false;
+    var card = modal.querySelector(".notice-card");
+    if (card) card.classList.toggle("is-loss", note.kind === "loss");
+    byId("notice-kicker").textContent = note.kicker || "";
+    byId("notice-title").textContent = note.title || "";
+    byId("notice-body").textContent = note.body || "";
+  }
+
+  function renderBio(state) {
+    var modal = byId("bio-modal");
+    if (!modal) return;
+    if (state && state.notices && state.notices.length) {
+      modal.hidden = true;
+      return;
+    }
+    var queued = state && state.pendingBios && state.pendingBios[0];
+    var bio = queued || manualBio;
+    if (!bio) {
+      modal.hidden = true;
+      return;
+    }
+    modal.hidden = false;
+    var dead = bio.reason === "戰死";
+    var card = modal.querySelector(".bio-card");
+    if (card) card.classList.toggle("is-death", dead);
+    var kicker = byId("bio-kicker");
+    kicker.classList.toggle("is-death", dead);
+    kicker.textContent = dead ? "戰死噩耗" : (bio.reason === "加入" ? "新加入班底" : "人物簡介");
+    byId("bio-name").textContent = bio.name || "";
+    byId("bio-place").textContent = "出生地：" + (bio.birthplace || "不詳");
+    byId("bio-bg").textContent = bio.background || "";
+    byId("bio-trait").textContent = dead ? (bio.personality || "") : ("性格：" + (bio.personality || ""));
+    var dismiss = byId("dismiss-bio");
+    if (dismiss) dismiss.textContent = dead ? "收殮" : "知道";
+  }
+
+  function renderRoster() {
+    var body = byId("roster-body");
+    var state = window.GameEngine.getState();
+    clearNode(body);
+    var roster = state.roster || [];
+    var fallen = state.fallen || [];
+    if (!roster.length) {
+      var empty = document.createElement("p");
+      empty.className = "roster-empty";
+      empty.textContent = "暫時未有人跟住你。";
+      body.appendChild(empty);
+    } else {
+      var list = document.createElement("div");
+      list.className = "roster-list";
+      roster.forEach(function (name) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice-btn roster-person";
+        button.setAttribute("data-action", "show-bio");
+        button.setAttribute("data-name", name);
+        button.textContent = name;
+        list.appendChild(button);
+      });
+      body.appendChild(list);
+    }
+    if (fallen.length) {
+      var note = document.createElement("p");
+      note.className = "roster-fallen";
+      note.textContent = "已戰死：" + fallen.join("、");
+      body.appendChild(note);
+    }
+  }
+
+  function openRoster() {
+    renderRoster();
+    byId("roster-modal").hidden = false;
+  }
+
+  function showManualBio(name) {
+    var state = window.GameEngine.getState();
+    var bios = state.scenario && state.scenario.bios ? state.scenario.bios : {};
+    var info = bios[name] || {};
+    manualBio = {
+      name: info.name || name,
+      birthplace: info.birthplace || "不詳",
+      background: info.background || "暫時未有詳細背景。",
+      personality: info.personality || "仲要你自己觀察。",
+      reason: "班底"
+    };
+    renderBio(state);
+  }
+
+  function dismissBio() {
+    var state = window.GameEngine.getState();
+    if (state.pendingBios && state.pendingBios.length) {
+      manualBio = null;
+      renderAll(window.GameEngine.dismissBio());
+      return;
+    }
+    manualBio = null;
+    renderBio(state);
+  }
+
+  function renderAll(state) {
+    renderRunLabel(state);
+    renderMeters(state && state.stats, state && state.scenario);
+    if (state && state.ending) renderEnding(state);
+    else if (state && activeEvent(state)) renderPlay(state);
+    renderBio(state);
+    renderNotice(state);
+    var mapModal = byId("map-modal");
+    if (mapModal && !mapModal.hidden) renderMap();
+    if (state && state.notices && state.notices.length) {
+      var noticeBtn = byId("dismiss-notice");
+      if (noticeBtn) noticeBtn.focus();
+    } else if (state && state.pendingBios && state.pendingBios.length) {
+      var dismiss = byId("dismiss-bio");
+      if (dismiss) dismiss.focus();
+    }
+  }
+
+  function startFaction(factionId) {
+    try {
+      manualBio = null;
+      closeRoster();
+      closeMap();
+      var state = window.GameEngine.startGame(factionId);
+      currentFaction = factionId;
+      lastDelta = "";
+      setDelta("");
+      renderAll(state);
+    } catch (err) {
+      showToast(err && err.message ? err.message : "未能開始對局。");
+    }
+  }
+
+  function choose(index) {
+    if (busy) return;
+    var before = window.GameEngine.getState();
+    var event = activeEvent(before);
+    var choice = event && event.choices ? event.choices[index] : null;
+    if (!choice) {
+      showToast("沒有這個選項。");
+      return;
+    }
+    busy = true;
+    try {
+      var delta = changeText(choice);
+      var state = window.GameEngine.chooseOption(index);
+    if (choice.deathTarget && state.fallen && state.fallen.indexOf(choice.deathTarget) !== -1 &&
+        (!before.fallen || before.fallen.indexOf(choice.deathTarget) === -1)) {
+      delta = (delta ? delta + "、" : "") + "民心 -1、威望 -2、" + choice.deathTarget + " 戰死";
+      if (typeof before.mood === "number" && typeof state.mood === "number" && state.mood < before.mood) {
+        delta += "、情緒 -" + (before.mood - state.mood);
+      }
+    }
+      setDelta(delta);
+      showToast(delta);
+      renderAll(state);
+    } catch (err) {
+      showToast(err && err.message ? err.message : "未能推進劇情。");
+    } finally {
+      busy = false;
+    }
+  }
+
+  function backToSelect() {
+    currentFaction = null;
+    manualBio = null;
+    lastDelta = "";
+    setDelta("");
+    closeRoster();
+    closeMap();
+    var bio = byId("bio-modal");
+    if (bio) bio.hidden = true;
+    var notice = byId("notice-modal");
+    if (notice) notice.hidden = true;
+    renderRunLabel(null);
+    renderMeters(null);
+    showScreen("select");
+  }
+
+  function onClick(event) {
+    var node = event.target;
+    if (node && node.nodeType !== 1) node = node.parentElement;
+    var target = node && node.closest ? node.closest("[data-action]") : null;
+    if (!target || !byId("app").contains(target)) return;
+    var action = target.getAttribute("data-action");
+    if (action === "start") startFaction(target.getAttribute("data-faction"));
+    else if (action === "choose") choose(Number(target.getAttribute("data-index")));
+    else if (action === "again" && currentFaction) startFaction(currentFaction);
+    else if (action === "back") backToSelect();
+    else if (action === "open-gallery") openGallery();
+    else if (action === "close-gallery") closeGallery();
+    else if (action === "open-roster") openRoster();
+    else if (action === "close-roster") closeRoster();
+    else if (action === "open-map") openMap();
+    else if (action === "close-map") closeMap();
+    else if (action === "map-city") {
+      mapPin = target.getAttribute("data-id");
+      showMapCard(mapPin);
+    }
+    else if (action === "show-bio") showManualBio(target.getAttribute("data-name"));
+    else if (action === "dismiss-bio") dismissBio();
+    else if (action === "dismiss-notice") renderAll(window.GameEngine.dismissNotice());
+    else if (action === "clear-gallery") {
+      if (!window.confirm("確定清除全部結局解鎖紀錄？")) return;
+      window.GameStorage.clearAll();
+      renderGallery();
+      showToast("已清除結局紀錄");
+    }
+  }
+
+  function init() {
+    if (!window.GameEngine || !window.GameStorage || !window.SCENARIOS) {
+      byId("run-label").textContent = "遊戲程式尚未載入完成。";
+      return;
+    }
+    byId("app").addEventListener("click", onClick);
+    byId("gallery").addEventListener("click", function (event) {
+      if (event.target === byId("gallery")) closeGallery();
+    });
+    byId("roster-modal").addEventListener("click", function (event) {
+      if (event.target === byId("roster-modal")) closeRoster();
+    });
+    byId("map-modal").addEventListener("click", function (event) {
+      if (event.target === byId("map-modal")) closeMap();
+    });
+    byId("bio-modal").addEventListener("click", function (event) {
+      if (event.target === byId("bio-modal")) dismissBio();
+    });
+    byId("notice-modal").addEventListener("click", function (event) {
+      if (event.target === byId("notice-modal")) renderAll(window.GameEngine.dismissNotice());
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      if (!byId("notice-modal").hidden) renderAll(window.GameEngine.dismissNotice());
+      else if (!byId("bio-modal").hidden) dismissBio();
+      else if (!byId("map-modal").hidden) closeMap();
+      else if (!byId("roster-modal").hidden) closeRoster();
+      else if (!byId("gallery").hidden) closeGallery();
+    });
+    renderMeters(null);
+    showScreen("select");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

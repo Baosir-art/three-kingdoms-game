@@ -1,0 +1,15 @@
+---
+description: After each completed change, commit and push the latest version to GitHub
+alwaysApply: true
+---
+
+# Push the latest version to GitHub
+
+After you finish a change the user asked for, commit the relevant files and push to the GitHub remote on the current branch.
+
+- Do this before you tell the user the work is done.
+- A question-only turn with no file changes does not need a commit.
+- Do not commit secrets (`.env`, credentials, keys).
+- Do not update git config, skip hooks, or force-push.
+- If the folder is not a git repo yet, or it has no GitHub remote, create the repo and push `main` before finishing.
+- If GitHub login is missing, stop and tell the user what they need to approve. Do not invent a remote or leave the commit only on this machine when a push is possible.
