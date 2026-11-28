@@ -562,6 +562,13 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
 .map-card.owner-allied { border-left-color: #b87c30; }
 .map-card.owner-man { border-left-color: #2f6a62; }
 .map-card.owner-other { border-left-color: #6e5c44; }
+@media (max-width: 719px) {
+  body { font-size: 15px; }
+  .map-water { font-size: 14px; }
+  .map-label { font-size: 13px; }
+  .map-here text { font-size: 9px; }
+}
+
 @media (max-width: 640px) {
   .map-sheet.modal-card { padding: 8px; border-width: 6px; }
   .map-frame-head { margin: -8px -8px 8px; padding: 8px; }
