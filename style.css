@@ -593,6 +593,12 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
 
 .roster-list { display: grid; gap: 8px; }
 
+.roster-role {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.16em;
+}
+
 .roster-fallen {
   margin: 12px 0 0;
   color: #e7b2a4;

@@ -27,7 +27,8 @@
       mood: null,
       notices: [],
       seenStages: [],
-      xinyeSacked: false
+      xinyeSacked: false,
+      decoyLeader: ""
     };
   }
 
@@ -59,6 +60,50 @@
 
   function advisorCount() {
     return countNames(state.roster, ADVISORS);
+  }
+
+  function personRole(name) {
+    var bios = (state.scenario && state.scenario.bios) || {};
+    var info = bios[name] || {};
+    return info.role || "";
+  }
+
+  var WARRIOR_ORDER = ["關羽", "趙雲", "周倉", "張遼", "徐晃", "沙摩柯", "阿海", "周瑜"];
+
+  function livingWarriorExcept(name) {
+    var i;
+    for (i = 0; i < WARRIOR_ORDER.length; i++) {
+      var who = WARRIOR_ORDER[i];
+      if (who === name) continue;
+      if (living(who) && personRole(who) === "武將") return who;
+    }
+    var roster = state.roster || [];
+    for (i = 0; i < roster.length; i++) {
+      if (roster[i] !== name && living(roster[i]) && personRole(roster[i]) === "武將") return roster[i];
+    }
+    return "";
+  }
+
+  function copyChoice(choice) {
+    var next = {};
+    var key;
+    for (key in choice) {
+      if (Object.prototype.hasOwnProperty.call(choice, key)) next[key] = choice[key];
+    }
+    if (choice.removeRoster) next.removeRoster = choice.removeRoster.slice();
+    if (choice.addRoster) next.addRoster = choice.addRoster.slice();
+    if (choice.setFlags) next.setFlags = choice.setFlags.slice();
+    return next;
+  }
+
+  function renameDecoy(text) {
+    if (!text || !state.decoyLeader || state.decoyLeader === "張飛") return text;
+    return String(text).split("張飛").join(state.decoyLeader);
+  }
+
+  function decoyName(name) {
+    if (name === "張飛" && state.decoyLeader && state.decoyLeader !== "張飛") return state.decoyLeader;
+    return name;
   }
 
   function coreDeadCount() {
@@ -593,7 +638,44 @@
     }
     view.choices = (view.choices || []).map(resolveChoice);
     view.choices = hideSpentChoices(view.choices);
+    applyStandIn(view, event);
+    applyDecoyName(view, event);
     return view;
+  }
+
+  /* 張飛已經唔喺，暗渡漢水改由玩家手上另一個武將帶百姓。 */
+  function applyStandIn(view, event) {
+    var spec = event && event.standIn;
+    if (!spec || !spec.insteadOf || living(spec.insteadOf)) return;
+    var who = livingWarriorExcept(spec.insteadOf);
+    if (!who) return;
+    view.dialogue = "孔明要你只留精騎三千，熄燈沿漢水西去。其餘兵同糧，同十萬百姓一齊交俾" + who +
+      "，旌旗打到最響，向東南江夏行。曹操要追，就會追嗰邊。你把印交出去嗰下，手係震嘅。";
+    var texts = [
+      "同" + who + "講明：你去引曹操",
+      "唔同" + who + "講穿，只話去江夏就有糧",
+      "對住" + who + "，好耐先交得出印"
+    ];
+    view.choices = (view.choices || []).map(function (choice, index) {
+      var next = copyChoice(choice);
+      if (texts[index]) next.text = texts[index];
+      next.need = who;
+      next.removeRoster = [who];
+      next.ifGone = null;
+      next.decoyLeader = who;
+      return next;
+    });
+  }
+
+  function applyDecoyName(view, event) {
+    if (!state.decoyLeader || state.decoyLeader === "張飛") return;
+    if (!event || typeof event.stage !== "number" || event.stage < 11) return;
+    if (view.dialogue) view.dialogue = renameDecoy(view.dialogue);
+    view.choices = (view.choices || []).map(function (choice) {
+      var next = copyChoice(choice);
+      next.text = renameDecoy(choice.text);
+      return next;
+    });
   }
 
   /* 用過一次嘅入口唔好再出現，避免開仗前添人同軍師點兵兜圈。 */
@@ -668,7 +750,8 @@
       mood: typeof state.mood === "number" ? state.mood : null,
       notices: state.notices ? state.notices.slice() : [],
       seenStages: state.seenStages ? state.seenStages.slice() : [],
-      xinyeSacked: !!state.xinyeSacked
+      xinyeSacked: !!state.xinyeSacked,
+      decoyLeader: state.decoyLeader || ""
     };
   }
 
@@ -695,6 +778,7 @@
     state.notices = saved.notices ? saved.notices.slice() : [];
     state.seenStages = saved.seenStages ? saved.seenStages.slice() : [];
     state.xinyeSacked = !!saved.xinyeSacked;
+    state.decoyLeader = saved.decoyLeader || "";
   }
 
   function resolveEnding(ending) {
@@ -720,19 +804,22 @@
 
   function applyEndingState(ending) {
     if (!ending) return;
-    var remove = ending.removeRoster ? ending.removeRoster.slice() : [];
-    var rules = ending.removeIfFlags || [];
+    var remove = [];
+    var rawRemove = ending.removeRoster || [];
     var i;
+    for (i = 0; i < rawRemove.length; i++) remove.push(decoyName(rawRemove[i]));
+    var rules = ending.removeIfFlags || [];
     for (i = 0; i < rules.length; i++) {
       if (!rules[i] || !hasAllFlags(rules[i].flags)) continue;
       var names = rules[i].names || [];
       var n;
-      for (n = 0; n < names.length; n++) remove.push(names[n]);
+      for (n = 0; n < names.length; n++) remove.push(decoyName(names[n]));
     }
     var add = [];
     var rawAdd = ending.addRoster || [];
     for (i = 0; i < rawAdd.length; i++) {
-      if (remove.indexOf(rawAdd[i]) === -1) add.push(rawAdd[i]);
+      var adding = decoyName(rawAdd[i]);
+      if (remove.indexOf(adding) === -1) add.push(adding);
     }
     if (add.length || remove.length) changeRoster(add, remove);
     if (ending.setControl) applyControl(ending.setControl);
@@ -742,6 +829,15 @@
   function finishEnding(endingObj, type) {
     if (!endingObj || !endingObj.id) {
       throw new Error(type === "extreme" ? "找不到對應的極端結局。" : "找不到本局結局。");
+    }
+    if (state.decoyLeader && state.decoyLeader !== "張飛") {
+      endingObj = {
+        id: endingObj.id,
+        title: endingObj.title,
+        desc: endingObj.desc ? String(endingObj.desc).split("張飛").join(state.decoyLeader) : "",
+        category: endingObj.category,
+        type: endingObj.type
+      };
     }
     var unlockType = endingObj.category || type || "extreme";
     var isNewUnlock = false;
@@ -1053,6 +1149,7 @@
       /* 未爆表先夾回上限，供畫面顯示。判定本身用加總後嘅實際數值。 */
       clampStats();
       addFlags(choice.setFlags);
+      if (choice.decoyLeader) state.decoyLeader = choice.decoyLeader;
       applyHoldLine(choice);
       changeRoster(choice.addRoster, choice.removeRoster);
       applyControl(choice.setControl);

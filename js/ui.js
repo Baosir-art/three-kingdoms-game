@@ -674,7 +674,7 @@
     kicker.classList.toggle("is-death", dead);
     kicker.textContent = dead ? "戰死噩耗" : (bio.reason === "加入" ? "新加入班底" : "人物簡介");
     byId("bio-name").textContent = bio.name || "";
-    byId("bio-place").textContent = "出生地：" + (bio.birthplace || "不詳");
+    byId("bio-place").textContent = (bio.role ? bio.role + " · " : "") + "出生地：" + (bio.birthplace || "不詳");
     byId("bio-bg").textContent = bio.background || "";
     byId("bio-trait").textContent = dead ? (bio.personality || "") : ("性格：" + (bio.personality || ""));
     var dismiss = byId("dismiss-bio");
@@ -687,24 +687,47 @@
     clearNode(body);
     var roster = state.roster || [];
     var fallen = state.fallen || [];
+    var bios = state.scenario && state.scenario.bios ? state.scenario.bios : {};
     if (!roster.length) {
       var empty = document.createElement("p");
       empty.className = "roster-empty";
       empty.textContent = "暫時未有人跟住你。";
       body.appendChild(empty);
     } else {
-      var list = document.createElement("div");
-      list.className = "roster-list";
-      roster.forEach(function (name) {
+      ["武將", "軍師"].forEach(function (role) {
+        var names = roster.filter(function (name) {
+          return bios[name] && bios[name].role === role;
+        });
+        if (!names.length) return;
+        var head = document.createElement("h3");
+        head.className = "roster-role";
+        head.textContent = role;
+        body.appendChild(head);
+        var list = document.createElement("div");
+        list.className = "roster-list";
+        names.forEach(function (name) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "choice-btn roster-person";
+          button.setAttribute("data-action", "show-bio");
+          button.setAttribute("data-name", name);
+          button.textContent = name;
+          list.appendChild(button);
+        });
+        body.appendChild(list);
+      });
+      var leftover = roster.filter(function (name) {
+        return !bios[name] || (bios[name].role !== "武將" && bios[name].role !== "軍師");
+      });
+      leftover.forEach(function (name) {
         var button = document.createElement("button");
         button.type = "button";
         button.className = "choice-btn roster-person";
         button.setAttribute("data-action", "show-bio");
         button.setAttribute("data-name", name);
         button.textContent = name;
-        list.appendChild(button);
+        body.appendChild(button);
       });
-      body.appendChild(list);
     }
     if (fallen.length) {
       var note = document.createElement("p");
@@ -728,6 +751,7 @@
       birthplace: info.birthplace || "不詳",
       background: info.background || "暫時未有詳細背景。",
       personality: info.personality || "仲要你自己觀察。",
+      role: info.role || "",
       reason: "班底"
     };
     renderBio(state);
