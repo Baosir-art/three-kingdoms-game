@@ -271,7 +271,23 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
   border: 1px solid #f3e2bc;
 }
 
-.choice-btn { text-align: left; }
+.choice-btn.is-locked,
+.choice-btn:disabled {
+  background: linear-gradient(180deg, #d9d3c8, #b7b1a6);
+  color: #6d655c;
+  border-color: #9a9286;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.choice-lock {
+  display: inline-flex;
+  margin-right: 8px;
+  vertical-align: -3px;
+  color: #6a6258;
+}
+
+.choice-lock svg { display: block; }
 
 .ghost-btn, .danger-btn {
   background: transparent;

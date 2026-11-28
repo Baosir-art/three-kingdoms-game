@@ -360,6 +360,22 @@
       merged.deathNext = alt.death.next || "";
       merged.deathHoldNext = alt.death.holdNext || "";
     }
+    if (alt.lock) {
+      merged.locked = true;
+      merged.effect = {};
+      merged.setFlags = [];
+      merged.nextEventId = null;
+      merged.addRoster = [];
+      merged.removeRoster = [];
+      merged.endingId = null;
+      merged.hold = null;
+      merged.setControl = null;
+      merged.deathChance = 0;
+      merged.deathTarget = "";
+      merged.deathBattle = "";
+      merged.deathNext = "";
+      merged.deathHoldNext = "";
+    }
     return merged;
   }
 
@@ -662,6 +678,7 @@
       next.need = who;
       next.removeRoster = [who];
       next.ifGone = null;
+      next.locked = false;
       next.decoyLeader = who;
       return next;
     });
@@ -1122,6 +1139,9 @@
     }
 
     var choice = choices[choiceIndex];
+    if (choice.locked) {
+      throw new Error("呢個選擇而家鎖住。");
+    }
     var saved = checkpoint();
     try {
       var nextOverride = null;

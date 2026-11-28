@@ -76,6 +76,7 @@
     if (extra.ifGone) alt.ifGone = extra.ifGone;
     if (extra.map) alt.setControl = extra.map;
     if (extra.ending) alt.endingId = extra.ending;
+    if (extra.lock) alt.lock = true;
     return alt;
   }
 
@@ -837,7 +838,7 @@
               opt("照張飛咁衝落去殺敵", { army: -800, prestige: 1 }, "p3_charge", {
                 flags: ["ambush_bowang"],
                 need: "張飛",
-                ifGone: gone("張飛已倒，衝坡呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"] })
+                ifGone: gone("張飛已倒，衝坡呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"], lock: true })
               })
             ]
           }
@@ -919,7 +920,7 @@
             flags: ["chased_xiahou"],
             need: "張飛",
             death: { name: "張飛", battle: "博望坡追擊", next: "die_bowang_fei", chance: 0.2 },
-            ifGone: gone("張飛已倒，追擊呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"] })
+            ifGone: gone("張飛已倒，追擊呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"], lock: true })
           }),
           opt("收兵，唔好追出坡", { army: 200, people: 1, food: -1 }, "p3_after")
         ]
@@ -959,7 +960,7 @@
             flags: ["chased_xiahou"],
             need: "張飛",
             death: { name: "張飛", battle: "博望坡追擊", next: "die_bowang_fei", chance: 0.2 },
-            ifGone: gone("張飛已倒，追擊呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"] })
+            ifGone: gone("張飛已倒，追擊呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"], lock: true })
           }),
           opt("收炮回城", { army: 100, people: 1, food: -1 }, "p3_after")
         ]
@@ -1022,7 +1023,7 @@
             flags: ["charged_with_fei"],
             need: "張飛",
             death: { name: "張飛", battle: "博望坡追擊", next: "die_bowang_fei", chance: 0.2 },
-            ifGone: gone("張飛已倒，衝坡呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"] })
+            ifGone: gone("張飛已倒，衝坡呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"], lock: true })
           }),
           opt("叫佢收，留力畀新野", { army: 200, people: 1 }, "p3_after")
         ]
@@ -1040,7 +1041,7 @@
             flags: ["decoy_rear"],
             need: "張飛",
             death: { name: "張飛", battle: "博望坡做餌", next: "die_bowang_fei", chance: 0.2 },
-            ifGone: gone("張飛已倒，做餌呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_decoy"] })
+            ifGone: gone("張飛已倒，做餌呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_decoy"], lock: true })
           }),
           opt("兩隊都收住，等佢自己亂", { army: 100, food: 1, people: 1 }, "p3_after")
         ]
@@ -1458,7 +1459,7 @@
             map: { xinye: "cao" },
             need: "張飛",
             death: { name: "張飛", battle: "新野巷戰", next: "die_xinye_fei", chance: 0.35 },
-            ifGone: gone("張飛已倒，斷後呢招冇咗", { army: -200, people: 1 }, "p4_xiang", { flags: ["lost_fei_rear"], map: { xinye: "cao" } })
+            ifGone: gone("張飛已倒，斷後呢招冇咗", { army: -200, people: 1 }, "p4_xiang", { flags: ["lost_fei_rear"], map: { xinye: "cao" }, lock: true })
           })
         ]
       },
@@ -1513,7 +1514,7 @@
           opt("聽孔明：聲東擊西，暗渡漢水", { people: -2, prestige: -2 }, "p11_split", {
             flags: ["west_han"],
             need: "諸葛亮",
-            ifGone: gone("孔明唔喺帳，呢條計冇人講得出", { people: 1, food: -1 }, null, { flags: ["refused_plan"] })
+            ifGone: gone("孔明唔喺帳，呢條計冇人講得出", { people: 1, food: -1 }, null, { flags: ["refused_plan"], lock: true })
           }),
           opt("再求一次，話你只借路", { people: -1, prestige: -1 }, null, { flags: ["begged_xiang"] })
         ]
@@ -1608,12 +1609,12 @@
           opt("叫趙雲返去救屋企人", { army: -300, people: 2, prestige: 2 }, "p5_zhao", {
             flags: ["sent_yun"],
             need: "趙雲",
-            ifGone: gone("趙雲已倒，救人呢招冇咗", { army: -200, people: 1 }, "p5_cross", { flags: ["lost_yun_search"] })
+            ifGone: gone("趙雲已倒，救人呢招冇咗", { army: -200, people: 1 }, "p5_cross", { flags: ["lost_yun_search"], lock: true })
           }),
           opt("叫張飛守當陽橋", { army: -200, prestige: 2 }, "p5_fei", {
             flags: ["sent_fei"],
             need: "張飛",
-            ifGone: gone("張飛已倒，守橋呢招冇咗", { army: -200, people: 1 }, "p5_cross", { flags: ["lost_fei_bridge"] })
+            ifGone: gone("張飛已倒，守橋呢招冇咗", { army: -200, people: 1 }, "p5_cross", { flags: ["lost_fei_bridge"], lock: true })
           }),
           opt("自己帶兵衝開一條路", { army: -900, people: -1, prestige: 1 }, "p5_self", { flags: ["led_charge"] })
         ]
@@ -1637,7 +1638,7 @@
             flags: ["saved_family"],
             need: "趙雲",
             death: { name: "趙雲", battle: "長坂坡救人", next: "die_changban_zhao", chance: 0.2 },
-            ifGone: gone("趙雲已倒，接應呢招冇咗", { army: -100, people: 1 }, "p5_cross", { flags: ["lost_yun_meet"] })
+            ifGone: gone("趙雲已倒，接應呢招冇咗", { army: -100, people: 1 }, "p5_cross", { flags: ["lost_yun_meet"], lock: true })
           }),
           opt("大隊先走，趙雲自己追", { army: 200, people: -1, prestige: -1 }, "p5_cross")
         ]
@@ -1662,7 +1663,7 @@
             flags: ["broke_bridge"],
             need: "張飛",
             death: { name: "張飛", battle: "當陽橋", next: "die_changban_fei", chance: 0.3 },
-            ifGone: gone("張飛已倒，拆橋呢招冇咗", { army: -100, people: 1 }, "p5_cross", { flags: ["lost_fei_bridge"] })
+            ifGone: gone("張飛已倒，拆橋呢招冇咗", { army: -100, people: 1 }, "p5_cross", { flags: ["lost_fei_bridge"], lock: true })
           })
         ]
       },
@@ -1679,7 +1680,7 @@
             flags: ["forced_cross"],
             need: "關羽",
             death: { name: "關羽", battle: "長坂坡硬闖", next: "die_changban_guan", chance: 0.25 },
-            ifGone: gone("關羽已倒，硬闖呢招冇咗", { army: -200, people: 1 }, "p5_cross", { flags: ["lost_guan_rush"] })
+            ifGone: gone("關羽已倒，硬闖呢招冇咗", { army: -200, people: 1 }, "p5_cross", { flags: ["lost_guan_rush"], lock: true })
           }),
           opt("棄車保人，輕裝走", { army: -200, people: 1, food: -3 }, "p5_cross")
         ]
@@ -1736,7 +1737,7 @@
           opt("同關羽會合上船", { army: 400, people: 1, prestige: 1 }, null, {
             flags: ["met_guan"],
             need: "關羽",
-            ifGone: gone("關羽已倒，會合呢招冇咗", { army: 100, people: 1 }, null, { flags: ["lost_guan_meet"] })
+            ifGone: gone("關羽已倒，會合呢招冇咗", { army: 100, people: 1 }, null, { flags: ["lost_guan_meet"], lock: true })
           }),
           opt("先清點傷兵再上船", { army: 100, people: 2, food: -1 }, null),
           opt("船一到就開，唔好等", { army: 200, food: -2 }, null)
@@ -1923,7 +1924,7 @@
           opt("請趙雲再帶一隊", { army: 800, prestige: 1 }, "p6_meet", {
             recruit: "趙雲",
             fallback: instead("趙雲已喺營，改由佢練新兵", { army: 700, people: 1 }, ["yun_train"]),
-            ifGone: gone("趙雲已經戰死，殘兵自己編隊", { army: 400, people: 1 }, "p6_meet", { flags: ["remnant_train"] })
+            ifGone: gone("趙雲已經戰死，殘兵自己編隊", { army: 400, people: 1 }, "p6_meet", { flags: ["remnant_train"], lock: true })
           }),
           opt("傾盡徵兵，用人數頂", { army: 30000, people: -6, food: -8, prestige: 3 }, "p6_meet", { flags: ["levied_hard"] })
         ]

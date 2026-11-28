@@ -225,13 +225,29 @@
     (event && event.choices ? event.choices : []).forEach(function (choice, index) {
       var button = document.createElement("button");
       button.type = "button";
-      button.className = "choice-btn";
-      button.setAttribute("data-action", "choose");
-      button.setAttribute("data-index", String(index));
+      button.className = choice.locked ? "choice-btn is-locked" : "choice-btn";
+      if (choice.locked) {
+        button.disabled = true;
+        button.setAttribute("aria-disabled", "true");
+      } else {
+        button.setAttribute("data-action", "choose");
+        button.setAttribute("data-index", String(index));
+      }
       var label = document.createElement("span");
       label.className = "choice-label";
-      label.textContent = choice.text;
+      if (choice.locked) {
+        var lock = document.createElement("span");
+        lock.className = "choice-lock";
+        lock.setAttribute("aria-hidden", "true");
+        lock.innerHTML = "<svg viewBox=\"0 0 28 16\" width=\"28\" height=\"16\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><rect x=\"1.2\" y=\"3\" width=\"11\" height=\"10\" rx=\"5\"></rect><rect x=\"11.2\" y=\"3\" width=\"11\" height=\"10\" rx=\"5\"></rect></g><path d=\"M6 1.2 L22 14.8 M22 1.2 L6 14.8\" stroke=\"#6e241c\" stroke-width=\"1.8\"></path></svg>";
+        label.appendChild(lock);
+      }
+      label.appendChild(document.createTextNode(choice.text));
       button.appendChild(label);
+      if (choice.locked) {
+        choices.appendChild(button);
+        return;
+      }
       var deltaText = formatChoiceDelta(choice.effect);
       var rosterNote = [];
       if (typeof choice.setArmy === "number") rosterNote.push("兵力改為 " + choice.setArmy.toLocaleString());
