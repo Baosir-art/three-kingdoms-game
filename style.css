@@ -612,6 +612,11 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
 }
 .notice-card.is-loss .bio-kicker { color: #e7b2a4; }
 
+.notice-card.is-occupy {
+  border-color: #c48e2a;
+  box-shadow: 0 0 0 3px rgba(196, 142, 42, 0.35);
+}
+
 .choice-risk { color: #6e241c; }
 
 .roster-list { display: grid; gap: 8px; }
@@ -669,6 +674,80 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
   margin: 4px 0 0;
   color: var(--paper-dim);
   font-size: 0.88rem;
+}
+
+.gallery-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.gallery-tabs .ghost-btn.is-on {
+  color: #24180d;
+  background: linear-gradient(180deg, #f0d7a4, #c79a55);
+  border-color: #f3e2bc;
+}
+
+.people-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 8px;
+}
+
+.person-card {
+  padding: 10px;
+  border: 1px solid rgba(214, 178, 122, 0.28);
+  border-radius: 12px;
+  background: #1c1814;
+}
+
+.person-card.is-locked { opacity: 0.62; }
+
+.person-card strong { display: block; margin-top: 8px; }
+
+.person-card span,
+.person-card p {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--paper-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.portrait {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  height: 7.2rem;
+  border: 1px dashed rgba(214, 178, 122, 0.55);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(196, 142, 42, 0.28), transparent 58%),
+    #14110e;
+  color: var(--gold);
+}
+
+.portrait.is-empty { color: #8d8376; }
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.portrait-mark {
+  font-size: 1.8rem;
+  letter-spacing: 0.08em;
+}
+
+.portrait-wait {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
 }
 
 @media (min-width: 720px) {

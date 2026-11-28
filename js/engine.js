@@ -302,7 +302,37 @@
     for (var key in next) {
       if (!Object.prototype.hasOwnProperty.call(next, key) || !next[key]) continue;
       if (key === "xinye" && next[key] === "cao" && state.control.xinye === "liubei") noteXinyeSacked();
+      if (next[key] === "liubei" && state.control[key] !== "liubei") noteOccupied(key);
       state.control[key] = next[key];
+    }
+  }
+
+  function regionName(id) {
+    var regions = state.scenario && state.scenario.mapRegions ? state.scenario.mapRegions : [];
+    var i;
+    for (i = 0; i < regions.length; i++) {
+      if (regions[i] && regions[i].id === id) return regions[i].name || id;
+    }
+    return id;
+  }
+
+  function noteOccupied(id) {
+    var name = regionName(id);
+    state.notices.push({
+      kind: "occupy",
+      kicker: "佔領地方",
+      title: name,
+      body: "劉備而家佔領咗" + name + "。"
+    });
+  }
+
+  function rememberPeople(names) {
+    if (!names || !names.length) return;
+    if (!window.GameStorage || typeof window.GameStorage.unlockPeople !== "function") return;
+    try {
+      window.GameStorage.unlockPeople(names);
+    } catch (err) {
+      return;
     }
   }
 
@@ -451,6 +481,7 @@
         added.push(next[i]);
       }
     }
+    if (added.length) rememberPeople(added);
     var leaving = removeList || [];
     for (i = 0; i < leaving.length; i++) {
       var at = state.roster.indexOf(leaving[i]);
@@ -1102,6 +1133,7 @@
     state.scenario = scenario;
     state.stats = createStats(scenario.initialStats);
     state.roster = copyNames(scenario.initialRoster);
+    rememberPeople(state.roster);
     state.mood = typeof scenario.initialMood === "number" ? scenario.initialMood : null;
     state.control = initialControl(scenario);
     if (scenario.periods && scenario.periods.length && scenario.periods[0].startEventId) {

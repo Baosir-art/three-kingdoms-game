@@ -1,6 +1,7 @@
 /* 存檔同讀檔：已解鎖結局 */
 (function () {
   var STORAGE_KEY = "sanguo_unlocked_endings";
+  var PEOPLE_KEY = "sanguo_unlocked_people";
   var memoryStore = {};
   var storageDisabled = false;
 
@@ -21,15 +22,15 @@
     return prefix + id;
   }
 
-  function readAll() {
-    if (storageDisabled) return memoryStore;
+  function readKey(key) {
+    if (storageDisabled) return memoryStore[key] || {};
     try {
       var storage = getLocalStorage();
       if (!storage) {
         storageDisabled = true;
-        return memoryStore;
+        return memoryStore[key] || {};
       }
-      var raw = storage.getItem(STORAGE_KEY);
+      var raw = storage.getItem(key);
       if (!raw) return {};
       var data;
       try {
@@ -41,12 +42,12 @@
       return data;
     } catch (err) {
       storageDisabled = true;
-      return memoryStore;
+      return memoryStore[key] || {};
     }
   }
 
-  function writeAll(data) {
-    memoryStore = data;
+  function writeKey(key, data) {
+    memoryStore[key] = data;
     if (storageDisabled) return;
     try {
       var storage = getLocalStorage();
@@ -54,10 +55,18 @@
         storageDisabled = true;
         return;
       }
-      storage.setItem(STORAGE_KEY, JSON.stringify(data));
+      storage.setItem(key, JSON.stringify(data));
     } catch (err) {
       storageDisabled = true;
     }
+  }
+
+  function readAll() {
+    return readKey(STORAGE_KEY);
+  }
+
+  function writeAll(data) {
+    writeKey(STORAGE_KEY, data);
   }
 
   function copyRecord(record) {
@@ -163,6 +172,48 @@
     }
   }
 
+  function unlockPeople(names) {
+    try {
+      if (!names || !names.length) return [];
+      var all = readKey(PEOPLE_KEY);
+      var fresh = [];
+      var i;
+      for (i = 0; i < names.length; i++) {
+        var name = names[i];
+        if (!name || all[name]) continue;
+        all[name] = { name: name, unlockedAt: new Date().toISOString() };
+        fresh.push(name);
+      }
+      if (fresh.length) writeKey(PEOPLE_KEY, all);
+      return fresh;
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function getUnlockedPeople() {
+    try {
+      var all = readKey(PEOPLE_KEY);
+      var copy = {};
+      for (var key in all) {
+        if (!Object.prototype.hasOwnProperty.call(all, key) || !all[key]) continue;
+        copy[key] = { name: all[key].name || key, unlockedAt: all[key].unlockedAt || "" };
+      }
+      return copy;
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function isPersonUnlocked(name) {
+    try {
+      if (!name) return false;
+      return !!readKey(PEOPLE_KEY)[name];
+    } catch (err) {
+      return false;
+    }
+  }
+
   function clearAll() {
     try {
       memoryStore = {};
@@ -173,6 +224,7 @@
         return;
       }
       storage.removeItem(STORAGE_KEY);
+      storage.removeItem(PEOPLE_KEY);
     } catch (err) {
       storageDisabled = true;
       memoryStore = {};
@@ -184,6 +236,9 @@
     getUnlockedEndings: getUnlockedEndings,
     isUnlocked: isUnlocked,
     getUnlockStats: getUnlockStats,
+    unlockPeople: unlockPeople,
+    getUnlockedPeople: getUnlockedPeople,
+    isPersonUnlocked: isPersonUnlocked,
     clearAll: clearAll
   };
 })();

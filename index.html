@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國主公模擬器</title>
-  <link rel="stylesheet" href="style.css?v=phone1">
+  <link rel="stylesheet" href="style.css?v=book1">
 </head>
 <body>
   <div id="app" class="app">
@@ -33,7 +33,7 @@
       <div class="top-actions">
         <button type="button" class="ghost-btn" data-action="open-roster">旗下班底</button>
         <button type="button" class="ghost-btn" data-action="open-map">三國地圖</button>
-        <button type="button" class="ghost-btn" data-action="open-gallery">結局圖鑑</button>
+        <button type="button" class="ghost-btn" data-action="open-gallery">圖鑑</button>
       </div>
     </header>
 
@@ -132,6 +132,10 @@
           <h2 id="gallery-title">結局圖鑑</h2>
           <button type="button" class="ghost-btn" data-action="close-gallery">關閉</button>
         </div>
+        <div class="gallery-tabs">
+          <button type="button" class="ghost-btn is-on" data-action="gallery-tab" data-tab="endings">結局</button>
+          <button type="button" class="ghost-btn" data-action="gallery-tab" data-tab="people">人物</button>
+        </div>
         <p id="gallery-overall" class="gallery-overall"></p>
         <div id="gallery-body"></div>
         <button type="button" class="danger-btn" data-action="clear-gallery">清除紀錄</button>
@@ -139,9 +143,9 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=lock1"></script>
-  <script src="js/storage.js?v=lock1"></script>
-  <script src="js/engine.js?v=lock1"></script>
-  <script src="js/ui.js?v=lock1"></script>
+  <script src="data/liubei.js?v=book1"></script>
+  <script src="js/storage.js?v=book1"></script>
+  <script src="js/engine.js?v=book1"></script>
+  <script src="js/ui.js?v=book1"></script>
 </body>
 </html>

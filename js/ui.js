@@ -65,6 +65,7 @@
   var toastTimer = null;
   var busy = false;
   var manualBio = null;
+  var galleryTab = "endings";
   var mapPin = null;
 
   function byId(id) {
@@ -326,10 +327,19 @@
   function renderGallery() {
     var body = byId("gallery-body");
     clearNode(body);
+    var title = byId("gallery-title");
+    if (title) title.textContent = galleryTab === "people" ? "人物圖鑑" : "結局圖鑑";
+    document.querySelectorAll("[data-action='gallery-tab']").forEach(function (button) {
+      button.classList.toggle("is-on", button.getAttribute("data-tab") === galleryTab);
+    });
+    if (galleryTab === "people") {
+      renderPeopleGallery(body);
+      return;
+    }
     var scenarios = window.SCENARIOS || {};
     var stats = window.GameStorage.getUnlockStats(scenarios);
     var overall = stats.overall || { unlocked: 0, total: 0 };
-    byId("gallery-overall").textContent = "全圖鑑 " + overall.unlocked + " / " + overall.total;
+    byId("gallery-overall").textContent = "結局 " + overall.unlocked + " / " + overall.total;
 
     Object.keys(scenarios).forEach(function (key) {
       var scenario = scenarios[key];
@@ -363,6 +373,78 @@
           var brief = document.createElement("p");
           brief.className = "ending-brief";
           brief.textContent = entry.ending.desc;
+          row.appendChild(brief);
+        }
+        list.appendChild(row);
+      });
+      block.appendChild(list);
+      body.appendChild(block);
+    });
+  }
+
+  function portraitNode(info, unlocked) {
+    var frame = document.createElement("div");
+    frame.className = "portrait" + (unlocked ? "" : " is-empty");
+    if (unlocked && info.portrait) {
+      var img = document.createElement("img");
+      img.src = info.portrait;
+      img.alt = info.name || "";
+      frame.appendChild(img);
+      return frame;
+    }
+    var mark = document.createElement("span");
+    mark.className = "portrait-mark";
+    mark.textContent = unlocked ? (info.role === "軍師" ? "師" : "將") : "？";
+    var wait = document.createElement("span");
+    wait.className = "portrait-wait";
+    wait.textContent = unlocked ? "畫像未補" : "未收集";
+    frame.appendChild(mark);
+    frame.appendChild(wait);
+    return frame;
+  }
+
+  function renderPeopleGallery(body) {
+    var scenarios = window.SCENARIOS || {};
+    var bios = {};
+    Object.keys(scenarios).forEach(function (key) {
+      var scenario = scenarios[key];
+      var book = scenario && scenario.bios ? scenario.bios : {};
+      Object.keys(book).forEach(function (name) {
+        if (!bios[name]) bios[name] = book[name];
+      });
+    });
+    var names = Object.keys(bios);
+    var unlockedCount = names.filter(function (name) {
+      return window.GameStorage.isPersonUnlocked(name);
+    }).length;
+    byId("gallery-overall").textContent = "人物 " + unlockedCount + " / " + names.length;
+    ["武將", "軍師"].forEach(function (role) {
+      var group = names.filter(function (name) {
+        return bios[name] && bios[name].role === role;
+      });
+      if (!group.length) return;
+      var block = document.createElement("section");
+      block.className = "faction-block";
+      var heading = document.createElement("h3");
+      heading.textContent = role;
+      block.appendChild(heading);
+      var list = document.createElement("ul");
+      list.className = "people-grid";
+      group.forEach(function (name) {
+        var info = bios[name] || {};
+        var unlocked = window.GameStorage.isPersonUnlocked(name);
+        var row = document.createElement("li");
+        row.className = "person-card " + (unlocked ? "is-unlocked" : "is-locked");
+        row.appendChild(portraitNode(info, unlocked));
+        var who = document.createElement("strong");
+        who.textContent = unlocked ? (info.name || name) : "未收集";
+        row.appendChild(who);
+        if (unlocked) {
+          var place = document.createElement("span");
+          place.textContent = (info.role || "") + (info.birthplace ? " · " + info.birthplace : "");
+          var brief = document.createElement("p");
+          brief.textContent = info.background || "";
+          row.appendChild(place);
           row.appendChild(brief);
         }
         list.appendChild(row);
@@ -663,7 +745,10 @@
     }
     modal.hidden = false;
     var card = modal.querySelector(".notice-card");
-    if (card) card.classList.toggle("is-loss", note.kind === "loss");
+    if (card) {
+      card.classList.toggle("is-loss", note.kind === "loss");
+      card.classList.toggle("is-occupy", note.kind === "occupy");
+    }
     byId("notice-kicker").textContent = note.kicker || "";
     byId("notice-title").textContent = note.title || "";
     byId("notice-body").textContent = note.body || "";
@@ -874,6 +959,10 @@
     else if (action === "again" && currentFaction) startFaction(currentFaction);
     else if (action === "back") backToSelect();
     else if (action === "open-gallery") openGallery();
+    else if (action === "gallery-tab") {
+      galleryTab = target.getAttribute("data-tab") === "people" ? "people" : "endings";
+      renderGallery();
+    }
     else if (action === "close-gallery") closeGallery();
     else if (action === "open-roster") openRoster();
     else if (action === "close-roster") closeRoster();
