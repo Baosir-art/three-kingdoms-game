@@ -28,7 +28,8 @@
       notices: [],
       seenStages: [],
       xinyeSacked: false,
-      decoyLeader: ""
+      decoyLeader: "",
+      lordName: ""
     };
   }
 
@@ -800,7 +801,8 @@
       notices: state.notices ? state.notices.slice() : [],
       seenStages: state.seenStages ? state.seenStages.slice() : [],
       xinyeSacked: !!state.xinyeSacked,
-      decoyLeader: state.decoyLeader || ""
+      decoyLeader: state.decoyLeader || "",
+      lordName: state.lordName || ""
     };
   }
 
@@ -828,6 +830,7 @@
     state.seenStages = saved.seenStages ? saved.seenStages.slice() : [];
     state.xinyeSacked = !!saved.xinyeSacked;
     state.decoyLeader = saved.decoyLeader || "";
+    state.lordName = saved.lordName || "";
   }
 
   function resolveEnding(ending) {
@@ -1112,11 +1115,18 @@
       fallen: state.fallen.slice(),
       control: copyControl(state.control),
       here: state.here || "",
-      mood: typeof state.mood === "number" ? state.mood : null
+      mood: typeof state.mood === "number" ? state.mood : null,
+      lordName: state.lordName || ""
     };
   }
 
-  function startGame(factionId) {
+  function cleanLordName(name) {
+    var cleaned = String(name || "").replace(/[\s\u0000-\u001f]/g, "");
+    if (cleaned.length > 8) cleaned = cleaned.slice(0, 8);
+    return cleaned || "劉備";
+  }
+
+  function startGame(factionId, lordName) {
     if (!window.SCENARIOS) {
       throw new Error("劇本資料尚未載入。");
     }
@@ -1135,6 +1145,7 @@
     var saved = checkpoint();
     state = createEmptyState();
     state.factionId = factionId;
+    state.lordName = cleanLordName(lordName || (scenario && scenario.name));
     state.scenario = scenario;
     state.stats = createStats(scenario.initialStats);
     state.roster = copyNames(scenario.initialRoster);

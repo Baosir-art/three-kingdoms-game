@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國主公模擬器</title>
-  <link rel="stylesheet" href="style.css?v=roast1">
+  <link rel="stylesheet" href="style.css?v=name2">
 </head>
 <body>
   <div id="app" class="app">
@@ -50,6 +50,19 @@
             <span class="lord-title">落難皇叔</span>
           </button>
         </div>
+        <form class="name-slip" id="name-form">
+          <span class="slip-corner slip-corner-nw" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-ne" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-sw" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-se" aria-hidden="true"></span>
+          <p class="name-kicker">名帖</p>
+          <label class="name-label" for="lord-name">主公想點稱呼自己</label>
+          <div class="name-plate">
+            <span class="name-seal" aria-hidden="true">名</span>
+            <input id="lord-name" class="name-input" type="text" maxlength="8" placeholder="劉備" autocomplete="off" enterkeyhint="done" autocapitalize="off" spellcheck="false">
+          </div>
+          <p class="name-hint">留空就叫劉備。對白仍然叫劉備，個名會出現喺頂欄同結局。</p>
+        </form>
       </section>
 
       <section id="screen-play" class="screen" hidden>
@@ -71,6 +84,7 @@
         <article class="panel ending-panel">
           <p id="ending-type" class="ending-type"></p>
           <p id="ending-new" class="new-badge" hidden>首次解鎖</p>
+          <p id="ending-lord" class="ending-lord" hidden></p>
           <h2 id="ending-title" tabindex="-1"></h2>
           <p id="ending-epithet" class="ending-epithet" hidden></p>
           <p id="ending-desc" class="ending-desc"></p>
@@ -145,9 +159,9 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=roast1"></script>
-  <script src="js/storage.js?v=roast1"></script>
-  <script src="js/engine.js?v=roast1"></script>
-  <script src="js/ui.js?v=roast1"></script>
+  <script src="data/liubei.js?v=name2"></script>
+  <script src="js/storage.js?v=name2"></script>
+  <script src="js/engine.js?v=name2"></script>
+  <script src="js/ui.js?v=name2"></script>
 </body>
 </html>

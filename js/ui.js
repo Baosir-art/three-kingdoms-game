@@ -178,7 +178,7 @@
       }
       return;
     }
-    label.textContent = state.scenario.faction + " · " + state.scenario.name;
+    label.textContent = state.scenario.faction + " · " + (state.lordName || state.scenario.name);
     if (!period) return;
     if (state.periodName) {
       period.hidden = false;
@@ -280,6 +280,11 @@
     var ending = state.ending;
     byId("ending-type").textContent = ending ? (ENDING_TYPES[ending.type] || ending.type) : "";
     byId("ending-new").hidden = !(ending && ending.isNewUnlock);
+    var lord = byId("ending-lord");
+    if (lord) {
+      lord.textContent = state && state.lordName ? state.lordName : "";
+      lord.hidden = !(state && state.lordName);
+    }
     var title = byId("ending-title");
     title.textContent = ending ? ending.title : "";
     var epithet = byId("ending-epithet");
@@ -912,12 +917,24 @@
     }
   }
 
+  function readLordName() {
+    var input = byId("lord-name");
+    return input ? input.value : "";
+  }
+
+  function syncLordPreview() {
+    var cardName = document.querySelector(".lord-card .lord-name");
+    if (!cardName) return;
+    var cleaned = String(readLordName() || "").replace(/[\s\u0000-\u001f]/g, "");
+    cardName.textContent = cleaned ? cleaned.slice(0, 8) : "劉備";
+  }
+
   function startFaction(factionId) {
     try {
       manualBio = null;
       closeRoster();
       closeMap();
-      var state = window.GameEngine.startGame(factionId);
+      var state = window.GameEngine.startGame(factionId, readLordName());
       currentFaction = factionId;
       lastDelta = "";
       setDelta("");
@@ -1014,6 +1031,15 @@
       return;
     }
     byId("app").addEventListener("click", onClick);
+    var nameForm = byId("name-form");
+    if (nameForm) {
+      nameForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        startFaction("liubei");
+      });
+    }
+    var nameInput = byId("lord-name");
+    if (nameInput) nameInput.addEventListener("input", syncLordPreview);
     byId("gallery").addEventListener("click", function (event) {
       if (event.target === byId("gallery")) closeGallery();
     });
