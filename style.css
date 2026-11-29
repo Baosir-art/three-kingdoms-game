@@ -202,7 +202,9 @@ body.is-front #gate-step {
   flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  padding-bottom: 10vh;
 }
 
 .brand-bar {
@@ -263,7 +265,8 @@ body.is-front #gate-step {
 
 .poster-frame {
   position: relative;
-  width: 100%;
+  width: min(100%, 40rem);
+  margin-inline: auto;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #100e0c;
@@ -308,7 +311,9 @@ body.is-front #gate-step {
 
 .gate-actions,
 .gate-resume {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
 }
 
@@ -317,7 +322,7 @@ body.is-front #gate-step {
 .gate-actions .solid-btn,
 .gate-actions .ghost-btn,
 .gate-resume .solid-btn {
-  width: 100%;
+  width: min(100%, 13.5rem);
 }
 
 .feedback-title {
