@@ -432,19 +432,19 @@ body.is-front #gate-step {
 
 .lord-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .lord-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 14px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  min-height: 92px;
-  padding: 16px 18px;
-  text-align: left;
+  justify-content: center;
+  gap: 6px;
+  min-height: 168px;
+  padding: 16px 8px;
+  text-align: center;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -455,29 +455,45 @@ body.is-front #gate-step {
 .lord-card:active { border-color: var(--gold); }
 
 .lord-faction {
-  grid-row: 1 / span 2;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--gold);
-  font-size: 1.35rem;
+  font-size: 1.25rem;
 }
 
 .lord-wei { box-shadow: inset 3px 0 0 var(--wei), var(--shadow); }
 .lord-shu { box-shadow: inset 3px 0 0 var(--shu), var(--shadow); }
 .lord-wu { box-shadow: inset 3px 0 0 var(--wu), var(--shadow); }
 
-.lord-name { font-size: 1.35rem; letter-spacing: 0.12em; }
-.lord-title { color: var(--paper-dim); font-size: 0.92rem; }
+.lord-card .lord-name {
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.lord-role {
+  display: block;
+  margin-top: 2px;
+  color: var(--paper-dim);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.lord-title { color: var(--paper-dim); font-size: 0.82rem; }
 
 .lord-card.is-locked {
-  color: #8d877c;
-  background: linear-gradient(180deg, #3a3834, #2c2a28);
-  border-color: #6d675e;
-  box-shadow: inset 3px 0 0 #6d675e;
+  color: #9a948a;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 42%),
+    linear-gradient(180deg, #3a3834, #2a2826);
+  border-color: #6f695f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   cursor: not-allowed;
 }
 
@@ -489,17 +505,24 @@ body.is-front #gate-step {
   border-color: #6d675e;
 }
 
-.lord-card.is-locked .lord-name { color: #b7b1a6; }
-.lord-card.is-locked .lord-title { color: #8d877c; }
+.lord-card.is-locked .lord-name { color: #c4beb4; }
 
-.lord-lock {
-  display: inline-flex;
-  margin-right: 6px;
-  vertical-align: -3px;
-  color: #6a6258;
+.lord-seal {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  color: #d7c4a2;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  border: 1px solid rgba(215, 196, 162, 0.55);
+  border-radius: 999px;
 }
 
-.lord-lock svg { display: block; }
+#lord-step .name-revise,
+#lord-step .text-btn {
+  width: min(100%, 16rem);
+  margin-inline: auto;
+}
 
 .name-slip {
   position: relative;
@@ -1314,29 +1337,15 @@ body.is-front #gate-step {
 
   #screen-select { width: 100%; }
   #name-form,
-  #lord-step,
   #resume-step,
   #feedback-step {
     width: min(100%, 28rem);
     margin-inline: auto;
   }
-  .lord-grid { grid-template-columns: 1fr; }
-  .lord-card:not(.is-locked) {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-    min-height: 180px;
-    padding: 22px 12px;
+  #lord-step {
+    width: min(100%, 42rem);
+    margin-inline: auto;
   }
-  .lord-card:not(.is-locked) .lord-faction { grid-row: auto; margin-bottom: 8px; }
-  .lord-card.is-locked {
-    grid-template-columns: auto 1fr;
-    justify-items: start;
-    text-align: left;
-    min-height: 92px;
-    padding: 16px 18px;
-  }
-  .lord-card.is-locked .lord-faction { grid-row: 1 / span 2; margin-bottom: 0; }
 
   .play-panel, .ending-panel { padding: 28px 28px 22px; }
   .modal { align-items: center; }

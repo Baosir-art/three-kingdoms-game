@@ -965,10 +965,16 @@
   }
 
   function syncLordPreview() {
-    var cardName = document.querySelector(".lord-card .lord-name");
+    var cardName = document.querySelector(".lord-card.lord-shu .lord-name");
     if (!cardName) return;
     var cleaned = String(readLordName() || "").replace(/[\s\u0000-\u001f]/g, "");
-    cardName.textContent = cleaned ? cleaned.slice(0, 8) : "劉備";
+    var given = cleaned ? cleaned.slice(0, 8) : "劉備";
+    cardName.textContent = "";
+    cardName.appendChild(document.createTextNode(given));
+    var role = document.createElement("span");
+    role.className = "lord-role";
+    role.textContent = "（劉備）";
+    cardName.appendChild(role);
   }
 
   function closeLangMenu() {
