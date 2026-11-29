@@ -883,6 +883,7 @@
       endingObj = {
         id: endingObj.id,
         title: endingObj.title,
+        epithet: endingObj.epithet || "",
         desc: endingObj.desc ? String(endingObj.desc).split("張飛").join(state.decoyLeader) : "",
         category: endingObj.category,
         type: endingObj.type
@@ -900,6 +901,7 @@
     state.ending = {
       endingId: endingObj.id,
       title: endingObj.title || "",
+      epithet: endingObj.epithet || "",
       desc: endingObj.desc || "",
       type: unlockType,
       isNewUnlock: isNewUnlock
@@ -1096,6 +1098,7 @@
       ending: state.ending ? {
         endingId: state.ending.endingId,
         title: state.ending.title,
+        epithet: state.ending.epithet || "",
         desc: state.ending.desc,
         type: state.ending.type,
         isNewUnlock: state.ending.isNewUnlock

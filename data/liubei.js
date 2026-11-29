@@ -87,29 +87,29 @@
     setFlags: ["held_xinye"]
   };
 
-  var army0 = { id: "liubei_army_0", category: "death", title: "全軍覆沒", desc: "兵打到一個人都冇剩。未見到赤壁火光，你已經死喺亂軍入面。" };
+  var army0 = { id: "liubei_army_0", category: "death", title: "全軍覆沒", epithet: "帶隊去旅行，全團失蹤一個都冇返", desc: "兵打到一個人都冇剩。未見到赤壁火光，你已經死喺亂軍入面。" };
   var army100 = { id: "liubei_army_100", category: "death", title: "軍餉崩潰", desc: "兵多到八萬，船未開出江夏，糧餉先爆。自己人嘈完，仗就打唔成。" };
-  var people0 = { id: "liubei_people_0", category: "death", title: "百姓散晒", desc: "街坊唔再跟你走。長坂同江夏都冇人幫你擋，隊伍自己散。" };
-  var people100 = { id: "liubei_people_100", category: "glory", title: "百姓擁你", desc: "逃難嘅人都肯叫你一聲使君。未打赤壁，民心已經幫你站穩江夏。" };
+  var people0 = { id: "liubei_people_0", category: "death", title: "百姓散晒", epithet: "使君嗌到聲沙，啲街坊一早走清光", desc: "街坊唔再跟你走。長坂同江夏都冇人幫你擋，隊伍自己散。" };
+  var people100 = { id: "liubei_people_100", category: "glory", title: "百姓擁你", epithet: "一槍未開，班街坊夾硬推你做大佬", desc: "逃難嘅人都肯叫你一聲使君。未打赤壁，民心已經幫你站穩江夏。" };
   var food0 = { id: "liubei_food_0", category: "death", title: "糧盡兵散", desc: "飯都冇得食，軍隊自己散。赤壁未開打，你已經輸喺糧倉。" };
   var food100 = { id: "liubei_food_100", category: "glory", title: "糧足可戰", desc: "糧倉滿到可以開船。你用米同乾糧撐住聯軍，先有資格談火攻。" };
   var prestige0 = { id: "liubei_prestige_0", category: "death", title: "威望墜地", desc: "江東唔信你，舊部都唔想再聽令。名一臭，赤壁就冇你份。" };
   var prestige100 = { id: "liubei_prestige_100", category: "glory", title: "威名過江", desc: "個名過咗江。孫權肯見你，曹操都要多派探子，呢份威望就係你嘅本錢。" };
-  var eastWind = { id: "liubei_east_wind", category: "glory", title: "借東風火攻破曹", desc: "東風一到，火船貼住連環。曹營燒成一條火龍，你同江東一齊睇住北軍崩潰。", requireFlags: ["claimed_fire"] };
-  var raid = { id: "liubei_raid", category: "glory", title: "赤壁奇襲大勝", desc: "你揀咗夜襲烏林，唔同人硬碰硬。糧營先亂，曹軍自己踩自己，赤壁以奇襲收科。", requireFlags: ["claimed_raid"] };
-  var retreat = { id: "liubei_retreat", category: "death", title: "兵敗退守江夏", desc: "江上頂唔住。你帶住殘兵退返江夏，城門還開，但赤壁呢一仗你輸咗。", requireFlags: ["fell_back"] };
-  var deathBattle = { id: "liubei_death_battle", category: "death", title: "戰死沙場", desc: "你衝入火海唔再退。船沉之前，軍中都見到你仲企喺船頭。", requireFlags: ["died_fighting"] };
-  var truth = { id: "liubei_true", category: "glory", title: "江面未分勝負", desc: "火光停咗，兩邊都未追盡。你仲守住江夏，赤壁只係打完上半場。" };
-  var noAdvisor = { id: "liubei_no_advisor", category: "death", title: "冇軍師敗亡", desc: "帳裡一個能出計嘅人都冇。仗一開，令出唔到，前軍自己亂。未見到赤壁火，你已經敗喺冇人獻策。" };
-  var moodBreak = { id: "liubei_mood_break", category: "death", title: "情緒崩潰", desc: "關羽、張飛、趙雲倒得太密。你企喺營中，令都下唔出。呢仗唔再係打仗，係你自己先崩。" };
-  var griefEnd = { id: "liubei_grief", category: "death", title: "悲憤失算", desc: "兄弟嘅血未乾，你就揮軍衝出去。曹軍等緊呢一下。你輸喺自己嘅怒，唔係輸喺兵力。" };
-  var warlord = { id: "liubei_warlord", category: "path", title: "西南軍閥", desc: "你同張飛講明：佢帶十萬人向東南引開曹操，之後返到江陵。你佔住江陵同武陵，沙摩柯嘅人跟住你。曹操後路一斷就崩，周瑜喺江上收成。東吳同你翻臉。你守住西南，靠結拜同刀，兄弟仲喺你身邊。", addRoster: ["張飛"] };
-  var liedBrother = { id: "liubei_lied_brother", category: "path", title: "兄弟唔認", desc: "你冇同張飛講穿，只話去江夏就有糧。十萬人被衝散之後，佢先知自己係餌。江陵同武陵你守住，曹操崩咗，東吳同你翻臉。張飛人未死，但唔再入你帳，亦唔再叫你大哥。" };
-  var wuxiGrudge = { id: "liubei_wuxi_grudge", category: "path", title: "五溪記仇", desc: "你趁山洪搶過五溪嘅倉。沙摩柯帶你打下江陵，事後帶人返山，武陵唔再歸你。江陵你守住，曹操後路斷咗，東吳同你翻臉。你喺江陵做西南一邊嘅主，五溪記仇。", addRoster: ["張飛"], removeRoster: ["沙摩柯"], setControl: { wuling: "man" }, removeIfFlags: [{ flags: ["lied_to_people"], names: ["張飛"] }] };
-  var emptyHands = { id: "liubei_empty_hands", category: "death", title: "兩頭落空", desc: "你斷過曹操嘅糧，但江陵你冇守住。百姓已經散，東吳亦唔再當你係盟友。你退回武陵山裡，只剩蠻兵，同一個臭咗嘅名。" };
-  var cityFire = { id: "liubei_city_fire", category: "glory", title: "帶城破曹", desc: "新野仲係你嘅。你帶住自己座城嘅米同兵上聯盟嘅船。東風一到，火船貼住連環，曹營燒成一條火龍。你同江東一齊睇住北軍崩潰，之後你返到自己嘅城。", setHere: "xinye", setControl: { xinye: "liubei" } };
-  var cityRaid = { id: "liubei_city_raid", category: "glory", title: "帶城夜襲", desc: "新野仲係你嘅。你帶住自己嘅兵夜襲烏林，糧營先亂，曹軍自己踩自己。赤壁以奇襲收科。仗打完，你仲有座城可以返。", setHere: "xinye", setControl: { xinye: "liubei" } };
-  var cityRetreat = { id: "liubei_city_retreat", category: "death", title: "城還在", desc: "江上頂唔住。你帶住殘兵退返新野。赤壁呢一仗你輸咗，城門還開，新野仲係你嘅。", setHere: "xinye", setControl: { xinye: "liubei", chibi: "cao" } };
+  var eastWind = { id: "liubei_east_wind", category: "glory", title: "借東風火攻破曹", epithet: "借刀放火界KOL", desc: "東風一到，火船貼住連環。曹營燒成一條火龍，你同江東一齊睇住北軍崩潰。", requireFlags: ["claimed_fire"] };
+  var raid = { id: "liubei_raid", category: "glory", title: "赤壁奇襲大勝", epithet: "正經仗唔打，專做偷米老鼠", desc: "你揀咗夜襲烏林，唔同人硬碰硬。糧營先亂，曹軍自己踩自己，赤壁以奇襲收科。", requireFlags: ["claimed_raid"] };
+  var retreat = { id: "liubei_retreat", category: "death", title: "兵敗退守江夏", epithet: "火屎都未焫親，自己縮返入龜殼先", desc: "江上頂唔住。你帶住殘兵退返江夏，城門還開，但赤壁呢一仗你輸咗。", requireFlags: ["fell_back"] };
+  var deathBattle = { id: "liubei_death_battle", category: "death", title: "戰死沙場", epithet: "隻船都未入水，你先企喺船頭做烈士", desc: "你衝入火海唔再退。船沉之前，軍中都見到你仲企喺船頭。", requireFlags: ["died_fighting"] };
+  var truth = { id: "liubei_true", category: "glory", title: "江面未分勝負", epithet: "踢完半場當完場，自己吹雞收工", desc: "火光停咗，兩邊都未追盡。你仲守住江夏，赤壁只係打完上半場。" };
+  var noAdvisor = { id: "liubei_no_advisor", category: "death", title: "冇軍師敗亡", epithet: "成個營帳冇個有腦，未開波已經玩完", desc: "帳裡一個能出計嘅人都冇。仗一開，令出唔到，前軍自己亂。未見到赤壁火，你已經敗喺冇人獻策。" };
+  var moodBreak = { id: "liubei_mood_break", category: "death", title: "情緒崩潰", epithet: "啲兄弟死得太快，連柯打都未切得切", desc: "關羽、張飛、趙雲倒得太密。你企喺營中，令都下唔出。呢仗唔再係打仗，係你自己先崩。" };
+  var griefEnd = { id: "liubei_grief", category: "death", title: "悲憤失算", epithet: "仇都未報到，自己先排隊去送頭", desc: "兄弟嘅血未乾，你就揮軍衝出去。曹軍等緊呢一下。你輸喺自己嘅怒，唔係輸喺兵力。" };
+  var warlord = { id: "liubei_warlord", category: "path", title: "西南軍閥", epithet: "仁義道德派完街坊，轉頭西南做土皇帝", desc: "你同張飛講明：佢帶十萬人向東南引開曹操，之後返到江陵。你佔住江陵同武陵，沙摩柯嘅人跟住你。曹操後路一斷就崩，周瑜喺江上收成。東吳同你翻臉。你守住西南，靠結拜同刀，兄弟仲喺你身邊。", addRoster: ["張飛"] };
+  var liedBrother = { id: "liubei_lied_brother", category: "path", title: "兄弟唔認", epithet: "十萬人肉盾牌，細佬永遠最後一個知", desc: "你冇同張飛講穿，只話去江夏就有糧。十萬人被衝散之後，佢先知自己係餌。江陵同武陵你守住，曹操崩咗，東吳同你翻臉。張飛人未死，但唔再入你帳，亦唔再叫你大哥。" };
+  var wuxiGrudge = { id: "liubei_wuxi_grudge", category: "path", title: "五溪記仇", epithet: "水浸眼眉唔救人，趁機打劫人哋米缸", desc: "你趁山洪搶過五溪嘅倉。沙摩柯帶你打下江陵，事後帶人返山，武陵唔再歸你。江陵你守住，曹操後路斷咗，東吳同你翻臉。你喺江陵做西南一邊嘅主，五溪記仇。", addRoster: ["張飛"], removeRoster: ["沙摩柯"], setControl: { wuling: "man" }, removeIfFlags: [{ flags: ["lied_to_people"], names: ["張飛"] }] };
+  var emptyHands = { id: "liubei_empty_hands", category: "death", title: "兩頭落空", epithet: "後路斷晒，間屋仲要係租返嚟", desc: "你斷過曹操嘅糧，但江陵你冇守住。百姓已經散，東吳亦唔再當你係盟友。你退回武陵山裡，只剩蠻兵，同一個臭咗嘅名。" };
+  var cityFire = { id: "liubei_city_fire", category: "glory", title: "帶城破曹", epithet: "屋企火燭都未救，走去幫人點火頭", desc: "新野仲係你嘅。你帶住自己座城嘅米同兵上聯盟嘅船。東風一到，火船貼住連環，曹營燒成一條火龍。你同江東一齊睇住北軍崩潰，之後你返到自己嘅城。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var cityRaid = { id: "liubei_city_raid", category: "glory", title: "帶城夜襲", epithet: "個竇都未穿，半夜先去偷人飯盒", desc: "新野仲係你嘅。你帶住自己嘅兵夜襲烏林，糧營先亂，曹軍自己踩自己。赤壁以奇襲收科。仗打完，你仲有座城可以返。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var cityRetreat = { id: "liubei_city_retreat", category: "death", title: "城還在", epithet: "輸到甩褲返屋企，塊招牌仲死頂掛喺度", desc: "江上頂唔住。你帶住殘兵退返新野。赤壁呢一仗你輸咗，城門還開，新野仲係你嘅。", setHere: "xinye", setControl: { xinye: "liubei", chibi: "cao" } };
   eastWind.alts = [{ flags: ["held_xinye"], id: "liubei_city_fire" }];
   raid.alts = [{ flags: ["held_xinye"], id: "liubei_city_raid" }];
   retreat.alts = [{ flags: ["held_xinye"], id: "liubei_city_retreat" }];
@@ -122,6 +122,7 @@
     return {
       id: ending.id,
       title: ending.title,
+      epithet: ending.epithet || "",
       desc: ending.desc,
       category: ending.category,
       type: ending.category,

@@ -315,6 +315,20 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
   letter-spacing: 0.08em;
 }
 
+.ending-epithet {
+  margin: 8px 0 0;
+  color: var(--gold);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.ending-epithet::before {
+  content: "稱號　";
+  color: var(--gold-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+}
+
 .ending-desc { margin: 14px 0 0; line-height: 1.9; }
 
 .final-heading { margin-top: 20px; }

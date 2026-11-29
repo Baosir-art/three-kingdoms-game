@@ -282,6 +282,12 @@
     byId("ending-new").hidden = !(ending && ending.isNewUnlock);
     var title = byId("ending-title");
     title.textContent = ending ? ending.title : "";
+    var epithet = byId("ending-epithet");
+    var epithetLine = ending && ending.epithet ? ending.epithet : "";
+    if (epithet) {
+      epithet.textContent = epithetLine;
+      epithet.hidden = !epithetLine;
+    }
     byId("ending-desc").textContent = ending ? ending.desc : "";
 
     var list = byId("ending-stats");
@@ -369,6 +375,12 @@
         row.appendChild(slot);
         row.appendChild(kind);
         row.appendChild(name);
+        if (unlocked && entry.ending.epithet) {
+          var epithetLine = document.createElement("p");
+          epithetLine.className = "ending-epithet";
+          epithetLine.textContent = entry.ending.epithet;
+          row.appendChild(epithetLine);
+        }
         if (unlocked && entry.ending.desc) {
           var brief = document.createElement("p");
           brief.className = "ending-brief";
