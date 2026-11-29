@@ -341,7 +341,7 @@
     var body = byId("gallery-body");
     clearNode(body);
     var title = byId("gallery-title");
-    if (title) title.textContent = galleryTab === "people" ? "人物圖鑑" : "結局圖鑑";
+    if (title) title.textContent = galleryTab === "people" ? "人物圖鑑" : "成就圖鑑";
     document.querySelectorAll("[data-action='gallery-tab']").forEach(function (button) {
       button.classList.toggle("is-on", button.getAttribute("data-tab") === galleryTab);
     });
@@ -352,7 +352,7 @@
     var scenarios = window.SCENARIOS || {};
     var stats = window.GameStorage.getUnlockStats(scenarios);
     var overall = stats.overall || { unlocked: 0, total: 0 };
-    byId("gallery-overall").textContent = "結局 " + overall.unlocked + " / " + overall.total;
+    byId("gallery-overall").textContent = "成就 " + overall.unlocked + " / " + overall.total;
 
     Object.keys(scenarios).forEach(function (key) {
       var scenario = scenarios[key];
@@ -1334,10 +1334,10 @@
     else if (action === "dismiss-bio") dismissBio();
     else if (action === "dismiss-notice") dismissNotice();
     else if (action === "clear-gallery") {
-      if (!window.confirm("確定清除全部結局解鎖紀錄？")) return;
+      if (!window.confirm("確定清除全部成就解鎖紀錄？")) return;
       window.GameStorage.clearAll();
       renderGallery();
-      showToast("已清除結局紀錄");
+      showToast("已清除成就紀錄");
     }
   }
 
