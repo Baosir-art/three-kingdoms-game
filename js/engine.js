@@ -464,6 +464,7 @@
         background: info.background || "暫時未有詳細背景。",
         personality: info.personality || "仲要你自己觀察。",
         role: info.role || "",
+        portrait: info.portrait || "",
         reason: reason || "相遇"
       });
     }
@@ -1073,6 +1074,7 @@
       background: (info.name || name) + "喺" + battle + "戰死，再冇返到營。",
       personality: "民心 -1、威望 -2。" + moodLine + coreLine,
       role: info.role || "",
+      portrait: info.portrait || "",
       reason: "戰死"
     });
     if (typeof state.mood === "number" && (state.mood <= 0 || coreDeadCount() >= 3)) return "__mood__";

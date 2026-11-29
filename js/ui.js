@@ -384,7 +384,7 @@
 
   function portraitNode(info, unlocked) {
     var frame = document.createElement("div");
-    frame.className = "portrait" + (unlocked ? "" : " is-empty");
+    frame.className = "portrait" + (unlocked ? "" : " is-empty") + (unlocked && info.portrait ? " has-photo" : "");
     if (unlocked && info.portrait) {
       var img = document.createElement("img");
       img.src = info.portrait;
@@ -775,6 +775,18 @@
     kicker.classList.toggle("is-death", dead);
     kicker.textContent = dead ? "戰死噩耗" : (bio.reason === "加入" ? "新加入班底" : "人物簡介");
     byId("bio-name").textContent = bio.name || "";
+    var photo = byId("bio-portrait");
+    if (photo) {
+      if (bio.portrait) {
+        photo.hidden = false;
+        photo.src = bio.portrait;
+        photo.alt = bio.name || "";
+      } else {
+        photo.hidden = true;
+        photo.removeAttribute("src");
+        photo.alt = "";
+      }
+    }
     byId("bio-place").textContent = (bio.role ? bio.role + " · " : "") + "出生地：" + (bio.birthplace || "不詳");
     byId("bio-bg").textContent = bio.background || "";
     byId("bio-trait").textContent = dead ? (bio.personality || "") : ("性格：" + (bio.personality || ""));
@@ -853,6 +865,7 @@
       background: info.background || "暫時未有詳細背景。",
       personality: info.personality || "仲要你自己觀察。",
       role: info.role || "",
+      portrait: info.portrait || "",
       reason: "班底"
     };
     renderBio(state);

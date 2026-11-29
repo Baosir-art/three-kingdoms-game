@@ -722,13 +722,21 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
   place-items: center;
   align-content: center;
   gap: 4px;
-  height: 7.2rem;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  height: auto;
+  overflow: hidden;
   border: 1px dashed rgba(214, 178, 122, 0.55);
   border-radius: 10px;
   background:
     radial-gradient(circle at 50% 42%, rgba(196, 142, 42, 0.28), transparent 58%),
     #14110e;
   color: var(--gold);
+}
+
+.portrait.has-photo {
+  border-style: solid;
+  background: #14110e;
 }
 
 .portrait.is-empty { color: #8d8376; }
@@ -749,6 +757,18 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
   font-size: 0.75rem;
   letter-spacing: 0.12em;
 }
+
+.bio-portrait {
+  display: block;
+  width: min(11rem, 72%);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(214, 178, 122, 0.45);
+}
+
+.bio-portrait[hidden] { display: none; }
 
 @media (min-width: 720px) {
   .app { padding-top: 28px; }
