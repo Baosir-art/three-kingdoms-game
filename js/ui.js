@@ -81,6 +81,7 @@
     ["select", "play", "ending"].forEach(function (key) {
       byId("screen-" + key).hidden = key !== name;
     });
+    document.body.classList.toggle("is-front", name === "select");
   }
 
   function statMax(scenario, key) {
@@ -970,14 +971,145 @@
     cardName.textContent = cleaned ? cleaned.slice(0, 8) : "劉備";
   }
 
+  function closeLangMenu() {
+    var menu = byId("lang-menu");
+    var button = document.querySelector("[data-action='toggle-lang']");
+    if (menu) menu.hidden = true;
+    if (button) button.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleLangMenu() {
+    var menu = byId("lang-menu");
+    var button = document.querySelector("[data-action='toggle-lang']");
+    if (!menu) return;
+    var open = menu.hidden;
+    menu.hidden = !open;
+    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function paintGateResume() {
+    var box = byId("gate-resume");
+    var where = byId("gate-resume-where");
+    var saved = window.GameStorage.loadActiveRun();
+    if (!box) return;
+    if (!saved) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    var chapter = saved.chapterLabel || "";
+    var period = saved.periodName || "";
+    var lord = saved.lordName || "劉備";
+    var place = chapter && period ? chapter + " · " + period : "打到一半";
+    if (where) where.textContent = lord + " · " + place;
+  }
+
+  function resetFeedbackForm() {
+    var chips = document.querySelectorAll("[data-action='feedback-option']");
+    var i;
+    for (i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", "false");
+    var text = byId("feedback-text");
+    if (text) text.value = "";
+    var error = byId("feedback-error");
+    if (error) {
+      error.hidden = true;
+      error.textContent = "";
+    }
+    var body = byId("feedback-body");
+    var done = byId("feedback-done");
+    var back = byId("feedback-back");
+    if (body) body.hidden = false;
+    if (done) done.hidden = true;
+    if (back) back.hidden = false;
+  }
+
+  function sendFeedback() {
+    var chips = document.querySelectorAll("[data-action='feedback-option']");
+    var options = [];
+    var i;
+    for (i = 0; i < chips.length; i++) {
+      if (chips[i].getAttribute("aria-pressed") === "true") options.push(chips[i].getAttribute("data-option"));
+    }
+    var textNode = byId("feedback-text");
+    var text = textNode ? textNode.value.trim() : "";
+    var error = byId("feedback-error");
+    if (!options.length && !text) {
+      if (error) {
+        error.hidden = false;
+        error.textContent = "請揀一項，或者寫低你想講嘅。";
+      }
+      return;
+    }
+    var saved = window.GameStorage.saveFeedback({ options: options, text: text });
+    if (!saved) {
+      if (error) {
+        error.hidden = false;
+        error.textContent = "而家收唔到，遲啲再試。";
+      }
+      return;
+    }
+    var body = byId("feedback-body");
+    var done = byId("feedback-done");
+    var back = byId("feedback-back");
+    if (body) body.hidden = true;
+    if (done) done.hidden = false;
+    if (back) back.hidden = true;
+    var again = done && done.querySelector("[data-action='close-feedback']");
+    if (again) again.focus();
+  }
+
+  function loadPoster() {
+    var files = ["poster.JPG", "poster.jpg", "assets/poster.jpg", "assets/poster.png", "assets/poster.webp"];
+    var img = byId("gate-poster");
+    var fallback = byId("poster-fallback");
+    if (!img) return;
+    var index = 0;
+    function fail() {
+      index += 1;
+      if (index >= files.length) {
+        img.hidden = true;
+        if (fallback) fallback.hidden = false;
+        return;
+      }
+      img.src = files[index];
+    }
+    img.onload = function () {
+      img.hidden = false;
+      if (fallback) fallback.hidden = true;
+    };
+    img.onerror = fail;
+    img.alt = "三國 : 問鼎";
+    img.src = files[0];
+  }
+
   function showOpening(step) {
+    var brand = byId("brand-bar");
+    var gate = byId("gate-step");
+    var feedback = byId("feedback-step");
     var form = byId("name-form");
     var lords = byId("lord-step");
     var resume = byId("resume-step");
+    var onCover = step === "gate" || step === "feedback";
+    if (brand) brand.hidden = !onCover;
+    if (gate) gate.hidden = step !== "gate";
+    if (feedback) feedback.hidden = step !== "feedback";
     if (form) form.hidden = step !== "name";
     if (lords) lords.hidden = step !== "lord";
     if (resume) resume.hidden = step !== "resume";
-    paintLastMark(step !== "resume");
+    closeLangMenu();
+    paintLastMark(step === "name");
+    if (step === "gate") {
+      paintGateResume();
+      var start = document.querySelector("[data-action='open-name']");
+      if (start) start.focus();
+      return;
+    }
+    if (step === "feedback") {
+      resetFeedbackForm();
+      var firstChip = document.querySelector("[data-action='feedback-option']");
+      if (firstChip) firstChip.focus();
+      return;
+    }
     if (step === "resume") {
       var saved = window.GameStorage.loadActiveRun();
       var lord = byId("resume-lord");
@@ -1025,13 +1157,13 @@
       window.GameStorage.clearActiveRun();
       showToast(err && err.message ? err.message : "續唔到上一鋪。");
       showScreen("select");
-      showOpening("name");
+      showOpening("gate");
     }
   }
 
   function discardSavedRun() {
     window.GameStorage.clearActiveRun();
-    showOpening("name");
+    showOpening("gate");
   }
 
   function freshNotices(before, after) {
@@ -1145,16 +1277,26 @@
     renderRunLabel(null);
     renderMeters(null);
     showScreen("select");
-    showOpening(nameReady ? "lord" : "name");
+    showOpening("gate");
   }
 
   function onClick(event) {
     var node = event.target;
     if (node && node.nodeType !== 1) node = node.parentElement;
     var target = node && node.closest ? node.closest("[data-action]") : null;
+    if (!target || !target.closest(".lang")) closeLangMenu();
     if (!target || !byId("app").contains(target)) return;
     var action = target.getAttribute("data-action");
-    if (action === "resume-run") resumeSavedRun();
+    if (action === "toggle-lang") toggleLangMenu();
+    else if (action === "pick-lang") closeLangMenu();
+    else if (action === "open-name") showOpening("name");
+    else if (action === "open-gate" || action === "close-feedback") showOpening("gate");
+    else if (action === "open-feedback") showOpening("feedback");
+    else if (action === "feedback-option") {
+      var pressed = target.getAttribute("aria-pressed") === "true";
+      target.setAttribute("aria-pressed", pressed ? "false" : "true");
+    }
+    else if (action === "resume-run") resumeSavedRun();
     else if (action === "discard-run") discardSavedRun();
     else if (action === "start") startFaction(target.getAttribute("data-faction"));
     else if (action === "locked-choice") {
@@ -1207,6 +1349,13 @@
     }
     var nameInput = byId("lord-name");
     if (nameInput) nameInput.addEventListener("input", syncLordPreview);
+    var feedbackForm = byId("feedback-step");
+    if (feedbackForm) {
+      feedbackForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        sendFeedback();
+      });
+    }
     byId("gallery").addEventListener("click", function (event) {
       if (event.target === byId("gallery")) closeGallery();
     });
@@ -1229,11 +1378,13 @@
       else if (!byId("map-modal").hidden) closeMap();
       else if (!byId("roster-modal").hidden) closeRoster();
       else if (!byId("gallery").hidden) closeGallery();
+      else if (byId("lang-menu") && !byId("lang-menu").hidden) closeLangMenu();
+      else if (byId("feedback-step") && !byId("feedback-step").hidden) showOpening("gate");
     });
     renderMeters(null);
     showScreen("select");
-    if (window.GameStorage.loadActiveRun()) showOpening("resume");
-    else showOpening("name");
+    loadPoster();
+    showOpening("gate");
   }
 
   if (document.readyState === "loading") {

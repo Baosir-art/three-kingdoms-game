@@ -4,6 +4,7 @@
   var PEOPLE_KEY = "sanguo_unlocked_people";
   var RUN_KEY = "sanguo_active_run";
   var MARK_KEY = "sanguo_last_mark";
+  var FEEDBACK_KEY = "sanguo_feedback";
   var memoryStore = {};
   var storageDisabled = false;
 
@@ -279,6 +280,33 @@
     }
   }
 
+  function saveFeedback(entry) {
+    try {
+      if (!entry) return false;
+      var all = readKey(FEEDBACK_KEY);
+      var items = Array.isArray(all.items) ? all.items.slice() : [];
+      var options = [];
+      var source = Array.isArray(entry.options) ? entry.options : [];
+      var i;
+      for (i = 0; i < source.length && options.length < 8; i++) {
+        if (typeof source[i] === "string" && source[i]) options.push(source[i].slice(0, 40));
+      }
+      var text = entry.text ? String(entry.text).replace(/[\u0000-\u001f]/g, "").slice(0, 400) : "";
+      if (!options.length && !text) return false;
+      items.push({
+        options: options,
+        text: text,
+        lang: "zh-Hant",
+        at: new Date().toISOString()
+      });
+      if (items.length > 40) items = items.slice(items.length - 40);
+      writeKey(FEEDBACK_KEY, { items: items });
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   function clearAll() {
     try {
       memoryStore = {};
@@ -309,6 +337,7 @@
     loadActiveRun: loadActiveRun,
     clearActiveRun: clearActiveRun,
     saveLastMark: saveLastMark,
-    loadLastMark: loadLastMark
+    loadLastMark: loadLastMark,
+    saveFeedback: saveFeedback
   };
 })();

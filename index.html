@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
-  <title>三國主公模擬器</title>
-  <link rel="stylesheet" href="style.css?v=save1">
+  <title>三國 : 問鼎</title>
+  <link rel="stylesheet" href="style.css?v=gate2">
 </head>
 <body>
   <div id="app" class="app">
@@ -39,6 +39,64 @@
 
     <main class="stage">
       <section id="screen-select" class="screen">
+        <header id="brand-bar" class="brand-bar">
+          <p class="brand-name">三國 : 問鼎</p>
+          <div class="lang">
+            <button type="button" class="lang-btn" data-action="toggle-lang" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-menu">繁體中文</button>
+            <ul class="lang-menu" id="lang-menu" role="listbox" hidden>
+              <li>
+                <button type="button" class="lang-option is-current" role="option" aria-selected="true" data-action="pick-lang" data-lang="zh-Hant">繁體中文</button>
+              </li>
+            </ul>
+          </div>
+        </header>
+        <div id="gate-step" class="gate-step">
+          <figure class="poster-frame">
+            <img id="gate-poster" alt="三國 : 問鼎" hidden>
+            <div id="poster-fallback" class="poster-fallback">三國 : 問鼎</div>
+          </figure>
+          <div class="gate-copy">
+            <p class="gate-lead">試玩版。你做劉備，由新野行到赤壁。<br>每一步都會改到兵力、民心、糧草同威望。</p>
+            <div id="gate-resume" class="gate-resume" hidden>
+              <p id="gate-resume-where"></p>
+              <button type="button" class="solid-btn" data-action="resume-run">續返上一鋪</button>
+            </div>
+            <div class="gate-actions">
+              <button type="button" class="solid-btn" data-action="open-name">開始遊戲</button>
+              <button type="button" class="ghost-btn" data-action="open-feedback">傳送意見</button>
+            </div>
+          </div>
+        </div>
+        <form id="feedback-step" class="name-slip feedback-sheet" hidden>
+          <span class="slip-corner slip-corner-nw" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-ne" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-sw" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-se" aria-hidden="true"></span>
+          <div id="feedback-body">
+            <p class="name-kicker">意見</p>
+            <h2 class="feedback-title">傳送意見</h2>
+            <p class="feedback-lead">可以揀多過一項。下面再寫你想講嘅，之後改版會睇。</p>
+            <div class="feedback-options" role="group" aria-label="意見類型">
+              <button type="button" class="chip" data-action="feedback-option" data-option="故事想再玩" aria-pressed="false">故事想再玩</button>
+              <button type="button" class="chip" data-action="feedback-option" data-option="有選擇我唔明" aria-pressed="false">有選擇我唔明</button>
+              <button type="button" class="chip" data-action="feedback-option" data-option="畫面或者撳掣有問題" aria-pressed="false">畫面或者撳掣有問題</button>
+              <button type="button" class="chip" data-action="feedback-option" data-option="音效" aria-pressed="false">音效</button>
+              <button type="button" class="chip" data-action="feedback-option" data-option="人物同結局" aria-pressed="false">人物同結局</button>
+              <button type="button" class="chip" data-action="feedback-option" data-option="太短或者太長" aria-pressed="false">太短或者太長</button>
+              <button type="button" class="chip" data-action="feedback-option" data-option="其他" aria-pressed="false">其他</button>
+            </div>
+            <label class="feedback-label" for="feedback-text">想補充</label>
+            <textarea id="feedback-text" class="feedback-text" maxlength="400" placeholder="例如：新野嗰章我唔知點揀。"></textarea>
+            <p id="feedback-error" class="feedback-error" hidden></p>
+            <button type="submit" class="solid-btn name-confirm">送出</button>
+          </div>
+          <div id="feedback-done" hidden>
+            <p class="name-kicker">意見</p>
+            <p class="feedback-thanks">已收下。多謝你講。</p>
+            <button type="button" class="solid-btn name-confirm" data-action="close-feedback">返回</button>
+          </div>
+          <button type="button" class="text-btn" id="feedback-back" data-action="close-feedback">返回</button>
+        </form>
         <div id="resume-step" class="name-slip" hidden>
           <span class="slip-corner slip-corner-nw" aria-hidden="true"></span>
           <span class="slip-corner slip-corner-ne" aria-hidden="true"></span>
@@ -64,10 +122,11 @@
           <button type="submit" class="solid-btn name-confirm">確定</button>
           <p class="name-hint">留空就叫劉備。對白仍然叫劉備，個名會出現喺頂欄同結局。</p>
           <p id="last-epithet" class="last-epithet" hidden></p>
+          <button type="button" class="text-btn" data-action="open-gate">返回</button>
         </form>
         <div id="lord-step" hidden>
           <div class="panel intro">
-            <h1>三國主公模擬器</h1>
+            <h1>三國 : 問鼎</h1>
             <p class="lead">而家跟劉備，由新野行到赤壁。數值見頂或見底，便是結局。</p>
           </div>
           <div class="lord-grid">
@@ -78,6 +137,7 @@
             </button>
           </div>
           <button type="button" class="ghost-btn name-revise" data-action="revise-name">改名</button>
+          <button type="button" class="text-btn" data-action="open-gate">返回封面</button>
         </div>
       </section>
 
@@ -109,7 +169,7 @@
           <p id="ending-delta" class="last-delta" hidden></p>
           <div class="ending-actions">
             <button type="button" class="solid-btn" data-action="again">再玩一次</button>
-            <button type="button" class="ghost-btn" data-action="back">返回揀主公</button>
+            <button type="button" class="ghost-btn" data-action="back">返回封面</button>
           </div>
         </article>
       </section>
@@ -177,10 +237,10 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=save1"></script>
-  <script src="js/storage.js?v=save1"></script>
-  <script src="js/engine.js?v=save1"></script>
-  <script src="js/sound.js?v=save1"></script>
-  <script src="js/ui.js?v=save1"></script>
+  <script src="data/liubei.js?v=gate2"></script>
+  <script src="js/storage.js?v=gate2"></script>
+  <script src="js/engine.js?v=gate2"></script>
+  <script src="js/sound.js?v=gate2"></script>
+  <script src="js/ui.js?v=gate2"></script>
 </body>
 </html>
