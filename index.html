@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國主公模擬器</title>
-  <link rel="stylesheet" href="style.css?v=name3">
+  <link rel="stylesheet" href="style.css?v=close1">
 </head>
 <body>
   <div id="app" class="app">
@@ -147,25 +147,27 @@
     </div>
 
     <div id="gallery" class="modal" hidden>
-      <div class="modal-card panel" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+      <div class="modal-card panel gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
         <div class="modal-head">
           <h2 id="gallery-title">結局圖鑑</h2>
           <button type="button" class="ghost-btn" data-action="close-gallery">關閉</button>
         </div>
-        <div class="gallery-tabs">
-          <button type="button" class="ghost-btn is-on" data-action="gallery-tab" data-tab="endings">結局</button>
-          <button type="button" class="ghost-btn" data-action="gallery-tab" data-tab="people">人物</button>
+        <div class="gallery-scroll">
+          <div class="gallery-tabs">
+            <button type="button" class="ghost-btn is-on" data-action="gallery-tab" data-tab="endings">結局</button>
+            <button type="button" class="ghost-btn" data-action="gallery-tab" data-tab="people">人物</button>
+          </div>
+          <p id="gallery-overall" class="gallery-overall"></p>
+          <div id="gallery-body"></div>
+          <button type="button" class="danger-btn" data-action="clear-gallery">清除紀錄</button>
         </div>
-        <p id="gallery-overall" class="gallery-overall"></p>
-        <div id="gallery-body"></div>
-        <button type="button" class="danger-btn" data-action="clear-gallery">清除紀錄</button>
       </div>
     </div>
   </div>
 
-  <script src="data/liubei.js?v=name3"></script>
-  <script src="js/storage.js?v=name3"></script>
-  <script src="js/engine.js?v=name3"></script>
-  <script src="js/ui.js?v=name3"></script>
+  <script src="data/liubei.js?v=close1"></script>
+  <script src="js/storage.js?v=close1"></script>
+  <script src="js/engine.js?v=close1"></script>
+  <script src="js/ui.js?v=close1"></script>
 </body>
 </html>
