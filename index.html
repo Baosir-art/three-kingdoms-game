@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國 : 問鼎</title>
-  <link rel="stylesheet" href="style.css?v=gate4">
+  <link rel="stylesheet" href="style.css?v=lord1">
 </head>
 <body>
   <div id="app" class="app">
@@ -135,6 +135,16 @@
               <span class="lord-name">劉備</span>
               <span class="lord-title">落難皇叔</span>
             </button>
+            <button type="button" class="lord-card lord-wei is-locked" data-action="locked-lord" aria-disabled="true">
+              <span class="lord-faction">魏</span>
+              <span class="lord-name">曹操</span>
+              <span class="lord-title"><span class="lord-lock" aria-hidden="true"><svg viewBox="0 0 28 16" width="28" height="16"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.2" y="3" width="11" height="10" rx="5"></rect><rect x="11.2" y="3" width="11" height="10" rx="5"></rect></g><path d="M6 1.2 L22 14.8 M22 1.2 L6 14.8" stroke="#6e241c" stroke-width="1.8"></path></svg></span>未開放</span>
+            </button>
+            <button type="button" class="lord-card lord-wu is-locked" data-action="locked-lord" aria-disabled="true">
+              <span class="lord-faction">吳</span>
+              <span class="lord-name">孫權</span>
+              <span class="lord-title"><span class="lord-lock" aria-hidden="true"><svg viewBox="0 0 28 16" width="28" height="16"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.2" y="3" width="11" height="10" rx="5"></rect><rect x="11.2" y="3" width="11" height="10" rx="5"></rect></g><path d="M6 1.2 L22 14.8 M22 1.2 L6 14.8" stroke="#6e241c" stroke-width="1.8"></path></svg></span>未開放</span>
+            </button>
           </div>
           <button type="button" class="ghost-btn name-revise" data-action="revise-name">改名</button>
           <button type="button" class="text-btn" data-action="open-gate">返回封面</button>
@@ -237,10 +247,10 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=gate4"></script>
-  <script src="js/storage.js?v=gate4"></script>
-  <script src="js/engine.js?v=gate4"></script>
-  <script src="js/sound.js?v=gate4"></script>
-  <script src="js/ui.js?v=gate4"></script>
+  <script src="data/liubei.js?v=lord1"></script>
+  <script src="js/storage.js?v=lord1"></script>
+  <script src="js/engine.js?v=lord1"></script>
+  <script src="js/sound.js?v=lord1"></script>
+  <script src="js/ui.js?v=lord1"></script>
 </body>
 </html>

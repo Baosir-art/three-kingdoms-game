@@ -462,6 +462,34 @@ body.is-front #gate-step {
 .lord-name { font-size: 1.35rem; letter-spacing: 0.12em; }
 .lord-title { color: var(--paper-dim); font-size: 0.92rem; }
 
+.lord-card.is-locked {
+  color: #8d877c;
+  background: linear-gradient(180deg, #3a3834, #2c2a28);
+  border-color: #6d675e;
+  box-shadow: inset 3px 0 0 #6d675e;
+  cursor: not-allowed;
+}
+
+.lord-card.is-locked:hover,
+.lord-card.is-locked:active { border-color: #6d675e; }
+
+.lord-card.is-locked .lord-faction {
+  color: #8d877c;
+  border-color: #6d675e;
+}
+
+.lord-card.is-locked .lord-name { color: #b7b1a6; }
+.lord-card.is-locked .lord-title { color: #8d877c; }
+
+.lord-lock {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: -3px;
+  color: #6a6258;
+}
+
+.lord-lock svg { display: block; }
+
 .name-slip {
   position: relative;
   width: 100%;
@@ -1039,6 +1067,18 @@ body.is-front #gate-step {
 
 .bio-kicker.is-death { color: #e7b2a4; }
 
+#notice-modal {
+  align-items: center;
+  justify-content: center;
+}
+
+#notice-modal .notice-card {
+  width: min(22rem, 100%);
+  margin: 0;
+  border-radius: 18px;
+  text-align: center;
+}
+
 .notice-card { text-align: center; }
 .notice-card h2 {
   margin: 0 0 10px;
@@ -1269,14 +1309,22 @@ body.is-front #gate-step {
     margin-inline: auto;
   }
   .lord-grid { grid-template-columns: 1fr; }
-  .lord-card {
+  .lord-card:not(.is-locked) {
     grid-template-columns: 1fr;
     justify-items: center;
     text-align: center;
     min-height: 180px;
     padding: 22px 12px;
   }
-  .lord-faction { grid-row: auto; margin-bottom: 8px; }
+  .lord-card:not(.is-locked) .lord-faction { grid-row: auto; margin-bottom: 8px; }
+  .lord-card.is-locked {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    text-align: left;
+    min-height: 92px;
+    padding: 16px 18px;
+  }
+  .lord-card.is-locked .lord-faction { grid-row: 1 / span 2; margin-bottom: 0; }
 
   .play-panel, .ending-panel { padding: 28px 28px 22px; }
   .modal { align-items: center; }

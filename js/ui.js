@@ -1299,8 +1299,9 @@
     else if (action === "resume-run") resumeSavedRun();
     else if (action === "discard-run") discardSavedRun();
     else if (action === "start") startFaction(target.getAttribute("data-faction"));
-    else if (action === "locked-choice") {
+    else if (action === "locked-choice" || action === "locked-lord") {
       if (window.GameSound) window.GameSound.play("locked");
+      if (action === "locked-lord") showToast("呢條線未開放。");
     }
     else if (action === "revise-name") {
       nameReady = false;
