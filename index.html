@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國主公模擬器</title>
-  <link rel="stylesheet" href="style.css?v=sfx1">
+  <link rel="stylesheet" href="style.css?v=save1">
 </head>
 <body>
   <div id="app" class="app">
@@ -39,6 +39,17 @@
 
     <main class="stage">
       <section id="screen-select" class="screen">
+        <div id="resume-step" class="name-slip" hidden>
+          <span class="slip-corner slip-corner-nw" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-ne" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-sw" aria-hidden="true"></span>
+          <span class="slip-corner slip-corner-se" aria-hidden="true"></span>
+          <p class="name-kicker">未打完</p>
+          <p id="resume-lord" class="resume-lord"></p>
+          <p id="resume-where" class="resume-where"></p>
+          <button type="button" class="solid-btn name-confirm" data-action="resume-run">續返上一鋪</button>
+          <button type="button" class="ghost-btn resume-discard" data-action="discard-run">由頭再嚟</button>
+        </div>
         <form class="name-slip" id="name-form">
           <span class="slip-corner slip-corner-nw" aria-hidden="true"></span>
           <span class="slip-corner slip-corner-ne" aria-hidden="true"></span>
@@ -52,6 +63,7 @@
           </div>
           <button type="submit" class="solid-btn name-confirm">確定</button>
           <p class="name-hint">留空就叫劉備。對白仍然叫劉備，個名會出現喺頂欄同結局。</p>
+          <p id="last-epithet" class="last-epithet" hidden></p>
         </form>
         <div id="lord-step" hidden>
           <div class="panel intro">
@@ -165,10 +177,10 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=sfx1"></script>
-  <script src="js/storage.js?v=sfx1"></script>
-  <script src="js/engine.js?v=sfx1"></script>
-  <script src="js/sound.js?v=sfx1"></script>
-  <script src="js/ui.js?v=sfx1"></script>
+  <script src="data/liubei.js?v=save1"></script>
+  <script src="js/storage.js?v=save1"></script>
+  <script src="js/engine.js?v=save1"></script>
+  <script src="js/sound.js?v=save1"></script>
+  <script src="js/ui.js?v=save1"></script>
 </body>
 </html>

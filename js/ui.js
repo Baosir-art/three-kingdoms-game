@@ -893,11 +893,51 @@
     var state = window.GameEngine.getState();
     if (state.pendingBios && state.pendingBios.length) {
       manualBio = null;
-      renderAll(window.GameEngine.dismissBio());
+      state = window.GameEngine.dismissBio();
+      persistRun(state);
+      renderAll(state);
       return;
     }
     manualBio = null;
     renderBio(state);
+  }
+
+  function dismissNotice() {
+    var state = window.GameEngine.dismissNotice();
+    persistRun(state);
+    renderAll(state);
+  }
+
+  function persistRun(state) {
+    if (!window.GameStorage || !state) return;
+    if (state.ending) {
+      window.GameStorage.clearActiveRun();
+      window.GameStorage.saveLastMark({
+        epithet: state.ending.epithet || "",
+        title: state.ending.title || ""
+      });
+      return;
+    }
+    var data = window.GameEngine.exportRun();
+    if (data) window.GameStorage.saveActiveRun(data);
+  }
+
+  function paintLastMark(show) {
+    var node = byId("last-epithet");
+    if (!node) return;
+    if (show === false) {
+      node.hidden = true;
+      return;
+    }
+    var mark = window.GameStorage && window.GameStorage.loadLastMark();
+    var text = mark && (mark.epithet || mark.title);
+    if (!text) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.hidden = false;
+    node.textContent = "上一鋪：" + text;
   }
 
   function renderAll(state) {
@@ -933,10 +973,26 @@
   function showOpening(step) {
     var form = byId("name-form");
     var lords = byId("lord-step");
-    var naming = step !== "lord";
-    if (form) form.hidden = !naming;
-    if (lords) lords.hidden = naming;
-    if (naming) {
+    var resume = byId("resume-step");
+    if (form) form.hidden = step !== "name";
+    if (lords) lords.hidden = step !== "lord";
+    if (resume) resume.hidden = step !== "resume";
+    paintLastMark(step !== "resume");
+    if (step === "resume") {
+      var saved = window.GameStorage.loadActiveRun();
+      var lord = byId("resume-lord");
+      var where = byId("resume-where");
+      if (lord) lord.textContent = saved && saved.lordName ? saved.lordName : "劉備";
+      if (where) {
+        var chapter = saved && saved.chapterLabel ? saved.chapterLabel : "";
+        var period = saved && saved.periodName ? saved.periodName : "";
+        where.textContent = chapter && period ? chapter + " · " + period : (chapter || period || "打到一半");
+      }
+      var resumeBtn = resume && resume.querySelector("[data-action='resume-run']");
+      if (resumeBtn) resumeBtn.focus();
+      return;
+    }
+    if (step === "name") {
       var input = byId("lord-name");
       if (input) input.focus();
       return;
@@ -944,6 +1000,38 @@
     syncLordPreview();
     var card = document.querySelector(".lord-card");
     if (card) card.focus();
+  }
+
+  function resumeSavedRun() {
+    try {
+      var data = window.GameStorage.loadActiveRun();
+      if (!data) {
+        showOpening("name");
+        return;
+      }
+      manualBio = null;
+      closeRoster();
+      closeMap();
+      var state = window.GameEngine.resumeRun(data);
+      var input = byId("lord-name");
+      if (input) input.value = state.lordName || "";
+      nameReady = true;
+      syncLordPreview();
+      currentFaction = state.factionId;
+      lastDelta = "";
+      setDelta("");
+      renderAll(state);
+    } catch (err) {
+      window.GameStorage.clearActiveRun();
+      showToast(err && err.message ? err.message : "續唔到上一鋪。");
+      showScreen("select");
+      showOpening("name");
+    }
+  }
+
+  function discardSavedRun() {
+    window.GameStorage.clearActiveRun();
+    showOpening("name");
   }
 
   function freshNotices(before, after) {
@@ -1005,6 +1093,7 @@
       lastDelta = "";
       setDelta("");
       renderAll(state);
+      persistRun(state);
     } catch (err) {
       showToast(err && err.message ? err.message : "未能開始對局。");
     }
@@ -1034,6 +1123,7 @@
       setDelta(delta);
       showToast(delta);
       renderAll(state);
+      persistRun(state);
     } catch (err) {
       showToast(err && err.message ? err.message : "未能推進劇情。");
     } finally {
@@ -1064,7 +1154,9 @@
     var target = node && node.closest ? node.closest("[data-action]") : null;
     if (!target || !byId("app").contains(target)) return;
     var action = target.getAttribute("data-action");
-    if (action === "start") startFaction(target.getAttribute("data-faction"));
+    if (action === "resume-run") resumeSavedRun();
+    else if (action === "discard-run") discardSavedRun();
+    else if (action === "start") startFaction(target.getAttribute("data-faction"));
     else if (action === "locked-choice") {
       if (window.GameSound) window.GameSound.play("locked");
     }
@@ -1091,7 +1183,7 @@
     }
     else if (action === "show-bio") showManualBio(target.getAttribute("data-name"));
     else if (action === "dismiss-bio") dismissBio();
-    else if (action === "dismiss-notice") renderAll(window.GameEngine.dismissNotice());
+    else if (action === "dismiss-notice") dismissNotice();
     else if (action === "clear-gallery") {
       if (!window.confirm("確定清除全部結局解鎖紀錄？")) return;
       window.GameStorage.clearAll();
@@ -1128,11 +1220,11 @@
       if (event.target === byId("bio-modal")) dismissBio();
     });
     byId("notice-modal").addEventListener("click", function (event) {
-      if (event.target === byId("notice-modal")) renderAll(window.GameEngine.dismissNotice());
+      if (event.target === byId("notice-modal")) dismissNotice();
     });
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
-      if (!byId("notice-modal").hidden) renderAll(window.GameEngine.dismissNotice());
+      if (!byId("notice-modal").hidden) dismissNotice();
       else if (!byId("bio-modal").hidden) dismissBio();
       else if (!byId("map-modal").hidden) closeMap();
       else if (!byId("roster-modal").hidden) closeRoster();
@@ -1140,7 +1232,8 @@
     });
     renderMeters(null);
     showScreen("select");
-    showOpening("name");
+    if (window.GameStorage.loadActiveRun()) showOpening("resume");
+    else showOpening("name");
   }
 
   if (document.readyState === "loading") {

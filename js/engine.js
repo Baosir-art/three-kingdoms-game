@@ -1318,11 +1318,145 @@
     return snapshot();
   }
 
+  function stringList(list) {
+    var copy = [];
+    if (!Array.isArray(list)) return copy;
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (typeof list[i] === "string" && list[i]) copy.push(list[i]);
+    }
+    return copy;
+  }
+
+  function numberList(list) {
+    var copy = [];
+    if (!Array.isArray(list)) return copy;
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (typeof list[i] === "number" && isFinite(list[i])) copy.push(list[i]);
+    }
+    return copy;
+  }
+
+  function copyNotices(list) {
+    var copy = [];
+    if (!list) return copy;
+    var i;
+    for (i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (!item) continue;
+      copy.push({
+        kind: item.kind || "",
+        kicker: item.kicker || "",
+        title: item.title || "",
+        body: item.body || ""
+      });
+    }
+    return copy;
+  }
+
+  function copySavedBios(list) {
+    var copy = [];
+    if (!Array.isArray(list)) return copy;
+    var i;
+    for (i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (!item || !item.name) continue;
+      copy.push({
+        name: item.name,
+        birthplace: item.birthplace || "",
+        background: item.background || "",
+        personality: item.personality || "",
+        role: item.role || "",
+        portrait: item.portrait || "",
+        reason: item.reason || ""
+      });
+    }
+    return copy;
+  }
+
+  /* 打到一半可以閂頁。劇本本身唔存，返嚟用事件 id 揾返。 */
+  function exportRun() {
+    if (!state.factionId || !state.scenario || state.ending || !state.currentEvent || !state.currentEvent.id) {
+      return null;
+    }
+    return {
+      version: 1,
+      factionId: state.factionId,
+      lordName: state.lordName || "",
+      stats: copyStats(state.stats),
+      flags: state.flags.slice(),
+      roster: state.roster.slice(),
+      historyIds: state.historyIds.slice(),
+      turnCount: state.turnCount,
+      currentEventId: state.currentEvent.id,
+      period: state.period,
+      entryResolved: copyMap(state.entryResolved),
+      pendingBios: copySavedBios(state.pendingBios),
+      seenBios: state.seenBios.slice(),
+      fallen: state.fallen.slice(),
+      resumeEventId: state.resumeEventId || "",
+      insertUsed: copyMap(state.insertUsed),
+      control: copyControl(state.control),
+      here: state.here || "",
+      mood: typeof state.mood === "number" ? state.mood : null,
+      notices: copyNotices(state.notices),
+      seenStages: state.seenStages ? state.seenStages.slice() : [],
+      xinyeSacked: !!state.xinyeSacked,
+      xinyeHeld: !!state.xinyeHeld,
+      decoyLeader: state.decoyLeader || "",
+      chapterLabel: chapterWords(chapterIndex()),
+      periodName: periodName()
+    };
+  }
+
+  function resumeRun(data) {
+    if (!data || data.version !== 1 || !data.factionId || !data.currentEventId) {
+      throw new Error("搵唔到上一鋪。");
+    }
+    if (!window.SCENARIOS || !window.SCENARIOS[data.factionId]) {
+      throw new Error("搵唔到上一鋪。");
+    }
+    var saved = checkpoint();
+    state = createEmptyState();
+    state.factionId = data.factionId;
+    state.scenario = window.SCENARIOS[data.factionId];
+    state.lordName = cleanLordName(data.lordName);
+    state.stats = createStats(data.stats);
+    state.flags = stringList(data.flags);
+    state.roster = stringList(data.roster);
+    state.historyIds = stringList(data.historyIds);
+    state.turnCount = typeof data.turnCount === "number" && isFinite(data.turnCount) ? data.turnCount : 0;
+    state.period = typeof data.period === "number" ? data.period : 0;
+    state.entryResolved = copyMap(data.entryResolved);
+    state.pendingBios = copySavedBios(data.pendingBios);
+    state.seenBios = stringList(data.seenBios);
+    state.fallen = stringList(data.fallen);
+    state.resumeEventId = typeof data.resumeEventId === "string" ? data.resumeEventId : "";
+    state.insertUsed = copyMap(data.insertUsed);
+    state.control = copyControl(data.control);
+    state.here = typeof data.here === "string" ? data.here : "";
+    state.mood = typeof data.mood === "number" && isFinite(data.mood) ? data.mood : null;
+    state.notices = copyNotices(data.notices);
+    state.seenStages = numberList(data.seenStages);
+    state.xinyeSacked = !!data.xinyeSacked;
+    state.xinyeHeld = !!data.xinyeHeld;
+    state.decoyLeader = typeof data.decoyLeader === "string" ? data.decoyLeader : "";
+    state.currentEvent = findEventById(data.currentEventId);
+    if (!state.currentEvent) {
+      restore(saved);
+      throw new Error("上一鋪嘅劇情對唔上，要由頭再嚟。");
+    }
+    return snapshot();
+  }
+
   window.GameEngine = {
     startGame: startGame,
     chooseOption: chooseOption,
     dismissBio: dismissBio,
     dismissNotice: dismissNotice,
-    getState: getState
+    getState: getState,
+    exportRun: exportRun,
+    resumeRun: resumeRun
   };
 })();

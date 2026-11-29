@@ -1,7 +1,9 @@
-/* 存檔同讀檔：已解鎖結局 */
+/* 存檔同讀檔：已解鎖結局、打到一半嘅一鋪、上一鋪稱號 */
 (function () {
   var STORAGE_KEY = "sanguo_unlocked_endings";
   var PEOPLE_KEY = "sanguo_unlocked_people";
+  var RUN_KEY = "sanguo_active_run";
+  var MARK_KEY = "sanguo_last_mark";
   var memoryStore = {};
   var storageDisabled = false;
 
@@ -56,6 +58,21 @@
         return;
       }
       storage.setItem(key, JSON.stringify(data));
+    } catch (err) {
+      storageDisabled = true;
+    }
+  }
+
+  function removeKey(key) {
+    delete memoryStore[key];
+    if (storageDisabled) return;
+    try {
+      var storage = getLocalStorage();
+      if (!storage) {
+        storageDisabled = true;
+        return;
+      }
+      storage.removeItem(key);
     } catch (err) {
       storageDisabled = true;
     }
@@ -214,6 +231,54 @@
     }
   }
 
+  function saveActiveRun(data) {
+    try {
+      if (!data || !data.factionId || !data.currentEventId) return;
+      writeKey(RUN_KEY, data);
+    } catch (err) {
+      return;
+    }
+  }
+
+  function loadActiveRun() {
+    try {
+      var data = readKey(RUN_KEY);
+      if (!data.factionId || !data.currentEventId) return null;
+      return data;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function clearActiveRun() {
+    try {
+      removeKey(RUN_KEY);
+    } catch (err) {
+      return;
+    }
+  }
+
+  function saveLastMark(mark) {
+    try {
+      var epithet = mark && mark.epithet ? String(mark.epithet) : "";
+      var title = mark && mark.title ? String(mark.title) : "";
+      if (!epithet && !title) return;
+      writeKey(MARK_KEY, { epithet: epithet, title: title });
+    } catch (err) {
+      return;
+    }
+  }
+
+  function loadLastMark() {
+    try {
+      var data = readKey(MARK_KEY);
+      if (!data.epithet && !data.title) return null;
+      return { epithet: data.epithet || "", title: data.title || "" };
+    } catch (err) {
+      return null;
+    }
+  }
+
   function clearAll() {
     try {
       memoryStore = {};
@@ -239,6 +304,11 @@
     unlockPeople: unlockPeople,
     getUnlockedPeople: getUnlockedPeople,
     isPersonUnlocked: isPersonUnlocked,
-    clearAll: clearAll
+    clearAll: clearAll,
+    saveActiveRun: saveActiveRun,
+    loadActiveRun: loadActiveRun,
+    clearActiveRun: clearActiveRun,
+    saveLastMark: saveLastMark,
+    loadLastMark: loadLastMark
   };
 })();
