@@ -1030,10 +1030,7 @@
   }
 
   var FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbxzv7RAuQlzKKtzSiPWKoMAn4_W3EpKGVrTbz9i3ptXM5iOLuzCF4otEZHZpiozNyUA/exec";
-  var PLAY_KEY = "sanguo_play_counted";
   var feedbackSending = false;
-  var playSending = false;
-  var playCountReady = false;
 
   function loadPlayCount() {
     var el = byId("play-count");
@@ -1054,9 +1051,7 @@
       el.hidden = false;
     }
     window[cb] = function (data) {
-      var count = data && typeof data.count === "number" ? data.count : NaN;
-      if (typeof count === "number" && isFinite(count) && count >= 0) playCountReady = true;
-      finish(count);
+      finish(data && typeof data.count === "number" ? data.count : NaN);
     };
     script.onerror = function () { finish(NaN); };
     script.src = FEEDBACK_URL + "?callback=" + cb + "&t=" + Date.now();
@@ -1065,23 +1060,11 @@
   }
 
   function countPlay() {
-    try {
-      if (!window.localStorage || window.localStorage.getItem(PLAY_KEY) === "1") return;
-    } catch (err) {
-      return;
-    }
-    if (!playCountReady || playSending) return;
-    playSending = true;
     fetch(FEEDBACK_URL, {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ kind: "play" })
-    }).then(function () {
-      playSending = false;
-      try { window.localStorage.setItem(PLAY_KEY, "1"); } catch (err) {}
-    }).catch(function () {
-      playSending = false;
     });
   }
 
