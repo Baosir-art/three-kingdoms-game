@@ -229,8 +229,8 @@
       button.type = "button";
       button.className = choice.locked ? "choice-btn is-locked" : "choice-btn";
       if (choice.locked) {
-        button.disabled = true;
         button.setAttribute("aria-disabled", "true");
+        button.setAttribute("data-action", "locked-choice");
       } else {
         button.setAttribute("data-action", "choose");
         button.setAttribute("data-index", String(index));
@@ -765,7 +765,7 @@
     var card = modal.querySelector(".notice-card");
     if (card) {
       card.classList.toggle("is-loss", note.kind === "loss");
-      card.classList.toggle("is-occupy", note.kind === "occupy");
+      card.classList.toggle("is-occupy", note.kind === "occupy" || note.kind === "hold");
     }
     byId("notice-kicker").textContent = note.kicker || "";
     byId("notice-title").textContent = note.title || "";
@@ -946,6 +946,48 @@
     if (card) card.focus();
   }
 
+  function freshNotices(before, after) {
+    var oldNotes = before && before.notices ? before.notices : [];
+    var now = after && after.notices ? after.notices : [];
+    var fresh = [];
+    var i;
+    for (i = 0; i < now.length; i++) {
+      if (oldNotes.indexOf(now[i]) === -1) fresh.push(now[i]);
+    }
+    return fresh;
+  }
+
+  function cueSounds(before, after, fallback) {
+    if (!window.GameSound || typeof window.GameSound.play !== "function" || !after) return;
+    if (after.ending && (!before || !before.ending)) {
+      window.GameSound.play(after.ending.type === "death" ? "loss" : "success");
+      return;
+    }
+    var beforeFallen = before && before.fallen ? before.fallen : [];
+    var afterFallen = after.fallen || [];
+    var died = false;
+    var i;
+    for (i = 0; i < afterFallen.length; i++) {
+      if (beforeFallen.indexOf(afterFallen[i]) === -1) died = true;
+    }
+    var fresh = freshNotices(before, after);
+    var kinds = {};
+    for (i = 0; i < fresh.length; i++) kinds[fresh[i].kind] = true;
+    if (died || kinds.loss) {
+      window.GameSound.play("loss");
+      return;
+    }
+    if (kinds.occupy || kinds.hold) {
+      window.GameSound.play("success");
+      return;
+    }
+    if (kinds.chapter) {
+      window.GameSound.play("chapter");
+      return;
+    }
+    if (fallback) window.GameSound.play(fallback);
+  }
+
   function confirmLordName() {
     nameReady = true;
     showOpening("lord");
@@ -956,7 +998,9 @@
       manualBio = null;
       closeRoster();
       closeMap();
+      var before = window.GameEngine.getState();
       var state = window.GameEngine.startGame(factionId, readLordName());
+      cueSounds(before, state);
       currentFaction = factionId;
       lastDelta = "";
       setDelta("");
@@ -979,6 +1023,7 @@
     try {
       var delta = changeText(choice);
       var state = window.GameEngine.chooseOption(index);
+      cueSounds(before, state, "choose");
     if (choice.deathTarget && state.fallen && state.fallen.indexOf(choice.deathTarget) !== -1 &&
         (!before.fallen || before.fallen.indexOf(choice.deathTarget) === -1)) {
       delta = (delta ? delta + "、" : "") + "民心 -1、威望 -2、" + choice.deathTarget + " 戰死";
@@ -1020,6 +1065,9 @@
     if (!target || !byId("app").contains(target)) return;
     var action = target.getAttribute("data-action");
     if (action === "start") startFaction(target.getAttribute("data-faction"));
+    else if (action === "locked-choice") {
+      if (window.GameSound) window.GameSound.play("locked");
+    }
     else if (action === "revise-name") {
       nameReady = false;
       showOpening("name");

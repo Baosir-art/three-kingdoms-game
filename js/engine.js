@@ -28,6 +28,7 @@
       notices: [],
       seenStages: [],
       xinyeSacked: false,
+      xinyeHeld: false,
       decoyLeader: "",
       lordName: ""
     };
@@ -740,6 +741,17 @@
     return next.length ? next : choices;
   }
 
+  function noteXinyeHeld() {
+    if (state.xinyeHeld) return;
+    state.xinyeHeld = true;
+    state.notices.push({
+      kind: "hold",
+      kicker: "守護城池",
+      title: "新野",
+      body: "劉備成功守護住咗新野。"
+    });
+  }
+
   function noteXinyeSacked() {
     if (state.xinyeSacked) return;
     state.xinyeSacked = true;
@@ -770,6 +782,7 @@
     if (typeof event.stage === "number") state.period = event.stage;
     placeLord(event);
     noteChapter(event);
+    if (event.id === "p4_hold_win") noteXinyeHeld();
     if (event.id === "p4_stand") noteXinyeSacked();
     if (event.setControl) applyControl(event.setControl);
     applyEntry(event);
@@ -801,6 +814,7 @@
       notices: state.notices ? state.notices.slice() : [],
       seenStages: state.seenStages ? state.seenStages.slice() : [],
       xinyeSacked: !!state.xinyeSacked,
+      xinyeHeld: !!state.xinyeHeld,
       decoyLeader: state.decoyLeader || "",
       lordName: state.lordName || ""
     };
@@ -829,6 +843,7 @@
     state.notices = saved.notices ? saved.notices.slice() : [];
     state.seenStages = saved.seenStages ? saved.seenStages.slice() : [];
     state.xinyeSacked = !!saved.xinyeSacked;
+    state.xinyeHeld = !!saved.xinyeHeld;
     state.decoyLeader = saved.decoyLeader || "";
     state.lordName = saved.lordName || "";
   }
