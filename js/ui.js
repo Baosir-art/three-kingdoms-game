@@ -1029,7 +1029,22 @@
     if (back) back.hidden = false;
   }
 
+  var FEEDBACK_URL = "https://script.google.com/macros/s/AKfycby9hLnH9j5WuRbF-NuJOIFu0_Aligf2zA5S9ic4MgByGOsRzPepz-Bb1f8FA0w1M-W4/exec";
+  var feedbackSending = false;
+
+  function finishFeedback() {
+    var body = byId("feedback-body");
+    var done = byId("feedback-done");
+    var back = byId("feedback-back");
+    if (body) body.hidden = true;
+    if (done) done.hidden = false;
+    if (back) back.hidden = true;
+    var again = done && done.querySelector("[data-action='close-feedback']");
+    if (again) again.focus();
+  }
+
   function sendFeedback() {
+    if (feedbackSending) return;
     var chips = document.querySelectorAll("[data-action='feedback-option']");
     var options = [];
     var i;
@@ -1046,22 +1061,23 @@
       }
       return;
     }
-    var saved = window.GameStorage.saveFeedback({ options: options, text: text });
-    if (!saved) {
+    window.GameStorage.saveFeedback({ options: options, text: text });
+    feedbackSending = true;
+    fetch(FEEDBACK_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ options: options, text: text })
+    }).then(function () {
+      feedbackSending = false;
+      finishFeedback();
+    }).catch(function () {
+      feedbackSending = false;
       if (error) {
         error.hidden = false;
-        error.textContent = "而家收唔到，遲啲再試。";
+        error.textContent = "而家送唔到，遲啲再試。";
       }
-      return;
-    }
-    var body = byId("feedback-body");
-    var done = byId("feedback-done");
-    var back = byId("feedback-back");
-    if (body) body.hidden = true;
-    if (done) done.hidden = false;
-    if (back) back.hidden = true;
-    var again = done && done.querySelector("[data-action='close-feedback']");
-    if (again) again.focus();
+    });
   }
 
   function loadPoster() {
