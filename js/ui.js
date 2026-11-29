@@ -61,6 +61,7 @@
   };
 
   var currentFaction = null;
+  var nameReady = false;
   var lastDelta = "";
   var toastTimer = null;
   var busy = false;
@@ -929,6 +930,27 @@
     cardName.textContent = cleaned ? cleaned.slice(0, 8) : "劉備";
   }
 
+  function showOpening(step) {
+    var form = byId("name-form");
+    var lords = byId("lord-step");
+    var naming = step !== "lord";
+    if (form) form.hidden = !naming;
+    if (lords) lords.hidden = naming;
+    if (naming) {
+      var input = byId("lord-name");
+      if (input) input.focus();
+      return;
+    }
+    syncLordPreview();
+    var card = document.querySelector(".lord-card");
+    if (card) card.focus();
+  }
+
+  function confirmLordName() {
+    nameReady = true;
+    showOpening("lord");
+  }
+
   function startFaction(factionId) {
     try {
       manualBio = null;
@@ -988,6 +1010,7 @@
     renderRunLabel(null);
     renderMeters(null);
     showScreen("select");
+    showOpening(nameReady ? "lord" : "name");
   }
 
   function onClick(event) {
@@ -997,6 +1020,10 @@
     if (!target || !byId("app").contains(target)) return;
     var action = target.getAttribute("data-action");
     if (action === "start") startFaction(target.getAttribute("data-faction"));
+    else if (action === "revise-name") {
+      nameReady = false;
+      showOpening("name");
+    }
     else if (action === "choose") choose(Number(target.getAttribute("data-index")));
     else if (action === "again" && currentFaction) startFaction(currentFaction);
     else if (action === "back") backToSelect();
@@ -1035,7 +1062,7 @@
     if (nameForm) {
       nameForm.addEventListener("submit", function (event) {
         event.preventDefault();
-        startFaction("liubei");
+        confirmLordName();
       });
     }
     var nameInput = byId("lord-name");
@@ -1065,6 +1092,7 @@
     });
     renderMeters(null);
     showScreen("select");
+    showOpening("name");
   }
 
   if (document.readyState === "loading") {

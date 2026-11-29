@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國主公模擬器</title>
-  <link rel="stylesheet" href="style.css?v=name2">
+  <link rel="stylesheet" href="style.css?v=name3">
 </head>
 <body>
   <div id="app" class="app">
@@ -39,17 +39,6 @@
 
     <main class="stage">
       <section id="screen-select" class="screen">
-        <div class="panel intro">
-          <h1>三國主公模擬器</h1>
-          <p class="lead">而家跟劉備，由新野行到赤壁。數值見頂或見底，便是結局。</p>
-        </div>
-        <div class="lord-grid">
-          <button type="button" class="lord-card lord-shu" data-action="start" data-faction="liubei">
-            <span class="lord-faction">蜀</span>
-            <span class="lord-name">劉備</span>
-            <span class="lord-title">落難皇叔</span>
-          </button>
-        </div>
         <form class="name-slip" id="name-form">
           <span class="slip-corner slip-corner-nw" aria-hidden="true"></span>
           <span class="slip-corner slip-corner-ne" aria-hidden="true"></span>
@@ -61,8 +50,23 @@
             <span class="name-seal" aria-hidden="true">名</span>
             <input id="lord-name" class="name-input" type="text" maxlength="8" placeholder="劉備" autocomplete="off" enterkeyhint="done" autocapitalize="off" spellcheck="false">
           </div>
+          <button type="submit" class="solid-btn name-confirm">確定</button>
           <p class="name-hint">留空就叫劉備。對白仍然叫劉備，個名會出現喺頂欄同結局。</p>
         </form>
+        <div id="lord-step" hidden>
+          <div class="panel intro">
+            <h1>三國主公模擬器</h1>
+            <p class="lead">而家跟劉備，由新野行到赤壁。數值見頂或見底，便是結局。</p>
+          </div>
+          <div class="lord-grid">
+            <button type="button" class="lord-card lord-shu" data-action="start" data-faction="liubei">
+              <span class="lord-faction">蜀</span>
+              <span class="lord-name">劉備</span>
+              <span class="lord-title">落難皇叔</span>
+            </button>
+          </div>
+          <button type="button" class="ghost-btn name-revise" data-action="revise-name">改名</button>
+        </div>
       </section>
 
       <section id="screen-play" class="screen" hidden>
@@ -159,9 +163,9 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=name2"></script>
-  <script src="js/storage.js?v=name2"></script>
-  <script src="js/engine.js?v=name2"></script>
-  <script src="js/ui.js?v=name2"></script>
+  <script src="data/liubei.js?v=name3"></script>
+  <script src="js/storage.js?v=name3"></script>
+  <script src="js/engine.js?v=name3"></script>
+  <script src="js/ui.js?v=name3"></script>
 </body>
 </html>

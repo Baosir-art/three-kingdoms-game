@@ -137,7 +137,9 @@ button:focus-visible,
 .last-delta[hidden],
 .new-badge[hidden],
 .period-label[hidden],
-.ending-lord[hidden] {
+.ending-lord[hidden],
+.name-slip[hidden],
+#lord-step[hidden] {
   display: none !important;
 }
 
@@ -302,12 +304,29 @@ h3 { margin: 0; font-size: 0.95rem; color: var(--gold-dim); letter-spacing: 0.12
   border-bottom-color: var(--gold);
 }
 
+.name-confirm {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 14px 6px 0;
+}
+
 .name-hint {
   margin: 12px 8px 2px;
   color: var(--paper-dim);
   font-size: 0.82rem;
   line-height: 1.6;
   text-align: center;
+}
+
+#lord-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.name-revise {
+  width: 100%;
+  margin-top: 0;
 }
 
 .ending-lord {
