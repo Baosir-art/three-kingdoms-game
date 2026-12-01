@@ -155,11 +155,21 @@
       requireFlags: ["army_crisis_pending"],
       character: "劉備",
       title: "軍餉告急",
-      dialogue: "兵已經多到八萬。船未開，營裡先為糧餉嘈。再養落去，未見曹軍，自己人先散。",
+      dialogue: "兵已經多到八萬。船未開，營裡先為糧餉嘈。再養落去，未見曹軍，自己人先散。你可以裁兵就糧、開倉硬養，或者開口求糧。開倉若糧不夠，會即時散。",
       choices: [
-        opt("裁兵就糧", { food: 6, people: -2, prestige: -1 }, null, { setArmy: 50000, crisis: "cut" }),
-        opt("開倉硬養", { food: -12, people: 1 }, null, { crisis: "granary" }),
-        opt("向劉琦求糧", { prestige: -3, food: 8 }, null, { crisis: "beg" })
+        opt("裁兵就糧", { food: 6, people: -2, prestige: -1 }, null, {
+          setArmy: 50000,
+          crisis: "cut",
+          afterLine: { who: "劉備", text: "兵裁到還打得住。糧鬆返嚟，只係街坊同個名會記呢一刀。" }
+        }),
+        opt("開倉硬養", { food: -12, people: 1 }, null, {
+          crisis: "granary",
+          afterLine: { who: "劉備", text: "倉打開就養呢一場。糧若見底，人就即散；養得住，下一程仲要再燒倉。" }
+        }),
+        opt("向劉琦求糧", { prestige: -3, food: 8 }, null, {
+          crisis: "beg",
+          afterLine: { who: "劉備", text: "向劉琦開口借糧。糧可解一時，只係個名會薄一截。" }
+        })
       ]
     },
     {
@@ -664,7 +674,11 @@
           }),
           opt("只派趙雲去看，大軍留低", { army: 200, prestige: 1 }, "p1_gate", {
             recruit: "趙雲",
-            fallback: instead("趙雲已喺營，改由佢帶路探城", { army: 300, prestige: 2 }, ["yun_scout"]),
+            fallback: (function () {
+              var alt = instead("趙雲已喺營，改由佢帶路探城", { army: 300, prestige: 2 }, ["yun_scout"]);
+              alt.afterLine = { who: "趙雲", text: "睇完就返。呢一步未算安民。" };
+              return alt;
+            })(),
             afterLine: { who: "趙雲", text: "睇完就返。呢一步未算安民。" }
           })
         ]
@@ -751,14 +765,18 @@
         year: 207,
         character: "諸葛亮",
         title: "改日再訪",
-        dialogue: "你差一截。留下糧，改日再敲門。只呢一次。",
+        dialogue: "你依先前約，再上隆中。諸葛亮立喺門前：「你差嘅一截，而家補咗未？門，我仍然要睇新野有冇人信你，同你個名立咗未。只呢一次。」",
         choices: [
           opt("再貼安民榜，把名做響", { army: 300, people: 2, food: 2, prestige: 1 }, "p2_visits", {
             policy: { track: "anmin", delta: 1 },
             policyLabel: "方針・安民 +1",
-            reopenZhuge: true
+            reopenZhuge: true,
+            afterLine: { who: "司馬徽", text: "榜同稅連住做，個名先會響。呢一步係安民。" }
           }),
-          opt("直接再敲草廬門", {}, "p2_visits", { reopenZhuge: true })
+          opt("直接再敲草廬門", {}, "p2_visits", {
+            reopenZhuge: true,
+            afterLine: { who: "劉備", text: "糧已留下，而家再敲一次。" }
+          })
         ]
       },
       {

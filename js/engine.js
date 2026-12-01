@@ -356,8 +356,8 @@
   }
 
   function warnText(key) {
-    if (key === "people") return "民心將滿。跟住你嘅街坊多，糧會開始吃緊。";
-    if (key === "food") return "糧草將滿。倉越滿，敵我都越會睇住。";
+    if (key === "people") return "民心將滿。街坊越聚越多，糧會開始吃緊。";
+    if (key === "food") return "糧草將滿。倉越滿，敵我都越會盯住你嘅米。";
     if (key === "prestige") return "威望將滿。個名越響，風就越大。";
     return "";
   }
@@ -375,15 +375,15 @@
     var book = {
       people: {
         title: "百姓擁你",
-        body: "逃難嘅人都肯叫你一聲使君。未打赤壁，呢份民心已經係本錢——但張口都要米。"
+        body: "逃難嘅人都肯叫你一聲使君。未到赤壁，呢份人心已經係本錢。只係張口都要米，往後每行一步，糧都會更緊。"
       },
       food: {
         title: "糧足可戰",
-        body: "糧倉滿到可以開船。聯軍會睇住你嘅米；敵軍亦會。"
+        body: "倉已經滿到可以開船。聯軍會望住你嘅米，敵軍亦會。倉越滿，就越要守。"
       },
       prestige: {
         title: "威名過江",
-        body: "個名過咗江。孫權肯見你，曹操都要多派探子。樹大，風就大。"
+        body: "個名已經過江。孫權肯見你，曹操亦會多派探子。樹大，風就大；再揀強硬，代價就更重。"
       }
     };
     var line = book[key] || { title: "", body: "" };
@@ -986,8 +986,14 @@
         }]);
       }
     }
-    if (event.id === "crisis_pay" && view.choices && view.choices[2] && jiangdongNow()) {
-      view.choices[2].text = "向江東求糧";
+    if (event.id === "crisis_pay" && view.choices && view.choices[2]) {
+      if (jiangdongNow()) {
+        view.choices[2].text = "向江東求糧";
+        view.choices[2].afterLine = { who: "劉備", text: "向江東開口借糧。糧可解一時，只係個名會薄一截。" };
+      } else {
+        view.choices[2].text = "向劉琦求糧";
+        view.choices[2].afterLine = { who: "劉備", text: "向劉琦開口借糧。糧可解一時，只係個名會薄一截。" };
+      }
     }
     appendDeclareHold(view, event);
     refreshHoldReady();
