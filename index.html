@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國 : 問鼎</title>
-  <link rel="stylesheet" href="style.css?v=play4">
+  <link rel="stylesheet" href="style.css?v=play5">
 </head>
 <body>
   <div id="app" class="app">
@@ -13,22 +13,35 @@
       <p id="run-label" class="run-label">尚未出征</p>
       <p id="period-label" class="period-label" hidden></p>
       <p id="policy-bar" class="policy-bar" hidden></p>
-      <div class="meters" id="meters" aria-label="目前四維">
+      <div class="meters" id="meters" aria-label="目前狀態">
         <div class="meter" data-stat="army">
-          <div class="meter-head"><span>兵力</span><span class="meter-value">—</span></div>
-          <p class="meter-note" hidden>糧餉線 八萬</p>
+          <span class="meter-label">兵力</span>
+          <span class="meter-caption">糧餉線 八萬</span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
         <div class="meter" data-stat="people">
-          <div class="meter-head"><span>民心</span><span class="meter-value">—</span></div>
+          <span class="meter-label">民心</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
         <div class="meter" data-stat="food">
-          <div class="meter-head"><span>糧草</span><span class="meter-value">—</span></div>
+          <span class="meter-label">糧草</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
         <div class="meter" data-stat="prestige">
-          <div class="meter-head"><span>威望</span><span class="meter-value">—</span></div>
+          <span class="meter-label">威望</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
+          <div class="meter-track"><div class="meter-fill"></div></div>
+        </div>
+        <div class="meter" data-stat="mood" hidden>
+          <span class="meter-label">情緒</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
       </div>
@@ -263,6 +276,6 @@
   <script src="js/storage.js?v=play4"></script>
   <script src="js/engine.js?v=play4"></script>
   <script src="js/sound.js?v=play4"></script>
-  <script src="js/ui.js?v=play4"></script>
+  <script src="js/ui.js?v=play5"></script>
 </body>
 </html>

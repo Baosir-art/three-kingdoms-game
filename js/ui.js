@@ -202,32 +202,49 @@
     });
   }
 
-  function renderMeters(stats, scenario) {
+  function paintMeter(meter, value, fillMax, label) {
+    var valueNode = meter.querySelector(".meter-value");
+    var fill = meter.querySelector(".meter-fill");
+    if (!valueNode || !fill) return;
+    if (typeof value !== "number" || !isFinite(value)) {
+      valueNode.textContent = "—";
+      fill.style.width = "0%";
+      fill.classList.remove("is-low", "is-high");
+      return;
+    }
+    var shown = Math.max(0, Math.min(fillMax, value));
+    var ratio = fillMax ? shown / fillMax : 0;
+    valueNode.textContent = label;
+    fill.style.width = (ratio * 100) + "%";
+    fill.classList.toggle("is-low", ratio <= 0.2);
+    fill.classList.toggle("is-high", ratio >= 0.8);
+  }
+
+  function renderMeters(stats, scenario, mood) {
+    var wrap = byId("meters");
     STATS.forEach(function (stat) {
       var meter = document.querySelector('.meter[data-stat="' + stat.key + '"]');
       if (!meter) return;
-      var valueNode = meter.querySelector(".meter-value");
-      var fill = meter.querySelector(".meter-fill");
       if (!stats) {
-        valueNode.textContent = "—";
-        fill.style.width = "0%";
-        fill.classList.remove("is-low", "is-high");
+        paintMeter(meter, null, 1, "—");
         return;
       }
       var scaleMax = statMax(scenario, stat.key);
       var value = stats[stat.key];
       var fillMax = stat.key === "army" ? armyFillMax(value, scenario) : scaleMax;
-      var shown = Math.max(0, Math.min(fillMax, value));
-      var ratio = fillMax ? shown / fillMax : 0;
-      valueNode.textContent = formatStat(Math.max(0, value), scaleMax, stat.key);
-      fill.style.width = (ratio * 100) + "%";
-      fill.classList.toggle("is-low", ratio <= 0.2);
-      fill.classList.toggle("is-high", ratio >= 0.8);
+      paintMeter(meter, value, fillMax, formatStat(Math.max(0, value), scaleMax, stat.key));
       if (stat.key === "army") {
-        var note = meter.querySelector(".meter-note");
-        if (note) note.hidden = !(scenario && scenario.armyScale && scenario.armyScale.max > 100);
+        var caption = meter.querySelector(".meter-caption");
+        if (caption) caption.textContent = scenario && scenario.armyScale && scenario.armyScale.max > 100 ? "糧餉線 八萬" : "";
       }
     });
+    var moodMeter = document.querySelector('.meter[data-stat="mood"]');
+    var showMood = typeof mood === "number" && isFinite(mood);
+    if (moodMeter) {
+      moodMeter.hidden = !showMood;
+      paintMeter(moodMeter, showMood ? Math.max(0, mood) : null, 100, showMood ? String(Math.max(0, Math.round(mood))) : "—");
+    }
+    if (wrap) wrap.classList.toggle("has-mood", showMood);
   }
 
   function renderPolicy(state) {
@@ -242,9 +259,16 @@
     name.textContent = "新野方針";
     bar.appendChild(name);
     var flags = state.flags || [];
-    [["xinye_anmin", "安民"], ["xinye_qingxian", "請賢"], ["xinye_beizhan", "備戰"], ["xinye_zhengjun", "整軍"]].forEach(function (cell) {
+    [
+      ["xinye_anmin", "安民", state.anminPoints || 0],
+      ["xinye_qingxian", "請賢", 0],
+      ["xinye_beizhan", "備戰", state.beizhanPoints || 0],
+      ["xinye_zhengjun", "整軍", 0]
+    ].forEach(function (cell) {
+      var done = flags.indexOf(cell[0]) !== -1;
+      var started = !done && cell[2] > 0;
       var item = document.createElement("span");
-      item.className = "policy-cell" + (flags.indexOf(cell[0]) !== -1 ? " is-done" : "");
+      item.className = "policy-cell" + (done ? " is-done" : (started ? " is-on" : ""));
       var mark = document.createElement("i");
       mark.setAttribute("aria-hidden", "true");
       item.appendChild(mark);
@@ -269,7 +293,6 @@
     if (state.periodName) {
       period.hidden = false;
       var periodText = (state.chapterLabel || ("第 " + state.period + " 章")) + "：" + state.periodName;
-      if (typeof state.mood === "number") periodText += " · 情緒 " + state.mood;
       if (state.peaks && state.peaks.length) periodText += " · " + state.peaks.join(" · ");
       period.textContent = periodText;
     } else {
@@ -442,8 +465,9 @@
       shownPortrait = "";
       return;
     }
-    figure.hidden = false;
-    if (name === shownPortrait) return;
+      figure.hidden = false;
+      figure.classList.toggle("is-empty", !(state && state.scenario && state.scenario.bios && state.scenario.bios[name] && state.scenario.bios[name].portrait));
+      if (name === shownPortrait) return;
     var bios = state && state.scenario && state.scenario.bios ? state.scenario.bios : {};
     var info = bios[name] || {};
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1193,7 +1217,7 @@
   function renderAll(state) {
     renderRunLabel(state);
     renderPolicy(state);
-    renderMeters(state && state.stats, state && state.scenario);
+    renderMeters(state && state.stats, state && state.scenario, state && state.mood);
     if (state && state.toasts && state.toasts.length) showToast(state.toasts.join("　"));
     if (state && state.ending) renderEnding(state);
     else if (state && activeEvent(state)) renderPlay(state);
