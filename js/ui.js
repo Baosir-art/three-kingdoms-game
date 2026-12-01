@@ -128,6 +128,14 @@
     var west = [
       "liubei_warlord", "liubei_lied_brother", "liubei_wuxi_grudge", "liubei_empty_hands"
     ];
+    var huarongD = ["liubei_huarong_release", "liubei_huarong_fled", "liubei_city_huarong_release", "liubei_city_huarong_fled"];
+    var huarongE = ["liubei_huarong_slay", "liubei_huarong_capture", "liubei_city_huarong_slay", "liubei_city_huarong_capture"];
+    var stalemateF = ["liubei_true_hold", "liubei_true_rift", "liubei_true_press", "liubei_true_press_gain", "liubei_city_true_hold", "liubei_city_true_rift", "liubei_city_true_press", "liubei_city_true_press_gain"];
+    var jianglingG = ["liubei_jl_stand", "liubei_jl_truce", "liubei_jl_fei_leave", "liubei_jl_wuxi_still", "liubei_jl_wuxi_ease", "liubei_jl_fall"];
+    if (huarongD.indexOf(endingId) !== -1) return "華容呢一段收到呢度。南郡尚未寫入。";
+    if (huarongE.indexOf(endingId) !== -1) return "華容呢一段收到呢度。曹操已唔再係北軍之主，往後尚未寫入。";
+    if (stalemateF.indexOf(endingId) !== -1) return "江上未分勝負呢一段，收到呢度。南郡尚未寫入。";
+    if (jianglingG.indexOf(endingId) !== -1) return "江陵斷盟呢一段，收到呢度。往後尚未寫入。";
     if (chibi.indexOf(endingId) !== -1) return "江上呢一段收到呢度。華容同南郡，尚未寫入。";
     if (west.indexOf(endingId) !== -1) return "你冇行赤壁江上，而係由漢水入武陵、取江陵。呢條路到呢度收科。";
     if (endingId) return "呢一鋪到此為止。";
@@ -1126,6 +1134,12 @@
           button.setAttribute("data-action", "show-bio");
           button.setAttribute("data-name", name);
           button.textContent = name;
+          if (name === "張飛" && state.flags && state.flags.indexOf("fei_estranged") !== -1) {
+            button.appendChild(document.createTextNode(" "));
+            var aside = document.createElement("span");
+            aside.textContent = "唔入帳";
+            button.appendChild(aside);
+          }
           list.appendChild(button);
         });
         body.appendChild(list);

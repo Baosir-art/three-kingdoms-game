@@ -36,7 +36,8 @@
       lordName: "",
       anminPoints: 0,
       beizhanPoints: 0,
-      pendingToasts: []
+      pendingToasts: [],
+      pendingEndingId: ""
     };
   }
 
@@ -309,6 +310,86 @@
   function pushNotice(note) {
     if (!note) return;
     state.notices.push(note);
+  }
+
+  /* 續篇入場只解鎖圖鑑，唔完局，亦唔執行結局上的 setHere。 */
+  function unlockWithoutFinish(endingId) {
+    var ending = findStoryEnding(endingId);
+    if (!ending || !window.GameStorage || typeof window.GameStorage.unlockEnding !== "function") return;
+    try {
+      window.GameStorage.unlockEnding(state.factionId, ending, ending.category || ending.type || "path");
+    } catch (err) {
+      return;
+    }
+  }
+
+  function applyRosterAndMap(ending) {
+    if (!ending) return;
+    var remove = [];
+    var rawRemove = ending.removeRoster || [];
+    var i;
+    for (i = 0; i < rawRemove.length; i++) remove.push(decoyName(rawRemove[i]));
+    var rules = ending.removeIfFlags || [];
+    for (i = 0; i < rules.length; i++) {
+      if (!rules[i] || !hasAllFlags(rules[i].flags)) continue;
+      var names = rules[i].names || [];
+      var n;
+      for (n = 0; n < names.length; n++) remove.push(decoyName(names[n]));
+    }
+    var add = [];
+    var rawAdd = ending.addRoster || [];
+    for (i = 0; i < rawAdd.length; i++) {
+      var adding = decoyName(rawAdd[i]);
+      if (remove.indexOf(adding) === -1) add.push(adding);
+    }
+    if (add.length || remove.length) changeRoster(add, remove);
+    if (ending.setControl) applyControl(ending.setControl);
+  }
+
+  function rageAtFeiOrZhao() {
+    var i;
+    for (i = 0; i < state.flags.length; i++) {
+      var name = state.flags[i];
+      if (name.indexOf("rage_die_") !== 0) continue;
+      if (name.slice(-4) === "_fei" || name.slice(-5) === "_zhao") return true;
+    }
+    return false;
+  }
+
+  function markFollowupOnce(key) {
+    if (state.entryResolved[key]) return false;
+    state.entryResolved[key] = "done";
+    return true;
+  }
+
+  function onFollowupEntry(event) {
+    if (!event) return;
+    if (event.id === "p14_order" && markFollowupOnce("follow_p14_order")) {
+      addFlags(["entered_huarong"]);
+      var held = state.flags.indexOf("held_xinye") !== -1;
+      if (state.flags.indexOf("claimed_fire") !== -1) {
+        unlockWithoutFinish("liubei_east_wind");
+        if (held) unlockWithoutFinish("liubei_city_fire");
+      } else if (state.flags.indexOf("claimed_raid") !== -1) {
+        unlockWithoutFinish("liubei_raid");
+        if (held) unlockWithoutFinish("liubei_city_raid");
+      }
+    }
+    if (event.id === "p15_ash" && markFollowupOnce("follow_p15_ash")) {
+      addFlags(["entered_stalemate"]);
+      state.here = "jiangxia";
+      if (state.flags.indexOf("held_xinye") !== -1) unlockWithoutFinish("liubei_city_true");
+      else unlockWithoutFinish("liubei_true");
+    }
+    if (event.id === "p16_dawn" && markFollowupOnce("follow_p16_dawn")) {
+      addFlags(["entered_jl_rift"]);
+      var prior = resolveEnding(findStoryEnding("liubei_warlord"));
+      if (prior) {
+        unlockWithoutFinish(prior.id);
+        applyRosterAndMap(prior);
+      }
+      if (state.flags.indexOf("lied_to_people") !== -1 && living("張飛")) addFlags(["fei_estranged"]);
+    }
   }
 
   function unlockCatalog(key) {
@@ -920,6 +1001,256 @@
     return true;
   }
 
+  function copyOpt(choice) {
+    var next = {};
+    var key;
+    for (key in choice) {
+      if (Object.prototype.hasOwnProperty.call(choice, key)) next[key] = choice[key];
+    }
+    return next;
+  }
+
+  function hasFlag(name) {
+    return state.flags.indexOf(name) !== -1;
+  }
+
+  function huarongDeath(kind) {
+    var order = ["關羽", "張飛", "趙雲"];
+    var i;
+    for (i = 0; i < order.length; i++) {
+      var name = order[i];
+      if (name === "張飛" && hasFlag("fei_estranged")) continue;
+      if (!living(name)) continue;
+      return {
+        name: name,
+        chance: name === "趙雲" ? (kind === "capture" ? 0.2 : 0.1) : (kind === "capture" ? 0.2 : 0.15),
+        next: name === "關羽" ? "die_huarong_guan" : (name === "張飛" ? "die_huarong_fei" : "die_huarong_zhao"),
+        battle: "華容截殺"
+      };
+    }
+    return null;
+  }
+
+  function jlDeath() {
+    if (living("張飛") && !hasFlag("fei_estranged")) {
+      return { name: "張飛", chance: 0.1, next: "die_jl_fei", battle: "江陵守城" };
+    }
+    if (living("沙摩柯") && hasFlag("shared_gates")) {
+      return { name: "沙摩柯", chance: 0.1, next: "die_jl_shamoke", battle: "江陵守城" };
+    }
+    return null;
+  }
+
+  function withDeath(choice, pick) {
+    var next = copyOpt(choice);
+    if (!pick) return next;
+    next.deathTarget = pick.name;
+    next.deathChance = pick.chance;
+    next.deathNext = pick.next;
+    next.deathBattle = pick.battle;
+    return next;
+  }
+
+  function jlEnding(kind) {
+    var fall = kind === "raid" && hasFlag("strike_wuxi");
+    if (kind === "through" && (hasFlag("strike_wuxi") || hasFlag("burned_granary"))) fall = true;
+    if (fall) return "liubei_jl_fall";
+    var ending = "liubei_jl_stand";
+    if (kind === "rice" || kind === "later" || kind === "talk") ending = "liubei_jl_truce";
+    else if (hasFlag("robbed_tribe")) {
+      if (hasFlag("gift_wuxi")) ending = "liubei_jl_wuxi_ease";
+      else ending = "liubei_jl_wuxi_still";
+    }
+    if (kind === "open" && hasFlag("ignored_fei")) return "liubei_jl_stand";
+    if (hasFlag("ignored_fei") && kind !== "open" && ending !== "liubei_jl_fall") {
+      if (!hasFlag("went_to_fei") && !hasFlag("gave_fei_gate")) return "liubei_jl_fei_leave";
+    }
+    return ending;
+  }
+
+  function guanAtPass() {
+    return hasFlag("sent_guan_huarong") || (hasFlag("liu_at_huarong") && living("關羽"));
+  }
+
+  function scriptLine(event, key) {
+    var book = event && event.scripts;
+    return book && book[key] ? book[key] : "";
+  }
+
+  function applyFollowupView(view, event) {
+    if (!event || !event.follow) return;
+    var key = event.follow;
+    if (key === "p14_order") {
+      var zhuge = living("諸葛亮");
+      var raid = hasFlag("claimed_raid") && !hasFlag("claimed_fire");
+      view.character = zhuge ? "諸葛亮" : "劉備";
+      view.dialogue = scriptLine(event, (zhuge ? "z" : "l") + (raid ? "r" : "f"));
+    }
+    if (key === "p14_pass") {
+      var who = hasFlag("sent_guan_huarong") ? "關羽" : (hasFlag("sent_fei_huarong") ? "張飛" : (hasFlag("sent_yun_huarong") ? "趙雲" : "劉備"));
+      view.character = who;
+      view.dialogue = scriptLine(event, who) || view.dialogue;
+      view.dialogue += hasFlag("claimed_raid") && !hasFlag("claimed_fire") ? scriptLine(event, "raid") : scriptLine(event, "fire");
+      if (hasFlag("liu_at_huarong") && living("關羽")) view.dialogue += scriptLine(event, "follow");
+    }
+    if (key === "p14_meet") {
+      var raidMeet = hasFlag("claimed_raid") && !hasFlag("claimed_fire");
+      var meet = "liu";
+      if (guanAtPass()) meet = "guan";
+      else if (hasFlag("sent_fei_huarong")) meet = "fei";
+      else if (hasFlag("sent_yun_huarong")) meet = "yun";
+      view.character = meet === "guan" ? "關羽" : (meet === "fei" ? "張飛" : (meet === "yun" ? "趙雲" : "劉備"));
+      view.dialogue = scriptLine(event, meet + (raidMeet ? "r" : "f"));
+      if (meet === "guan" && hasFlag("met_guan")) view.dialogue += scriptLine(event, "met");
+      if (meet === "guan" && hasFlag("held_xinye") && !hasFlag("met_guan")) view.dialogue += scriptLine(event, "held");
+      if (meet === "guan" && (hasFlag("brothers_only") || hasFlag("brothers_ready"))) view.dialogue += scriptLine(event, "brothers");
+      if (meet === "guan" && hasFlag("forced_cross") && living("張飛")) view.dialogue += scriptLine(event, "forced");
+      if (meet === "guan") view.dialogue += scriptLine(event, "old");
+      if (meet === "yun" && (hasFlag("saved_family") || hasFlag("sent_yun"))) view.dialogue += scriptLine(event, "scale");
+      if (living("張遼")) view.dialogue += scriptLine(event, "liao");
+      view.choices = (view.choices || []).filter(function (choice) { return choice && choice.meet === meet; });
+      view.choices = view.choices.map(function (choice) {
+        var next = copyOpt(choice);
+        if (next.guanDecide) {
+          next.afterLine = { who: "關羽", text: rageAtFeiOrZhao() ? scriptLine(event, "cut") : scriptLine(event, "let") };
+        }
+        return next;
+      });
+    }
+    if (key === "p14_fight") {
+      var leader = hasFlag("sent_guan_huarong") || guanAtPass() ? "關羽" : (hasFlag("sent_fei_huarong") ? "張飛" : (hasFlag("sent_yun_huarong") ? "趙雲" : "劉備"));
+      if (!living(leader)) leader = "劉備";
+      view.character = leader;
+      view.dialogue = hasFlag("try_capture") ? scriptLine(event, "capture") : scriptLine(event, "slay");
+      view.dialogue += hasFlag("claimed_raid") && !hasFlag("claimed_fire") ? scriptLine(event, "raid") : scriptLine(event, "fire");
+      view.choices = (view.choices || []).map(function (choice) {
+        if (choice.deathRoll === "slay") return withDeath(choice, huarongDeath("slay"));
+        if (choice.deathRoll === "capture") return withDeath(choice, huarongDeath("capture"));
+        return choice;
+      });
+    }
+    if (key === "p15_ash") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      var ash = hasFlag("raid_ambushed") ? "raid" : (hasFlag("bitter_fight") ? "melee" : "fire");
+      view.dialogue = scriptLine(event, living("諸葛亮") ? ash : ash + "solo");
+      if (hasFlag("held_xinye")) view.dialogue += scriptLine(event, "held");
+      if (hasFlag("held_jiangxia")) view.dialogue += scriptLine(event, "jx");
+    }
+    if (key === "p15_sun") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      if (hasFlag("asked_yu_next")) view.dialogue = scriptLine(event, living("諸葛亮") ? "asked" : "askedSolo");
+      else view.dialogue = scriptLine(event, living("諸葛亮") ? "main" : "solo");
+      if (hasFlag("probed_north")) view.dialogue += scriptLine(event, "probed");
+      if (hasFlag("yu_leads")) view.dialogue += scriptLine(event, "leads");
+      if (hasFlag("argued_yu")) view.dialogue += scriptLine(event, "argued");
+      if (hasFlag("solo_war")) view.dialogue += scriptLine(event, "soloWar");
+    }
+    if (key === "p15_city") {
+      view.dialogue = scriptLine(event, hasFlag("held_xinye") ? "held" : "plain");
+      if (hasFlag("camp_counted")) view.dialogue += scriptLine(event, "counted");
+      if (hasFlag("pledged_second")) view.dialogue += scriptLine(event, "pledged");
+      if (hasFlag("hold_first") || hasFlag("self_first")) view.dialogue += scriptLine(event, "hold");
+    }
+    if (key === "p15_fork") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      view.dialogue = scriptLine(event, living("諸葛亮") ? "main" : "solo");
+      if (hasFlag("pledged_second")) view.dialogue += scriptLine(event, "pledged");
+      else if (hasFlag("hold_first")) view.dialogue += scriptLine(event, "hold");
+      else if (hasFlag("self_first")) view.dialogue += scriptLine(event, "self");
+      else if (hasFlag("split_xinye")) view.dialogue += scriptLine(event, "split");
+      else if (hasFlag("massed_again")) view.dialogue += scriptLine(event, "massed");
+    }
+    if (key === "p15_wave") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      view.dialogue = scriptLine(event, "main");
+      if (hasFlag("fire_short")) view.dialogue += scriptLine(event, "fire");
+      if (hasFlag("raid_ambushed")) view.dialogue += scriptLine(event, "raid");
+      if (hasFlag("bitter_fight")) view.dialogue += scriptLine(event, "melee");
+      if (hasFlag("split_xinye")) view.dialogue += scriptLine(event, "split");
+      if (hasFlag("self_first")) view.dialogue += scriptLine(event, "self");
+      view.choices = (view.choices || []).map(function (choice) {
+        var next = copyOpt(choice);
+        if (next.jlKind === "wave-wait") {
+          next.endingId = hasFlag("self_first") ? "liubei_true_rift" : "liubei_true_press";
+        }
+        return next;
+      });
+    }
+    if (key === "p16_dawn") {
+      var dawn = "a";
+      if (hasFlag("robbed_tribe") && !living("張飛")) dawn = "d";
+      else if (hasFlag("robbed_tribe")) dawn = "c";
+      else if (hasFlag("lied_to_people") || hasFlag("fei_estranged")) dawn = "b";
+      if (dawn === "a" && !living("沙摩柯")) dawn = "a2";
+      if (dawn === "b" && !living("張飛")) dawn = "b2";
+      view.dialogue = scriptLine(event, dawn);
+      if (hasFlag("warned_zhou")) view.dialogue += scriptLine(event, "warned");
+      if (hasFlag("looked_back") || hasFlag("abandoned_people")) view.dialogue += scriptLine(event, "people");
+      if (hasFlag("chased_cao_rear")) view.dialogue += scriptLine(event, "chase");
+      if (hasFlag("took_granary")) view.dialogue += scriptLine(event, "granary");
+      if (hasFlag("burned_granary")) view.dialogue += scriptLine(event, "burned");
+      if (hasFlag("scaled_wall")) view.dialogue += scriptLine(event, "scaled");
+    }
+    if (key === "p16_house") {
+      var house = "a";
+      if (hasFlag("robbed_tribe") && !living("張飛")) house = "d";
+      else if (hasFlag("robbed_tribe")) house = "c";
+      else if (hasFlag("fei_estranged")) house = "b";
+      view.dialogue = scriptLine(event, house);
+      if (house === "a" && !living("沙摩柯")) view.dialogue = scriptLine(event, "a2");
+      if (house === "a" && hasFlag("saw_own")) view.dialogue = scriptLine(event, "aSaw") + view.dialogue;
+      if (house === "a" && hasFlag("man_vanguard")) view.dialogue += scriptLine(event, "vanguard");
+      if (house === "a" && hasFlag("named_jiangling")) view.dialogue += scriptLine(event, "named");
+      if (house === "b" && hasFlag("faced_fei")) view.dialogue += scriptLine(event, "faced");
+      if (house === "b" && hasFlag("saw_own")) view.dialogue += scriptLine(event, "bSaw");
+      if (house === "c" && hasFlag("toured_jl")) view.dialogue += scriptLine(event, "toured");
+      view.choices = (view.choices || []).filter(function (choice) { return choice && choice.meet === house; });
+      if (house === "a" && !living("沙摩柯")) {
+        view.choices = view.choices.map(function (choice) {
+          var next = copyOpt(choice);
+          if (next.text.indexOf("先安五溪") === 0) next.text = "先安城裡蠻兵，免再生事";
+          return next;
+        });
+      }
+    }
+    if (key === "p16_wu") {
+      view.dialogue = hasFlag("wrote_wu") ? scriptLine(event, "wrote") : scriptLine(event, "main");
+      if (hasFlag("shared_gates") || hasFlag("man_settled")) view.dialogue += scriptLine(event, "shared");
+      if (hasFlag("fei_core") || hasFlag("gave_fei_gate")) view.dialogue += scriptLine(event, "core");
+      if (hasFlag("went_to_fei")) view.dialogue += scriptLine(event, "went");
+      if (hasFlag("ignored_fei")) view.dialogue += scriptLine(event, "ignored");
+      if (hasFlag("gift_wuxi")) view.dialogue += scriptLine(event, "gift");
+      if (hasFlag("strike_wuxi")) view.dialogue += scriptLine(event, "strike");
+    }
+    if (key === "p16_gate") {
+      var group = hasFlag("parley_wu") ? "parley" : (hasFlag("strike_wu") ? "strike" : "hold");
+      view.dialogue = scriptLine(event, group);
+      view.choices = (view.choices || []).filter(function (choice) {
+        if (!choice || choice.gateGroup !== group) return false;
+        if (choice.needFlags && !hasAllFlags(choice.needFlags)) return false;
+        return true;
+      });
+      var seenGate = {};
+      view.choices = view.choices.filter(function (choice) {
+        if (seenGate[choice.text]) return false;
+        seenGate[choice.text] = true;
+        return true;
+      });
+      view.choices = view.choices.map(function (choice) {
+        var next = copyOpt(choice);
+        if (next.jlKind) next.endingId = jlEnding(next.jlKind);
+        if (next.jlKind === "raid") {
+          next.afterLine = { who: "劉備", text: next.endingId === "liubei_jl_fall" ? scriptLine(event, "raidFall") : scriptLine(event, "raidHold") };
+        }
+        if (next.jlKind === "through") {
+          next.afterLine = { who: "劉備", text: next.endingId === "liubei_jl_fall" ? scriptLine(event, "throughFall") : scriptLine(event, "throughHold") };
+        }
+        if (next.deathRoll === "jl") return withDeath(next, jlDeath());
+        return next;
+      });
+    }
+  }
+
   function resolveView(event) {
     if (!event) return null;
     var view = {
@@ -1012,6 +1343,7 @@
     }
     appendDeclareHold(view, event);
     ensureStageHold(view, event);
+    applyFollowupView(view, event);
     refreshHoldReady();
     view.choices = (view.choices || []).map(function (choice) {
       if (!choice || !choice.hold) return choice;
@@ -1124,6 +1456,7 @@
     var i;
     for (i = 0; i < choices.length; i++) {
       var choice = choices[i];
+      if (choice && choice.need === "張飛" && state.flags.indexOf("fei_estranged") !== -1 && !choice.allowEstranged) continue;
       if (choice && choice.skipIfFlags && hasAllFlags(choice.skipIfFlags)) continue;
       if (choice && choice.needFlags && !hasAllFlags(choice.needFlags)) continue;
       if (choice && choice.hideFlags && hasAnyFlag(choice.hideFlags)) continue;
@@ -1180,6 +1513,7 @@
     if (!event) return;
     if (typeof event.stage === "number" && !event.insert) state.period = event.stage;
     placeLord(event);
+    onFollowupEntry(event);
     noteChapter(event);
     if (state.ending) {
       state.currentEvent = null;
@@ -1223,6 +1557,7 @@
       anminPoints: state.anminPoints || 0,
       beizhanPoints: state.beizhanPoints || 0,
       pendingToasts: state.pendingToasts ? state.pendingToasts.slice() : [],
+      pendingEndingId: state.pendingEndingId || "",
       saveSeq: saveSeq
     };
   }
@@ -1256,6 +1591,7 @@
     state.anminPoints = saved.anminPoints || 0;
     state.beizhanPoints = saved.beizhanPoints || 0;
     state.pendingToasts = saved.pendingToasts ? saved.pendingToasts.slice() : [];
+    state.pendingEndingId = saved.pendingEndingId || "";
     saveSeq = saved.saveSeq || 0;
     saveCommit = false;
   }
@@ -1338,6 +1674,7 @@
     };
     completedRun = captureCompletedRun();
     state.currentEvent = null;
+    state.pendingEndingId = "";
     saveCommit = false;
     if (completedRun && window.GameStorage && typeof window.GameStorage.saveActiveRun === "function") {
       try { window.GameStorage.saveActiveRun(completedRun); } catch (err) { return; }
@@ -1550,6 +1887,7 @@
   function applyDeath(choice, nextOverride) {
     if (!choice || !choice.deathTarget || typeof choice.deathChance !== "number") return null;
     var name = choice.deathTarget;
+    if (name === "張飛" && state.flags.indexOf("fei_estranged") !== -1) return null;
     if (state.fallen.indexOf(name) !== -1) return null;
     if (state.roster.indexOf(name) === -1) return null;
     if (Math.random() >= choice.deathChance) return null;
@@ -1806,12 +2144,54 @@
       var answered = state.currentEvent;
       rememberEvent(answered && answered.id);
 
-      if (choice.endingId) {
+      if (choice.guanDecide) {
+        addFlags(["left_to_guan"]);
+        if (rageAtFeiOrZhao()) {
+          applyEffect({ prestige: 1 });
+          var rageBurst = findBurstStat();
+          if (rageBurst) {
+            var rageExtreme = (state.scenario.extremeEndings || {})[rageBurst];
+            if (!rageExtreme) throw new Error("找不到對應的極端結局。");
+            clampStats();
+            finishEnding(rageExtreme, rageExtreme.category || "extreme");
+            return snapshot();
+          }
+          clampStats();
+          pushAfterLine(choice);
+          presentEvent(findEventById("p14_fight"));
+          return snapshot();
+        }
+        applyEffect({ prestige: 1, people: 1 });
+        addFlags(["cao_released"]);
+        var releaseBurst = findBurstStat();
+        if (releaseBurst) {
+          var releaseExtreme = (state.scenario.extremeEndings || {})[releaseBurst];
+          if (!releaseExtreme) throw new Error("找不到對應的極端結局。");
+          clampStats();
+          finishEnding(releaseExtreme, releaseExtreme.category || "extreme");
+          return snapshot();
+        }
+        clampStats();
+        pushAfterLine(choice);
+        finishStory("liubei_huarong_release");
+        return snapshot();
+      }
+
+      if (choice.endingId && deathNextId) state.pendingEndingId = choice.endingId;
+      else if (choice.endingId) {
         var picked = findStoryEnding(choice.endingId);
         if (!picked) throw new Error("找不到本局結局。");
         picked = resolveEnding(picked);
         applyEndingState(picked);
         finishEnding(picked, picked.category || picked.type || "glory");
+        return snapshot();
+      }
+
+      if (answered && answered.id && answered.id.indexOf("die_") === 0 && state.pendingEndingId) {
+        var pendingId = state.pendingEndingId;
+        state.pendingEndingId = "";
+        pushAfterLine(choice);
+        finishStory(pendingId);
         return snapshot();
       }
 
@@ -1841,7 +2221,8 @@
       var betweenPeriods = nextEvent && isPeriodOpener(nextEvent) &&
         answered && answered.id !== "crisis_pay" &&
         typeof answered.stage === "number" && answered.stage !== nextEvent.stage;
-      if (!forcedDeath && betweenPeriods && !state.insertUsed[answered.stage]) {
+      var followEntry = nextEvent && (nextEvent.id === "p14_order" || nextEvent.id === "p15_ash" || nextEvent.id === "p16_dawn");
+      if (!forcedDeath && betweenPeriods && !followEntry && !state.insertUsed[answered.stage]) {
         if (Math.random() < insertChance(answered.stage)) {
           var insert = pickInsert(answered.stage);
           if (insert) {
@@ -1972,6 +2353,7 @@
       periodName: periodName(),
       anminPoints: state.anminPoints || 0,
       beizhanPoints: state.beizhanPoints || 0,
+      pendingEndingId: state.pendingEndingId || "",
       saveSeq: saveSeq
     };
   }
@@ -2010,6 +2392,7 @@
     state.decoyLeader = typeof data.decoyLeader === "string" ? data.decoyLeader : "";
     state.anminPoints = typeof data.anminPoints === "number" && isFinite(data.anminPoints) ? data.anminPoints : 0;
     state.beizhanPoints = typeof data.beizhanPoints === "number" && isFinite(data.beizhanPoints) ? data.beizhanPoints : 0;
+    state.pendingEndingId = typeof data.pendingEndingId === "string" ? data.pendingEndingId : "";
     saveSeq = typeof data.saveSeq === "number" && isFinite(data.saveSeq) ? data.saveSeq : 0;
     saveCommit = false;
     state.pendingToasts = [];
