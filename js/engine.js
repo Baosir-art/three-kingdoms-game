@@ -605,16 +605,8 @@
     });
   }
 
-  function pushHoldNote(choice, held) {
-    if (state.ending || !choice || !choice.hold) return;
-    pushNotice({
-      kind: "line",
-      kicker: "",
-      title: "新野方針",
-      body: held
-        ? "一路安民、請賢、備戰、整軍，城裡有糧有人。呢一次，守城呢套用得著。"
-        : "方針未齊，單係人多冇用。硬守會好險；走定送街坊，可能更穩。"
-    });
+  function pushHoldNote() {
+    return;
   }
 
   function jiangdongNow() {
@@ -981,18 +973,6 @@
       else {
         for (i = 0; i < extras.length && choices.length < 3; i++) choices.push(extras[i]);
       }
-      /* 第 4 章硬守唔好被多個軍師嘅計擠走。 */
-      var holdExtra = null;
-      for (i = 0; i < extras.length; i++) {
-        if (extras[i] && extras[i].hold) holdExtra = extras[i];
-      }
-      if (holdExtra) {
-        var already = false;
-        for (i = 0; i < choices.length; i++) {
-          if (choices[i] && choices[i].hold) already = true;
-        }
-        if (!already) choices.push(holdExtra);
-      }
       if (event.planDialogue) view.dialogue = event.planDialogue;
       if (event.planTitle) view.title = event.planTitle;
       view.character = event.planSpeaker || "劉備";
@@ -1309,16 +1289,12 @@
     applyStandIn(view, event);
     applyDecoyName(view, event);
     if (event.id === "ins2_market" && (state.anminPoints || 0) < 2) {
-      view.dialogue = "市集有人話你請唔到臥龍，亦有人話新野嘅榜同稅仲未做齊。你可以出面講清楚，由得佢哋講，或者而家補一鋪安民。遲咗一拍，守城呢套都仲補得返。";
-    }
-    if (event.id === "p4_fire" && view.dialogue) {
-      var holdLine = "守定走，你自己揀。硬守成不成，要睇你一路嘅新野方針齊唔齊——唔係睇你而家人多就夠。";
-      if (view.dialogue.indexOf(holdLine) === -1) view.dialogue += holdLine;
+      view.dialogue = "市集有人話你請唔到臥龍，亦有人話新野嘅榜同稅仲未做齊。你可以出面講清楚，由得佢哋講，或者而家補一鋪安民。遲咗一拍，安民都仲補得返。";
     }
     if (event.id === "p2_visits" && state.entryResolved[event.id] === "fail") {
       var revisitOpen = zhugeNearMiss() && state.flags.indexOf("zhuge_revisit_used") === -1;
-      if (!revisitOpen && view.dialogue.indexOf("城可唔可以守，未必要呢一扇門。") === -1) {
-        view.dialogue += "城可唔可以守，未必要呢一扇門。";
+      if (!revisitOpen && view.dialogue.indexOf("帳裡有人出計，未必要呢一扇門。") === -1) {
+        view.dialogue += "帳裡有人出計，未必要呢一扇門。";
       }
       if (revisitOpen) {
         view.choices = (view.choices || []).concat([{
@@ -1345,11 +1321,6 @@
     ensureStageHold(view, event);
     applyFollowupView(view, event);
     refreshHoldReady();
-    view.choices = (view.choices || []).map(function (choice) {
-      if (!choice || !choice.hold) return choice;
-      choice.policyLabel = state.flags.indexOf("xinye_hold_ready") !== -1 ? "守城呢套已齊" : "方針未齊，硬守好險";
-      return choice;
-    });
     return view;
   }
 
@@ -1380,7 +1351,7 @@
 
   /* 第 4 章無論帳裡幾個軍師，硬守都要留喺選項裡。 */
   function ensureStageHold(view, event) {
-    if (!event || event.stage !== 4 || !view) return;
+    if (!event || event.id !== "p4_fazheng" || !view) return;
     var choices = view.choices || [];
     if (choiceListHasHold(choices)) return;
     var authored = authoredHoldChoice(event);
@@ -1399,17 +1370,17 @@
     if (event.id === "p2_other" || event.id === "p3_more") nextId = event.id === "p2_other" ? "p2_ready" : "p3_bowang";
     if (event.id === "p3_recruit") nextId = "p3_bowang";
     view.choices = (view.choices || []).concat([{
-      text: "同軍師講明：新野要守",
+      text: "同軍師講明：先把新野安頓好",
       effect: {},
       setFlags: [],
       addRoster: [],
       removeRoster: [],
       nextEventId: nextId,
       policy: { track: "qingxian", done: true, declare: true },
-      policyLabel: "方針・請賢完成",
+      policyLabel: "準備・請賢完成",
       afterLine: {
         who: who,
-        text: "你講明要守新野。請賢唔一定係草廬嗰一扇門。守城呢套，呢一格我認。"
+        text: "你講明要先安頓新野。請賢唔一定係草廬嗰一扇門。請賢呢一格，我認。"
       }
     }]);
   }
@@ -1848,6 +1819,7 @@
     if (!hold) return false;
     var needed = hold.needFlags || [];
     if (!needed.length) return false;
+    if (!living("法正")) return false;
     return hasAllFlags(needed);
   }
 

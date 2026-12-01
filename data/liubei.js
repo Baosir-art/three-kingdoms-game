@@ -257,8 +257,8 @@
         opt("而家補安民，把榜同稅補返", { food: -2 }, null, {
           anminBelow: 2,
           policy: { track: "anmin", delta: 1 },
-          policyLabel: "方針・安民 +1",
-          afterLine: { who: "劉備", text: "榜同稅而家先補，係慢咗一拍。街坊未必即刻改口，但守城呢套，安民仲補得返。" }
+          policyLabel: "準備・安民 +1",
+          afterLine: { who: "劉備", text: "榜同稅而家先補，係慢咗一拍。街坊未必即刻改口，但安民仲補得返。" }
         })
       ]
     },
@@ -663,9 +663,9 @@
         year: 201,
         character: "劉備",
         title: "初到新野",
-        dialogue: "你帶住關羽、張飛、趙雲同三千殘兵入新野。劉表畀你呢度落腳，街坊未信你，樊城又有人求救。街坊信你幾多、你個名響唔響，草廬嘅門先會開。信同名未夠，門就未必開。第一步點行，亦會開始你守城呢套——安民、請賢、備戰、整軍。",
+        dialogue: "你帶住關羽、張飛、趙雲同三千殘兵入新野。劉表畀你呢度落腳，街坊未信你，樊城又有人求救。街坊信你幾多、你個名響唔響，草廬嘅門先會開。信同名未夠，門就未必開。第一步點行，亦會開始你喺新野嘅準備——安民、請賢、備戰、整軍。",
         choices: [
-          opt("減稅安民，等街坊肯開門", { army: 500, people: 6, food: -2, prestige: 3 }, "p1_hearts", { flags: ["xinye_kind"], holdStep: 1, policy: { track: "anmin", delta: 1 }, policyLabel: "方針・安民 +1" }),
+          opt("減稅安民，等街坊肯開門", { army: 500, people: 6, food: -2, prestige: 3 }, "p1_hearts", { flags: ["xinye_kind"], holdStep: 1, policy: { track: "anmin", delta: 1 }, policyLabel: "準備・安民 +1" }),
           opt("先招兵，有刀先有話語權", { army: 1800, people: -4, food: -4, prestige: 1 }, "p1_army", { flags: ["xinye_army"] }),
           opt("去樊城睇下邊個求救", { army: -200, people: 2, prestige: 2 }, "p1_fan", { flags: ["heard_fan"] })
         ]
@@ -683,7 +683,7 @@
           opt("再減一次稅，把口碑做實", { army: 200, people: 4, food: -1, prestige: 2 }, "p1_gate", {
             holdStep: 2,
             policy: { track: "anmin", delta: 1 },
-            policyLabel: "方針・安民 +1",
+            policyLabel: "準備・安民 +1",
             afterLine: { who: "徐庶", text: "稅再讓一次，榜同稅先連得住。街坊先會當你係使君，唔係過客。" }
           }),
           opt("請徐庶落場", { people: 4, prestige: 2 }, "p1_gate", {
@@ -691,8 +691,8 @@
             add: ["徐庶"],
             flags: ["got_xushu"],
             policy: { track: "anmin", delta: 1 },
-            policyLabel: "方針・安民 +1",
-            afterLine: { who: "徐庶", text: "我入帳，先幫你把口碑做實。守城呢套，安民同請人可以一齊行。" },
+            policyLabel: "準備・安民 +1",
+            afterLine: { who: "徐庶", text: "我入帳，先幫你把口碑做實。安民同請人，可以一齊行。" },
             fallback: instead("徐庶已喺營，改請佢整糧", { food: 6, prestige: 1 }, ["xushu_grain"])
           })
         ]
@@ -708,12 +708,12 @@
         choices: [
           opt("出城打山賊", { army: -400, people: 2, food: 3, prestige: 2 }, "p1_gate", {
             flags: ["beat_bandits"],
-            afterLine: { who: "張飛", text: "打散山賊，糧會返。呢步唔算安民，亦唔係拆你守城呢套。" }
+            afterLine: { who: "張飛", text: "打散山賊，糧會返。呢步唔算安民，亦唔損你喺新野嘅準備。" }
           }),
           opt("留喺營練兵，山賊遲啲先算", { army: 900, people: -2, food: -3, prestige: 1 }, "p1_gate", {
             policy: { track: "anmin", delta: -1 },
-            policyLabel: "方針・安民 -1",
-            afterLine: { who: "張飛", text: "人留喺營，街坊就覺得你只顧刀。安民退咗一步。守城呢套未散，但要補返榜同稅。" }
+            policyLabel: "準備・安民 -1",
+            afterLine: { who: "張飛", text: "人留喺營，街坊就覺得你只顧刀。安民退咗一步。準備未散，但要補返榜同稅。" }
           }),
           opt("分一半人守倉", { army: 200, food: 4, people: 1 }, "p1_gate", {
             guardGranary: true,
@@ -734,7 +734,7 @@
             flags: ["helped_fan"],
             map: { fancheng: "liubei" },
             policy: { track: "anmin", delta: 1 },
-            policyLabel: "方針・安民 +1",
+            policyLabel: "準備・安民 +1",
             afterLine: { who: "劉備", text: "樊城記住呢份人情，亦係個名。單靠呢一場，安民仲未齊，回頭仍要靠榜同稅。" }
           }),
           opt("只派趙雲去看，大軍留低", { army: 200, prestige: 1 }, "p1_gate", {
@@ -761,13 +761,13 @@
             flags: ["hearts_ready"],
             holdStep: 3,
             policy: { track: "anmin", delta: 1 },
-            policyLabel: "方針・安民 +1",
+            policyLabel: "準備・安民 +1",
             afterLine: { who: "司馬徽", text: "榜同稅連住做，個名先會響。呢一步係安民。" }
           }),
           opt("大練一輪，再上山", { army: 800, people: -1, food: -2, prestige: 1 }, null, {
             policy: { track: "anmin", delta: -1 },
-            policyLabel: "方針・安民 -1",
-            afterLine: { who: "司馬徽", text: "刀練響咗，街坊就遠一步。守城呢套，安民退咗半步，唔係清晒，但要補返。" }
+            policyLabel: "準備・安民 -1",
+            afterLine: { who: "司馬徽", text: "刀練響咗，街坊就遠一步。安民退咗半步，唔係清晒，但要補返。" }
           }),
           opt("先囤糧，草廬可以遲幾日", { army: 100, food: 6, people: 1 }, null, {
             afterLine: { who: "司馬徽", text: "糧先入倉，唔損你安民。門，仍然要靠信同名。" }
@@ -791,11 +791,11 @@
             addRoster: ["諸葛亮"],
             dialogue: "諸葛亮開門，睇完你身後嗰班肯跟你嘅街坊。佢收起扇：「新野真係有人信你，個名亦立咗。我出山。」",
             choices: [
-              opt("請孔明即刻睇曹操點打", { army: 100, people: 1, food: -2, prestige: 2 }, "p2_plan", { flags: ["listen_zhuge"], holdStep: 4, policyLabel: "方針・請賢完成" }),
+              opt("請孔明即刻睇曹操點打", { army: 100, people: 1, food: -2, prestige: 2 }, "p2_plan", { flags: ["listen_zhuge"], holdStep: 4, policyLabel: "準備・請賢完成" }),
               opt("請佢先安頓新野百姓", { people: 2, food: 2, prestige: 1 }, "p2_plan", {
                 flags: ["listen_zhuge"],
-                policyLabel: "方針・請賢完成",
-                afterLine: { who: "諸葛亮", text: "安頓百姓，亦係守城呢套。請賢，我認。" }
+                policyLabel: "準備・請賢完成",
+                afterLine: { who: "諸葛亮", text: "安頓百姓，亦係新野要做嘅準備。請賢，我認。" }
               })
             ]
           },
@@ -834,7 +834,7 @@
         choices: [
           opt("再貼安民榜，把名做響", { army: 300, people: 2, food: 2, prestige: 1 }, "p2_visits", {
             policy: { track: "anmin", delta: 1 },
-            policyLabel: "方針・安民 +1",
+            policyLabel: "準備・安民 +1",
             reopenZhuge: true,
             afterLine: { who: "司馬徽", text: "榜同稅連住做，個名先會響。呢一步係安民。" }
           }),
@@ -857,8 +857,8 @@
             flags: ["fire_ready"],
             holdStep: 5,
             policy: { track: "beizhan", delta: 1 },
-            policyLabel: "方針・備戰 +1",
-            afterLine: { who: "諸葛亮", text: "火先備住。呢一步係備戰，守城呢套行前咗。" }
+            policyLabel: "準備・備戰 +1",
+            afterLine: { who: "諸葛亮", text: "火先備住。呢一步係備戰。" }
           }),
           opt("先囤糧，火可以遲一遲", { army: 300, people: 1, food: 6, prestige: 1 }, "p2_ready", {
             flags: ["grain_first"],
@@ -942,14 +942,14 @@
             flags: ["spared_spy"],
             holdStep: 6,
             policy: { track: "beizhan", delta: 1 },
-            policyLabel: "方針・備戰 +1",
+            policyLabel: "準備・備戰 +1",
             afterLine: { who: "趙雲", text: "話帶出去：新野有備。呢一步係備戰。" }
           }),
           opt("斬佢立威", { army: 100, people: -2, prestige: 3 }, null, {
             flags: ["killed_spy"],
             policy: { track: "beizhan", delta: -1 },
-            policyLabel: "方針・備戰 -1",
-            afterLine: { who: "趙雲", text: "人頭可立威，但『新野有備』呢句就傳唔出去。備戰退咗一步。守城呢套未散，要靠後手補。" }
+            policyLabel: "準備・備戰 -1",
+            afterLine: { who: "趙雲", text: "人頭可立威，但『新野有備』呢句就傳唔出去。備戰退咗一步。準備未散，要靠後手補。" }
           }),
           opt("問出糧道再放人", { army: 200, food: 5, prestige: 1 }, null, {
             flags: ["spy_grain"],
@@ -1055,7 +1055,7 @@
               flags: ["ambush_bowang"],
               holdStep: 7,
               policy: { track: "beizhan", delta: 1 },
-              policyLabel: "方針・備戰 +1",
+              policyLabel: "準備・備戰 +1",
               afterLine: { who: "諸葛亮", text: "坡上設伏，呢一步係備戰。" }
             })
           },
@@ -1093,7 +1093,7 @@
             flags: ["ambush_bowang"],
             holdStep: 7,
             policy: { track: "beizhan", delta: 1 },
-            policyLabel: "方針・備戰 +1",
+            policyLabel: "準備・備戰 +1",
             afterLine: { who: "劉備", text: "坡上設伏，呢一步係備戰。" }
           }),
           opt("守住坡口，唔先出手", { army: -300, people: 1, food: -2 }, "p3_hold", { flags: ["held_bowang"] }),
@@ -1126,8 +1126,8 @@
             flags: ["chased_xiahou"],
             need: "張飛",
             policy: { track: "beizhan", delta: 1 },
-            policyLabel: "方針・備戰 +1",
-            afterLine: { who: "張飛", text: "追一截，備戰再進一步。就算唔追，守城呢套都未必要斷。" },
+            policyLabel: "準備・備戰 +1",
+            afterLine: { who: "張飛", text: "追一截，備戰再進一步。就算唔追，備戰都未必要斷。" },
             death: { name: "張飛", battle: "博望坡追擊", next: "die_bowang_fei", chance: 0.2 },
             ifGone: gone("張飛已倒，追擊呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"], lock: true })
           }),
@@ -1332,11 +1332,11 @@
         year: 208,
         character: "劉備",
         title: "博望之後",
-        dialogue: "博望坡打完一場。曹操唔會停。補兵、安撫坡下、把糧搬入城，三樣任一，都算整軍。新野先頂得到下一場。",
+        dialogue: "博望坡打完一場。曹操唔會停。補兵、安撫坡下、把糧搬入城，三樣任一，都算整軍。下一場要點行，先有本錢。",
         voice: [
           {
             has: ["諸葛亮"],
-            dialogue: "博望坡打完一場。孔明話曹操唔會停。補兵、安撫、搬糧，三樣揀一樣，整軍呢一格就齊。新野先頂得到下一場大火。"
+            dialogue: "博望坡打完一場。孔明話曹操唔會停。補兵、安撫、搬糧，三樣揀一樣，整軍呢一格就齊。下一場要點行，先有本錢。"
           }
         ],
         grief: {
@@ -1355,17 +1355,17 @@
             holdStep: 9,
             holdDone: true,
             policy: { track: "zhengjun", done: true },
-            policyLabel: "方針・整軍完成",
+            policyLabel: "準備・整軍完成",
             afterLine: { who: "劉備", text: "缺額填返，整軍呢一格齊。" }
           }),
           opt("安撫坡下村", { people: 2, prestige: 1, food: -1 }, null, {
             policy: { track: "zhengjun", done: true },
-            policyLabel: "方針・整軍完成",
+            policyLabel: "準備・整軍完成",
             afterLine: { who: "劉備", text: "坡下安住，整軍呢一格齊。" }
           }),
           opt("把糧搬入城", { food: 5, army: 100 }, null, {
             policy: { track: "zhengjun", done: true },
-            policyLabel: "方針・整軍完成",
+            policyLabel: "準備・整軍完成",
             afterLine: { who: "劉備", text: "糧入城，整軍呢一格齊。" }
           })
         ]
@@ -1377,25 +1377,25 @@
         needsAdvisor: true,
         character: "劉備",
         title: "新野要燒",
-        dialogue: "曹操大軍壓到新野外。有人話燒城再走，有人話硬守，有人話先送街坊。",
+        dialogue: "曹操大軍壓到新野外。有人話燒城再走，有人話先送街坊。",
         entryCheck: {
           hasFlags: ["wild_path"],
           pass: {
             character: "劉備",
             title: "火器先響",
-            dialogue: "曹操壓到新野。出山嗰個人如果仲喺，就可以用佢嘅方法。你亦可以硬守，或者先送百姓。",
+            dialogue: "曹操壓到新野。出山嗰個人如果仲喺，就可以用佢嘅方法。你亦可以先送百姓。",
             voice: [
               {
                 has: ["李鐵"],
                 lacks: ["胡三"],
                 character: "李鐵",
-                dialogue: "曹操壓到新野。李鐵話可以炸開西門再走，亦可以將火器搬上城牆硬守。"
+                dialogue: "曹操壓到新野。李鐵話可以炸開西門再走。"
               },
               {
                 has: ["胡三"],
                 lacks: ["李鐵"],
                 character: "胡三",
-                dialogue: "曹操壓到新野。胡三話可以守住城牆亂曹軍腳步，或者西門堆酒壇放火再走。你亦可以先送百姓。"
+                dialogue: "曹操壓到新野。胡三話西門可以堆酒壇放火再走。你亦可以先送百姓。"
               }
             ],
             choices: [
@@ -1409,22 +1409,6 @@
                   map: { xinye: "cao", fancheng: "cao" }
                 })
               }),
-              opt("守住城牆，胡三亂陣", { army: -300, food: -1, people: 1 }, "p4_stand", {
-                flags: ["tried_hold"],
-                hold: xinyeHold,
-                need: "胡三",
-                death: { name: "胡三", battle: "新野守城", next: "die_hu_xinye", holdNext: "die_hu_hold", chance: 0.25 },
-                ifGone: gone("李鐵把火器搬上城牆", { army: -300, food: -1, people: 1 }, "p4_stand", {
-                  flags: ["tried_hold"],
-                  hold: xinyeHold,
-                  need: "李鐵",
-                  death: { name: "李鐵", battle: "新野守城", next: "die_lei_xinye", holdNext: "die_lei_hold", chance: 0.35 },
-                  ifGone: gone("守住城牆，叫殘兵頂住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-                    flags: ["tried_hold"],
-                    hold: xinyeHold
-                  })
-                })
-              }),
               opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
             ]
           }
@@ -1434,10 +1418,6 @@
         planMore: opt("再聽另一個軍師", { prestige: 1 }, "p4_more"),
         planTail: opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] }),
         planExtras: [
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          }),
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ],
         plans: [
@@ -1445,7 +1425,7 @@
             need: "諸葛亮",
             character: "諸葛亮",
             title: "新野要燒",
-            dialogue: "曹操大軍壓到新野外。諸葛亮話可以燒城再走，亦可以硬守，或者先送街坊。",
+            dialogue: "曹操大軍壓到新野外。諸葛亮話可以燒城再走，或者先送街坊。",
             choice: opt("燒新野，帶人過河", { army: -900, people: 1, food: -3, prestige: 2 }, "p4_flee", {
               flags: ["burned_xinye"],
               map: { xinye: "cao", fancheng: "cao" }
@@ -1469,7 +1449,7 @@
             need: "法正",
             character: "法正",
             title: "小路出城",
-            dialogue: "曹操壓到新野。法正話正門唔好硬碰，後巷可以出。唔放火。",
+            dialogue: "曹操壓到新野。法正話正門唔好硬碰。呢條計有兩條路：小路出城，唔放火；或者閉城堅守。",
             choice: opt("法正帶你行小路", { army: -200, prestige: 1 }, "p4_fazheng", { flags: ["fa_xinye"] })
           },
           {
@@ -1482,10 +1462,6 @@
         ],
         choices: [
           opt("燒新野，帶人過河", { army: -900, people: 1, food: -3, prestige: 2 }, "p4_flee", { flags: ["burned_xinye"], map: { xinye: "cao", fancheng: "cao" } }),
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          }),
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ]
       },
@@ -1532,23 +1508,16 @@
         year: 208,
         character: "劉備",
         title: "另一個計",
-        dialogue: "頭兩個講完。仲有人想講新野點守。",
+        dialogue: "頭兩個講完。仲有人想講新野點算。",
         planSource: "p4_fire",
         planOffset: 2,
         planDialogue: "仲有人想出計。你揀一個。",
         planTitle: "另一個計",
         planMore: opt("再聽下一個", { prestige: 1 }, "p4_more2"),
         planExtras: [
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          })
+          opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ],
         choices: [
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          }),
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ]
       },
@@ -1565,11 +1534,7 @@
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ],
         choices: [
-          opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] }),
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          })
+          opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ]
       },
       {
@@ -1580,10 +1545,6 @@
         title: "窄巷守險",
         dialogue: "龐統話新野唔好燒。巷窄，引曹軍入嚟再夾，或者守到佢自己退。",
         choices: [
-          opt("引佢入巷，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["pang_xinye", "tried_hold"],
-            hold: xinyeHold
-          }),
           opt("巷尾撤走，城唔燒", { army: -400, people: 1, food: 1 }, "p4_xiang", {
             flags: ["pang_leave"],
             map: { xinye: "cao", fancheng: "cao" }
@@ -1599,10 +1560,6 @@
         title: "糧先走",
         dialogue: "徐庶話米比城重要。你搬糧，人可以跟住走，亦可以搬完再守一陣。",
         choices: [
-          opt("開倉運糧，再守一陣", { food: 4, army: -200, people: 1 }, "p4_stand", {
-            flags: ["xu_grain", "tried_hold"],
-            hold: xinyeHold
-          }),
           opt("帶糧離開，屋唔燒", { food: 5, army: -300, people: 2 }, "p4_xiang", {
             flags: ["xu_leave"],
             map: { xinye: "cao", fancheng: "cao" }
@@ -1614,16 +1571,17 @@
         stage: 4,
         year: 208,
         character: "法正",
-        title: "小路出城",
-        dialogue: "法正帶你行新野後巷。曹軍睇住正門。你由小路出，唔放火。留一隊喺巷尾，正門都可以再頂。",
+        title: "小路定守城",
+        dialogue: "正門唔好硬碰。我有兩條計。一條係小路出城，唔放火。另一條係閉城堅守，糧同人收進城，等曹軍糧盡。兩條都係我出嘅。守得住，就要睇你喺城裡做咗幾多準備。",
         choices: [
           opt("小路出城，唔燒屋", { army: -200, prestige: 1, people: 1 }, "p4_xiang", {
             flags: ["fa_path"],
             map: { xinye: "cao", fancheng: "cao" }
           }),
-          opt("巷尾留一隊，正門再頂", { army: -300, food: -1, people: 1 }, "p4_stand", {
+          opt("聽法正：閉城堅守，等曹軍糧盡", { army: -300, food: -1, people: 1 }, "p4_stand", {
             flags: ["fa_hold", "tried_hold"],
-            hold: xinyeHold
+            hold: xinyeHold,
+            afterLine: { who: "法正", text: "四門一關。呢條計，我認。" }
           })
         ]
       },
@@ -1633,12 +1591,8 @@
         year: 208,
         character: "司馬徽",
         title: "收火守城",
-        dialogue: "水鏡話火會燒返街坊。收起火把。你可以硬守，或者先送人。",
+        dialogue: "水鏡話火會燒返街坊。收起火把。你可以先送人。",
         choices: [
-          opt("收火硬守", { army: -300, food: -1, people: 2 }, "p4_stand", {
-            flags: ["sima_hold", "tried_hold"],
-            hold: xinyeHold
-          }),
           opt("送街坊，自己殿後", { army: -300, people: 3, food: -1 }, "p4_people", { flags: ["led_people"] })
         ]
       },

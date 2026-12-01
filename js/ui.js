@@ -268,7 +268,7 @@
     clearNode(bar);
     var name = document.createElement("span");
     name.className = "policy-name";
-    name.textContent = "新野方針";
+    name.textContent = "新野準備";
     bar.appendChild(name);
     var flags = state.flags || [];
     [
@@ -482,6 +482,16 @@
     };
   }
 
+  function portraitArt(info) {
+    if (info && info.portrait) return stageUrls(info.name);
+    return {
+      webp: encodeURI("assets/portraits/劉備.webp"),
+      jpg: encodeURI("assets/portraits/劉備.jpg"),
+      thumb: encodeURI("assets/portraits/thumbs/劉備.webp"),
+      thumbJpg: encodeURI("assets/portraits/thumbs/劉備.jpg")
+    };
+  }
+
   function renderStagePortrait(event, state) {
     var figure = byId("play-portrait");
     if (!figure) return;
@@ -492,7 +502,7 @@
       return;
     }
       figure.hidden = false;
-      figure.classList.toggle("is-empty", !(state && state.scenario && state.scenario.bios && state.scenario.bios[name] && state.scenario.bios[name].portrait));
+      figure.classList.remove("is-empty");
       if (name === shownPortrait) return;
     var bios = state && state.scenario && state.scenario.bios ? state.scenario.bios : {};
     var info = bios[name] || {};
@@ -505,43 +515,18 @@
       var seal = byId("play-portrait-seal");
       var caption = byId("play-portrait-name");
       if (caption) caption.textContent = name;
-      if (info.portrait) {
-        var urls = stageUrls(name);
-        if (seal) seal.hidden = true;
-        if (img) {
-          img.hidden = false;
-          img.alt = name;
-          img.dataset.fallback = "";
-          img.onerror = function () {
-            if (img.dataset.fallback === "jpg") {
-              img.hidden = true;
-              if (seal) {
-                seal.hidden = false;
-                seal.textContent = "";
-                var mark = document.createElement("span");
-                mark.textContent = name;
-                seal.appendChild(mark);
-              }
-              return;
-            }
-            img.dataset.fallback = "jpg";
-            img.src = urls.jpg;
-          };
-          img.src = urls.webp;
-        }
-      } else {
-        if (img) {
-          img.hidden = true;
-          img.removeAttribute("src");
-          img.alt = "";
-        }
-        if (seal) {
-          seal.hidden = false;
-          seal.textContent = "";
-          var mark = document.createElement("span");
-          mark.textContent = name;
-          seal.appendChild(mark);
-        }
+      var urls = portraitArt(info);
+      if (seal) seal.hidden = true;
+      if (img) {
+        img.hidden = false;
+        img.alt = name;
+        img.dataset.fallback = "";
+        img.onerror = function () {
+          if (img.dataset.fallback === "jpg") return;
+          img.dataset.fallback = "jpg";
+          img.src = urls.jpg;
+        };
+        img.src = urls.webp;
       }
       figure.classList.remove("is-fading");
     }
@@ -642,22 +627,17 @@
 
   function portraitNode(info, unlocked) {
     var frame = document.createElement("div");
-    frame.className = "portrait" + (unlocked ? "" : " is-empty") + (unlocked && info.portrait ? " has-photo" : "");
-    if (unlocked && info.portrait && info.name) {
+    var art = portraitArt(info);
+    var showPhoto = unlocked && (info.portrait || art.thumb);
+    frame.className = "portrait" + (unlocked ? "" : " is-empty") + (showPhoto ? " has-photo" : "");
+    if (showPhoto) {
       var img = document.createElement("img");
-      img.src = encodeURI("assets/portraits/thumbs/" + info.name + ".webp");
+      img.src = info.portrait ? encodeURI("assets/portraits/thumbs/" + info.name + ".webp") : art.thumb;
       img.alt = info.name || "";
       img.addEventListener("error", function () {
-        frame.classList.remove("has-photo");
-        img.remove();
-        var mark = document.createElement("span");
-        mark.className = "portrait-mark";
-        mark.textContent = info.role === "軍師" ? "師" : "將";
-        var wait = document.createElement("span");
-        wait.className = "portrait-wait";
-        wait.textContent = "畫像未補";
-        frame.appendChild(mark);
-        frame.appendChild(wait);
+        if (img.dataset.fallback === "jpg") return;
+        img.dataset.fallback = "jpg";
+        img.src = info.portrait ? encodeURI("assets/portraits/thumbs/" + info.name + ".jpg") : art.thumbJpg;
       });
       frame.appendChild(img);
       return frame;
