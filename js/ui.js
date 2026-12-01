@@ -71,6 +71,7 @@
   var debugOverride = null;
   var shownPortrait = "";
   var portraitToken = 0;
+  var endingHoldUntil = 0;
   var chapterToken = 0;
   var chapterArmed = false;
 
@@ -271,6 +272,7 @@
       item.className = "policy-cell" + (done ? " is-done" : (started ? " is-on" : ""));
       var mark = document.createElement("i");
       mark.setAttribute("aria-hidden", "true");
+      if (done) mark.textContent = "✓";
       item.appendChild(mark);
       item.appendChild(document.createTextNode(cell[1]));
       bar.appendChild(item);
@@ -432,7 +434,20 @@
     var soon = byId("ending-soon");
     if (soon) soon.textContent = endingSoonText(ending && ending.endingId);
     setDelta(lastDelta);
+    var notice = byId("notice-modal");
+    if (notice) notice.hidden = true;
+    var bio = byId("bio-modal");
+    if (bio && !manualBio) bio.hidden = true;
+    chapterToken += 1;
+    chapterArmed = false;
     showScreen("ending");
+    endingHoldUntil = Date.now() + 800;
+    var actions = document.querySelector("#screen-ending .ending-actions");
+    if (actions) actions.style.pointerEvents = "none";
+    setTimeout(function () {
+      if (Date.now() + 50 < endingHoldUntil) return;
+      if (actions) actions.style.pointerEvents = "";
+    }, 800);
     title.focus();
   }
 
@@ -471,9 +486,10 @@
     var bios = state && state.scenario && state.scenario.bios ? state.scenario.bios : {};
     var info = bios[name] || {};
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var next = ++portraitToken;
+    var hadPortrait = !!shownPortrait;
+    shownPortrait = name;
+    portraitToken += 1;
     function paint() {
-      if (next !== portraitToken) return;
       var img = byId("play-portrait-img");
       var seal = byId("play-portrait-seal");
       var caption = byId("play-portrait-name");
@@ -517,14 +533,16 @@
         }
       }
       figure.classList.remove("is-fading");
-      shownPortrait = name;
-    }
-    if (!reduce && shownPortrait) {
-      figure.classList.add("is-fading");
-      setTimeout(paint, 250);
-      return;
     }
     paint();
+    if (!reduce && hadPortrait) {
+      figure.classList.add("is-fading");
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          figure.classList.remove("is-fading");
+        });
+      });
+    }
   }
 
   function endingEntries(scenario) {
@@ -981,6 +999,10 @@
   function renderNotice(state) {
     var modal = byId("notice-modal");
     if (!modal) return;
+    if (state && state.ending) {
+      modal.hidden = true;
+      return;
+    }
     var note = state && state.notices && state.notices[0];
     if (!note) {
       modal.hidden = true;
@@ -1022,6 +1044,8 @@
     }, 1000);
     setTimeout(function () {
       if (token !== chapterToken) return;
+      var endingScreen = byId("screen-ending");
+      if (endingScreen && !endingScreen.hidden) return;
       var modal = byId("notice-modal");
       if (!modal || modal.hidden) return;
       var live = byId("dismiss-notice");
@@ -1033,6 +1057,10 @@
   function renderBio(state) {
     var modal = byId("bio-modal");
     if (!modal) return;
+    if (state && state.ending && !manualBio) {
+      modal.hidden = true;
+      return;
+    }
     if (state && state.notices && state.notices.length) {
       modal.hidden = true;
       return;
@@ -1187,7 +1215,8 @@
   function persistRun(state) {
     if (!window.GameStorage || !state) return;
     if (state.ending) {
-      window.GameStorage.clearActiveRun();
+      var done = window.GameEngine.exportRun();
+      if (done) window.GameStorage.saveActiveRun(done);
       window.GameStorage.saveLastMark({
         epithet: state.ending.epithet || "",
         title: state.ending.title || ""
@@ -1615,6 +1644,16 @@
     showOpening("gate");
   }
 
+  function galleryOpen() {
+    var gallery = byId("gallery");
+    return gallery && !gallery.hidden;
+  }
+
+  function bioOpen() {
+    var bio = byId("bio-modal");
+    return bio && !bio.hidden;
+  }
+
   function onClick(event) {
     var node = event.target;
     if (node && node.nodeType !== 1) node = node.parentElement;
@@ -1622,6 +1661,9 @@
     if (!target || !target.closest(".lang")) closeLangMenu();
     if (!target || !byId("app").contains(target)) return;
     var action = target.getAttribute("data-action");
+    if ((action === "again" || action === "back") && Date.now() < endingHoldUntil) return;
+    if (galleryOpen() && !node.closest("#gallery .modal-card")) return;
+    if (bioOpen() && !node.closest("#bio-modal .modal-card")) return;
     if (action === "toggle-lang") toggleLangMenu();
     else if (action === "pick-lang") closeLangMenu();
     else if (action === "open-name") {
@@ -1701,7 +1743,7 @@
       });
     }
     byId("gallery").addEventListener("click", function (event) {
-      if (event.target === byId("gallery")) closeGallery();
+      if (event.target === byId("gallery")) event.stopPropagation();
     });
     byId("roster-modal").addEventListener("click", function (event) {
       if (event.target === byId("roster-modal")) closeRoster();
@@ -1710,7 +1752,7 @@
       if (event.target === byId("map-modal")) closeMap();
     });
     byId("bio-modal").addEventListener("click", function (event) {
-      if (event.target === byId("bio-modal")) dismissBio();
+      if (event.target === byId("bio-modal")) event.stopPropagation();
     });
     byId("notice-modal").addEventListener("click", function (event) {
       if (event.target === byId("notice-modal")) dismissNotice();

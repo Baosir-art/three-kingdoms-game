@@ -161,14 +161,11 @@ button:focus-visible,
 .policy-cell.is-done i {
   background: var(--gold);
   border-color: var(--gold);
-}
-.policy-cell.is-done i::after {
-  content: "";
-  width: 0.28rem;
-  height: 0.5rem;
-  border: solid #24180d;
-  border-width: 0 2px 2px 0;
-  transform: translateY(-1px) rotate(45deg);
+  color: #24180d;
+  font-style: normal;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .meter-track {
@@ -1331,12 +1328,14 @@ body.is-front #gate-step {
 #bio-modal.modal {
   align-items: center;
   justify-content: center;
-  background: rgba(8, 6, 4, 0.88);
+  background: rgba(0, 0, 0, 0.94);
+  padding: 24px 16px;
 }
 
 body.is-playing #gallery.modal,
 body.is-playing #bio-modal.modal {
-  padding: 20px 16px calc(17rem + env(safe-area-inset-bottom));
+  align-items: center;
+  padding: 24px 16px;
 }
 
 #gallery .gallery-sheet.modal-card {

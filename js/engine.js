@@ -3,6 +3,9 @@
   var STAT_KEYS = ["army", "people", "food", "prestige"];
 
   var state = createEmptyState();
+  var saveSeq = 0;
+  var saveCommit = false;
+  var completedRun = null;
 
   function createEmptyState() {
     return {
@@ -897,6 +900,18 @@
       else {
         for (i = 0; i < extras.length && choices.length < 3; i++) choices.push(extras[i]);
       }
+      /* 第 4 章硬守唔好被多個軍師嘅計擠走。 */
+      var holdExtra = null;
+      for (i = 0; i < extras.length; i++) {
+        if (extras[i] && extras[i].hold) holdExtra = extras[i];
+      }
+      if (holdExtra) {
+        var already = false;
+        for (i = 0; i < choices.length; i++) {
+          if (choices[i] && choices[i].hold) already = true;
+        }
+        if (!already) choices.push(holdExtra);
+      }
       if (event.planDialogue) view.dialogue = event.planDialogue;
       if (event.planTitle) view.title = event.planTitle;
       view.character = event.planSpeaker || "劉備";
@@ -996,6 +1011,7 @@
       }
     }
     appendDeclareHold(view, event);
+    ensureStageHold(view, event);
     refreshHoldReady();
     view.choices = (view.choices || []).map(function (choice) {
       if (!choice || !choice.hold) return choice;
@@ -1003,6 +1019,41 @@
       return choice;
     });
     return view;
+  }
+
+  function choiceListHasHold(list) {
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i] && list[i].hold) return true;
+    }
+    return false;
+  }
+
+  function authoredHoldChoice(event) {
+    var pools = [];
+    if (event.choices) pools.push(event.choices);
+    if (event.planExtras) pools.push(event.planExtras);
+    if (event.entryCheck && event.entryCheck.pass && event.entryCheck.pass.choices) {
+      pools.push(event.entryCheck.pass.choices);
+    }
+    var p;
+    var i;
+    for (p = 0; p < pools.length; p++) {
+      for (i = 0; i < pools[p].length; i++) {
+        if (pools[p][i] && pools[p][i].hold) return pools[p][i];
+      }
+    }
+    return null;
+  }
+
+  /* 第 4 章無論帳裡幾個軍師，硬守都要留喺選項裡。 */
+  function ensureStageHold(view, event) {
+    if (!event || event.stage !== 4 || !view) return;
+    var choices = view.choices || [];
+    if (choiceListHasHold(choices)) return;
+    var authored = authoredHoldChoice(event);
+    if (!authored) return;
+    view.choices = choices.concat([resolveChoice(authored)]);
   }
 
   function appendDeclareHold(view, event) {
@@ -1171,7 +1222,8 @@
       lordName: state.lordName || "",
       anminPoints: state.anminPoints || 0,
       beizhanPoints: state.beizhanPoints || 0,
-      pendingToasts: state.pendingToasts ? state.pendingToasts.slice() : []
+      pendingToasts: state.pendingToasts ? state.pendingToasts.slice() : [],
+      saveSeq: saveSeq
     };
   }
 
@@ -1204,6 +1256,8 @@
     state.anminPoints = saved.anminPoints || 0;
     state.beizhanPoints = saved.beizhanPoints || 0;
     state.pendingToasts = saved.pendingToasts ? saved.pendingToasts.slice() : [];
+    saveSeq = saved.saveSeq || 0;
+    saveCommit = false;
   }
 
   function resolveEnding(ending) {
@@ -1282,7 +1336,73 @@
       type: unlockType,
       isNewUnlock: isNewUnlock
     };
+    completedRun = captureCompletedRun();
     state.currentEvent = null;
+    saveCommit = false;
+    if (completedRun && window.GameStorage && typeof window.GameStorage.saveActiveRun === "function") {
+      try { window.GameStorage.saveActiveRun(completedRun); } catch (err) { return; }
+    }
+  }
+
+  /* 收科當刻寫低成個局，序號高過任何中途快照，舊檔唔可以再蓋過。 */
+  function captureCompletedRun() {
+    if (!state.factionId || !state.scenario || !state.ending || !state.currentEvent || !state.currentEvent.id) {
+      return null;
+    }
+    var data = {
+      version: 1,
+      factionId: state.factionId,
+      lordName: state.lordName || "",
+      stats: copyStats(state.stats),
+      flags: state.flags.slice(),
+      roster: state.roster.slice(),
+      historyIds: state.historyIds.slice(),
+      turnCount: state.turnCount,
+      currentEventId: state.currentEvent.id,
+      period: state.period,
+      entryResolved: copyMap(state.entryResolved),
+      pendingBios: [],
+      seenBios: state.seenBios.slice(),
+      fallen: state.fallen.slice(),
+      resumeEventId: "",
+      insertUsed: copyMap(state.insertUsed),
+      control: copyControl(state.control),
+      here: state.here || "",
+      mood: typeof state.mood === "number" ? state.mood : null,
+      notices: [],
+      seenStages: state.seenStages ? state.seenStages.slice() : [],
+      xinyeSacked: !!state.xinyeSacked,
+      xinyeHeld: !!state.xinyeHeld,
+      decoyLeader: state.decoyLeader || "",
+      chapterLabel: chapterWords(chapterIndex()),
+      periodName: periodName(),
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      completed: true,
+      ending: {
+        endingId: state.ending.endingId,
+        title: state.ending.title || "",
+        epithet: state.ending.epithet || "",
+        desc: state.ending.desc || "",
+        type: state.ending.type || ""
+      },
+      saveSeq: bumpSaveSeq()
+    };
+    return data;
+  }
+
+  function bumpSaveSeq() {
+    if (window.GameStorage && typeof window.GameStorage.nextSaveSeq === "function") {
+      try {
+        saveSeq = window.GameStorage.nextSaveSeq();
+        return saveSeq;
+      } catch (err) {
+        saveSeq += 1;
+        return saveSeq;
+      }
+    }
+    saveSeq += 1;
+    return saveSeq;
   }
 
   function findStoryEnding(id) {
@@ -1492,9 +1612,29 @@
       lordName: state.lordName || "",
       anminPoints: state.anminPoints || 0,
       beizhanPoints: state.beizhanPoints || 0,
+      saveSeq: commitSaveSeq(),
       toasts: takeToasts(),
       peaks: peakLabels()
     };
+  }
+
+  function commitSaveSeq() {
+    if (!saveCommit || state.ending) {
+      saveCommit = false;
+      return saveSeq;
+    }
+    saveCommit = false;
+    if (window.GameStorage && typeof window.GameStorage.nextSaveSeq === "function") {
+      try {
+        saveSeq = window.GameStorage.nextSaveSeq();
+        return saveSeq;
+      } catch (err) {
+        saveSeq += 1;
+        return saveSeq;
+      }
+    }
+    saveSeq += 1;
+    return saveSeq;
   }
 
   function takeToasts() {
@@ -1535,6 +1675,7 @@
 
     var saved = checkpoint();
     state = createEmptyState();
+    completedRun = null;
     state.factionId = factionId;
     state.lordName = cleanLordName(lordName || (scenario && scenario.name));
     state.scenario = scenario;
@@ -1551,6 +1692,7 @@
       restore(saved);
       throw new Error("此主公劇本尚未設定事件。");
     }
+    saveCommit = true;
     presentEvent(state.currentEvent);
     return snapshot();
   }
@@ -1582,6 +1724,7 @@
       throw new Error("呢個選擇而家鎖住。");
     }
     var saved = checkpoint();
+    saveCommit = true;
     try {
       var nextOverride = null;
       var holdOk = false;
@@ -1717,6 +1860,7 @@
       presentEvent(nextEvent);
       return snapshot();
     } catch (err) {
+      saveCommit = false;
       restore(saved);
       throw err;
     }
@@ -1795,6 +1939,7 @@
 
   /* 打到一半可以閂頁。劇本本身唔存，返嚟用事件 id 揾返。 */
   function exportRun() {
+    if (state.ending && completedRun) return completedRun;
     if (!state.factionId || !state.scenario || state.ending || !state.currentEvent || !state.currentEvent.id) {
       return null;
     }
@@ -1826,7 +1971,8 @@
       chapterLabel: chapterWords(chapterIndex()),
       periodName: periodName(),
       anminPoints: state.anminPoints || 0,
-      beizhanPoints: state.beizhanPoints || 0
+      beizhanPoints: state.beizhanPoints || 0,
+      saveSeq: saveSeq
     };
   }
 
@@ -1864,7 +2010,23 @@
     state.decoyLeader = typeof data.decoyLeader === "string" ? data.decoyLeader : "";
     state.anminPoints = typeof data.anminPoints === "number" && isFinite(data.anminPoints) ? data.anminPoints : 0;
     state.beizhanPoints = typeof data.beizhanPoints === "number" && isFinite(data.beizhanPoints) ? data.beizhanPoints : 0;
+    saveSeq = typeof data.saveSeq === "number" && isFinite(data.saveSeq) ? data.saveSeq : 0;
+    saveCommit = false;
     state.pendingToasts = [];
+    if (data.completed && data.ending && data.ending.endingId) {
+      state.ending = {
+        endingId: data.ending.endingId,
+        title: data.ending.title || "",
+        epithet: data.ending.epithet || "",
+        desc: data.ending.desc || "",
+        type: data.ending.type || "true",
+        isNewUnlock: false
+      };
+      completedRun = data;
+      state.currentEvent = data.currentEventId ? findEventById(data.currentEventId) : null;
+      return snapshot();
+    }
+    completedRun = null;
     state.currentEvent = findEventById(data.currentEventId);
     if (!state.currentEvent) {
       restore(saved);
