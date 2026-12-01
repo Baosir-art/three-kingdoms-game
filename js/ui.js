@@ -932,32 +932,6 @@
   }
 
   function mapSvgMarkup(state, regions) {
-    var zones = [
-      { d: "M790 96 L990 68 L1055 140 L1002 206 L868 190 L824 168 Z", fill: "#8eae72", mark: "遼東", x: 930, y: 148, size: 34 },
-      { d: "M292 100 L640 62 L790 96 L824 168 L748 228 L520 252 L302 236 L268 172 Z", fill: "#8fba6e", cities: ["luoyang", "guandu", "xuchang", "wancheng"], x: 575, y: 168, size: 78 },
-      { d: "M70 170 L200 96 L292 100 L268 172 L302 236 L148 252 L68 214 Z", fill: "#9dc47a", cities: ["changan"], x: 118, y: 224, size: 36 },
-      { d: "M68 214 L148 252 L302 236 L268 348 L226 478 L92 508 L46 360 Z", fill: "#6ea25d", cities: ["hanzhong", "chengdu", "bajun", "linjiang"], x: 175, y: 400, size: 64 },
-      { d: "M302 236 L520 252 L648 312 L592 428 L392 496 L226 478 L268 348 Z", fill: "#7eb368", cities: ["xinye", "fancheng", "xiangyang", "changban", "jiangling", "jiangxia", "hanshui", "jingshan"], x: 430, y: 390, size: 72 },
-      { d: "M648 312 L748 228 L824 168 L868 190 L1002 206 L1048 310 L972 418 L748 478 L592 428 Z", fill: "#62a878", cities: ["wulin", "chibi", "chaisang", "jianye", "wujun"], x: 860, y: 330, size: 76 },
-      { d: "M92 508 L226 478 L392 496 L592 428 L748 478 L820 555 L500 620 L170 598 L70 540 Z", fill: "#5c9458", cities: ["wuling"], x: 470, y: 575, size: 40 }
-    ];
-
-    var fills = "";
-    var marks = "";
-    var borders = "";
-    for (var z = 0; z < zones.length; z++) {
-      var zone = zones[z];
-      var glyph = zone.cities ? zoneMark(zone.cities, state, regions) : zone.mark;
-      fills += "<path class=\"map-region\" d=\"" + zone.d + "\" fill=\"" + zone.fill + "\"></path>";
-      borders += "<path class=\"map-border\" d=\"" + zone.d + "\"></path>";
-      marks += "<text class=\"map-power\" x=\"" + zone.x + "\" y=\"" + zone.y + "\" font-size=\"" + zone.size + "\">" + glyph + "</text>";
-    }
-
-    var peaks = "" +
-      "<path class=\"map-peak\" d=\"M120 228 l-9 16 h18 z M155 220 l-10 18 h20 z M188 230 l-8 15 h16 z M230 224 l-9 16 h18 z\"></path>" +
-      "<path class=\"map-peak\" d=\"M250 300 l-8 14 h16 z M290 292 l-9 16 h18 z M330 308 l-7 13 h14 z\"></path>" +
-      "<path class=\"map-peak\" d=\"M360 530 l-8 14 h16 z M410 548 l-10 16 h20 z M470 536 l-8 14 h16 z M250 545 l-7 12 h14 z\"></path>";
-
     var cities = "";
     for (var i = 0; i < regions.length; i++) {
       var region = regions[i];
@@ -975,29 +949,10 @@
         "</g>";
     }
 
+    var terrain = encodeURI("assets/map/map-terrain-2x.jpg");
     return "" +
       "<svg class=\"map-svg\" viewBox=\"0 0 1080 660\" role=\"img\" aria-label=\"建安年間郡縣版圖\">" +
-        "<defs>" +
-          "<linearGradient id=\"sea-fill\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">" +
-            "<stop offset=\"0\" stop-color=\"#4eafc4\"></stop>" +
-            "<stop offset=\"0.45\" stop-color=\"#1d7390\"></stop>" +
-            "<stop offset=\"1\" stop-color=\"#0d3c50\"></stop>" +
-          "</linearGradient>" +
-        "</defs>" +
-        "<rect class=\"map-sea\" width=\"1080\" height=\"660\" fill=\"url(#sea-fill)\"></rect>" +
-        "<path class=\"map-wave\" d=\"M860 470 q28 -10 56 0 t56 0 M900 520 q26 -8 52 0 t52 0 M820 575 q30 -9 60 0 t60 0 M70 80 q24 8 48 0\"></path>" +
-        fills +
-        peaks +
-        "<path class=\"map-river map-yellow\" d=\"M150 158 C280 126 440 156 590 126 C730 102 870 142 1030 168\"></path>" +
-        "<path class=\"map-river map-yangtze\" d=\"M70 405 C165 442 270 412 380 458 C490 494 620 448 770 426 C890 400 980 358 1055 318\"></path>" +
-        "<path class=\"map-river map-han\" d=\"M175 328 C275 370 390 408 520 440\"></path>" +
-        "<path class=\"map-river map-han\" d=\"M240 360 C320 410 400 455 468 498 C420 540 385 558 348 568\"></path>" +
-        "<text class=\"map-water\" x=\"700\" y=\"118\">黃河</text>" +
-        "<text class=\"map-water\" x=\"560\" y=\"478\">長江</text>" +
-        "<text class=\"map-water\" x=\"150\" y=\"318\">漢水</text>" +
-        "<text class=\"map-water\" x=\"455\" y=\"612\">五溪</text>" +
-        borders +
-        marks +
+        "<image class=\"map-terrain\" href=\"" + terrain + "\" xlink:href=\"" + terrain + "\" x=\"0\" y=\"0\" width=\"1080\" height=\"660\" preserveAspectRatio=\"xMidYMid meet\"></image>" +
         "<g class=\"map-places\">" + cities + "</g>" +
       "</svg>";
   }
