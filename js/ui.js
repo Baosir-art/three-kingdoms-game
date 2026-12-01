@@ -74,6 +74,8 @@
   var endingHoldUntil = 0;
   var chapterToken = 0;
   var chapterArmed = false;
+  var sceneKeyShown = "";
+  var sceneFront = 0;
 
   function byId(id) {
     return document.getElementById(id);
@@ -89,6 +91,7 @@
     });
     document.body.classList.toggle("is-front", name === "select");
     document.body.classList.toggle("is-playing", name === "play");
+    if (name !== "play") hideScene();
   }
 
   function debugEnabled() {
@@ -1081,24 +1084,9 @@
     byId("bio-name").textContent = bio.name || "";
     var photo = byId("bio-portrait");
     if (photo) {
-      if (bio.portrait) {
-        photo.hidden = false;
-        photo.alt = bio.name || "";
-        photo.dataset.fallback = "";
-        photo.onerror = function () {
-          if (!bio.name || photo.dataset.fallback === "jpg") {
-            photo.hidden = true;
-            return;
-          }
-          photo.dataset.fallback = "jpg";
-          photo.src = encodeURI("assets/portraits/" + bio.name + ".jpg");
-        };
-        photo.src = bio.portrait;
-      } else {
-        photo.hidden = true;
-        photo.removeAttribute("src");
-        photo.alt = "";
-      }
+      photo.hidden = true;
+      photo.removeAttribute("src");
+      photo.alt = "";
     }
     byId("bio-place").textContent = (bio.role ? bio.role + " · " : "") + "出生地：" + (bio.birthplace || "不詳");
     byId("bio-bg").textContent = bio.background || "";
@@ -1245,6 +1233,66 @@
     node.textContent = "上一鋪：" + text;
   }
 
+  function hideScene() {
+    var root = byId("scene-bg");
+    if (root) root.hidden = true;
+    document.body.classList.remove("has-scene");
+    sceneKeyShown = "";
+  }
+
+  /* 今次只鋪新野、南陽西山、樊城。其餘章節保持原來深色底。 */
+  function sceneFor(state) {
+    var event = activeEvent(state);
+    var id = event && event.id ? event.id : "";
+    if (id === "p1_fan") return "fancheng";
+    if (id === "p2_wild") return "nanyang";
+    var stage = state && typeof state.period === "number" ? state.period : 0;
+    var here = state && state.here ? state.here : "";
+    if ((stage === 1 || stage === 4) && here === "xinye") return "xinye";
+    return "";
+  }
+
+  function renderScene(state) {
+    var root = byId("scene-bg");
+    if (!root) return;
+    var playing = document.body.classList.contains("is-playing") && state && !state.ending;
+    var key = playing ? sceneFor(state) : "";
+    if (!key) {
+      hideScene();
+      return;
+    }
+    root.hidden = false;
+    document.body.classList.add("has-scene");
+    if (key === sceneKeyShown) return;
+    var first = !sceneKeyShown;
+    sceneKeyShown = key;
+    var layers = root.querySelectorAll(".scene-bg-layer");
+    if (!layers.length) return;
+    var next = first ? sceneFront : (sceneFront ? 0 : 1);
+    var img = layers[next];
+    var urls = {
+      webp: encodeURI("assets/backgrounds/bg-" + key + ".webp"),
+      jpg: encodeURI("assets/backgrounds/bg-" + key + ".jpg")
+    };
+    function show() {
+      var i;
+      for (i = 0; i < layers.length; i++) layers[i].classList.toggle("is-on", layers[i] === img);
+      sceneFront = next;
+    }
+    img.dataset.fallback = "";
+    img.alt = "";
+    img.onerror = function () {
+      if (img.dataset.fallback === "jpg") return;
+      img.dataset.fallback = "jpg";
+      img.src = urls.jpg;
+    };
+    if (img.getAttribute("src") === urls.webp && img.complete && img.naturalWidth) show();
+    else {
+      img.onload = show;
+      img.src = urls.webp;
+    }
+  }
+
   function renderAll(state) {
     renderRunLabel(state);
     renderPolicy(state);
@@ -1254,6 +1302,7 @@
     else if (state && activeEvent(state)) renderPlay(state);
     renderBio(state);
     renderNotice(state);
+    renderScene(state);
     var mapModal = byId("map-modal");
     if (mapModal && !mapModal.hidden) renderMap();
     if (state && state.notices && state.notices.length) {
@@ -1663,7 +1712,11 @@
     var action = target.getAttribute("data-action");
     if ((action === "again" || action === "back") && Date.now() < endingHoldUntil) return;
     if (galleryOpen() && !node.closest("#gallery .modal-card")) return;
-    if (bioOpen() && !node.closest("#bio-modal .modal-card")) return;
+    if (bioOpen() && action === "choose") {
+      manualBio = null;
+      var liveBio = window.GameEngine.getState();
+      if (liveBio.pendingBios && liveBio.pendingBios.length) window.GameEngine.dismissBio();
+    }
     if (action === "toggle-lang") toggleLangMenu();
     else if (action === "pick-lang") closeLangMenu();
     else if (action === "open-name") {
@@ -1723,8 +1776,14 @@
     byId("app").addEventListener("click", onClick);
     var lordPortrait = byId("lord-shu-portrait");
     if (lordPortrait) {
-      lordPortrait.src = encodeURI("assets/portraits/thumbs/劉備.webp");
       lordPortrait.alt = "劉備";
+      lordPortrait.dataset.fallback = "";
+      lordPortrait.onerror = function () {
+        if (lordPortrait.dataset.fallback === "jpg") return;
+        lordPortrait.dataset.fallback = "jpg";
+        lordPortrait.src = encodeURI("assets/portraits/thumbs/劉備.jpg");
+      };
+      lordPortrait.src = encodeURI("assets/portraits/thumbs/劉備.webp");
     }
     var nameForm = byId("name-form");
     if (nameForm) {
