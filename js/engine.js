@@ -3,6 +3,9 @@
   var STAT_KEYS = ["army", "people", "food", "prestige"];
 
   var state = createEmptyState();
+  var saveSeq = 0;
+  var saveCommit = false;
+  var completedRun = null;
 
   function createEmptyState() {
     return {
@@ -30,7 +33,11 @@
       xinyeSacked: false,
       xinyeHeld: false,
       decoyLeader: "",
-      lordName: ""
+      lordName: "",
+      anminPoints: 0,
+      beizhanPoints: 0,
+      pendingToasts: [],
+      pendingEndingId: ""
     };
   }
 
@@ -151,6 +158,7 @@
         background: list[i].background,
         personality: list[i].personality,
         role: list[i].role || "",
+        portrait: list[i].portrait || "",
         reason: list[i].reason || ""
       });
     }
@@ -258,14 +266,11 @@
     }
   }
 
-  /* 軍隊用劇本上限，其餘三項仍然以 100 為頂。順序係軍隊、民心、糧草、聲望。 */
+  /* 見底先完局。見頂（100 或兵力危機線）唔再回傳 *_100。順序係軍隊、民心、糧草、威望。 */
   function findBurstStat() {
     for (var i = 0; i < STAT_KEYS.length; i++) {
       var key = STAT_KEYS[i];
-      var value = state.stats[key];
-      var high = key === "army" ? armyLimit() : 100;
-      if (value <= 0) return key + "_0";
-      if (value >= high) return key + "_100";
+      if (state.stats[key] <= 0) return key + "_0";
     }
     return null;
   }
@@ -279,6 +284,334 @@
       if (state.stats[keys[i]] < 0) state.stats[keys[i]] = 0;
       if (state.stats[keys[i]] > 100) state.stats[keys[i]] = 100;
     }
+  }
+
+  function hasAnyFlag(list) {
+    if (!list || !list.length) return false;
+    for (var i = 0; i < list.length; i++) {
+      if (state.flags.indexOf(list[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function removeFlags(list) {
+    if (!list || !list.length) return;
+    state.flags = state.flags.filter(function (flag) {
+      return list.indexOf(flag) === -1;
+    });
+  }
+
+  function pushToast(text) {
+    if (!text) return;
+    if (!state.pendingToasts) state.pendingToasts = [];
+    state.pendingToasts.push(text);
+  }
+
+  function pushNotice(note) {
+    if (!note) return;
+    state.notices.push(note);
+  }
+
+  /* 續篇入場只解鎖圖鑑，唔完局，亦唔執行結局上的 setHere。 */
+  function unlockWithoutFinish(endingId) {
+    var ending = findStoryEnding(endingId);
+    if (!ending || !window.GameStorage || typeof window.GameStorage.unlockEnding !== "function") return;
+    try {
+      window.GameStorage.unlockEnding(state.factionId, ending, ending.category || ending.type || "path");
+    } catch (err) {
+      return;
+    }
+  }
+
+  function applyRosterAndMap(ending) {
+    if (!ending) return;
+    var remove = [];
+    var rawRemove = ending.removeRoster || [];
+    var i;
+    for (i = 0; i < rawRemove.length; i++) remove.push(decoyName(rawRemove[i]));
+    var rules = ending.removeIfFlags || [];
+    for (i = 0; i < rules.length; i++) {
+      if (!rules[i] || !hasAllFlags(rules[i].flags)) continue;
+      var names = rules[i].names || [];
+      var n;
+      for (n = 0; n < names.length; n++) remove.push(decoyName(names[n]));
+    }
+    var add = [];
+    var rawAdd = ending.addRoster || [];
+    for (i = 0; i < rawAdd.length; i++) {
+      var adding = decoyName(rawAdd[i]);
+      if (remove.indexOf(adding) === -1) add.push(adding);
+    }
+    if (add.length || remove.length) changeRoster(add, remove);
+    if (ending.setControl) applyControl(ending.setControl);
+  }
+
+  function rageAtFeiOrZhao() {
+    var i;
+    for (i = 0; i < state.flags.length; i++) {
+      var name = state.flags[i];
+      if (name.indexOf("rage_die_") !== 0) continue;
+      if (name.slice(-4) === "_fei" || name.slice(-5) === "_zhao") return true;
+    }
+    return false;
+  }
+
+  function markFollowupOnce(key) {
+    if (state.entryResolved[key]) return false;
+    state.entryResolved[key] = "done";
+    return true;
+  }
+
+  function onFollowupEntry(event) {
+    if (!event) return;
+    if (event.id === "p14_order" && markFollowupOnce("follow_p14_order")) {
+      addFlags(["entered_huarong"]);
+      var held = state.flags.indexOf("held_xinye") !== -1;
+      if (state.flags.indexOf("claimed_fire") !== -1) {
+        unlockWithoutFinish("liubei_east_wind");
+        if (held) unlockWithoutFinish("liubei_city_fire");
+      } else if (state.flags.indexOf("claimed_raid") !== -1) {
+        unlockWithoutFinish("liubei_raid");
+        if (held) unlockWithoutFinish("liubei_city_raid");
+      }
+    }
+    if (event.id === "p15_ash" && markFollowupOnce("follow_p15_ash")) {
+      addFlags(["entered_stalemate"]);
+      state.here = "jiangxia";
+      if (state.flags.indexOf("held_xinye") !== -1) unlockWithoutFinish("liubei_city_true");
+      else unlockWithoutFinish("liubei_true");
+    }
+    if (event.id === "p16_dawn" && markFollowupOnce("follow_p16_dawn")) {
+      addFlags(["entered_jl_rift"]);
+      var prior = resolveEnding(findStoryEnding("liubei_warlord"));
+      if (prior) {
+        unlockWithoutFinish(prior.id);
+        applyRosterAndMap(prior);
+      }
+      if (state.flags.indexOf("lied_to_people") !== -1 && living("張飛")) addFlags(["fei_estranged"]);
+    }
+  }
+
+  function unlockCatalog(key) {
+    var ending = state.scenario && state.scenario.extremeEndings && state.scenario.extremeEndings[key];
+    if (!ending || !window.GameStorage || typeof window.GameStorage.unlockEnding !== "function") return;
+    try {
+      window.GameStorage.unlockEnding(state.factionId, ending, ending.category || "glory");
+    } catch (err) {
+      return;
+    }
+  }
+
+  function pressureOn(key) {
+    return state.flags.indexOf("pressure_" + key) !== -1 && state.stats[key] >= 80;
+  }
+
+  function refreshHoldReady() {
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (state.flags.indexOf("xinye_hold_ready") !== -1) return;
+    var keys = ["xinye_anmin", "xinye_qingxian", "xinye_beizhan", "xinye_zhengjun"];
+    var n = 0;
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      if (state.flags.indexOf(keys[i]) !== -1) n += 1;
+    }
+    if (n === 4 || (n >= 3 && state.stats.people >= 60 && state.stats.food >= 45)) {
+      addFlags(["xinye_hold_ready"]);
+    }
+  }
+
+  function applyPolicy(choice) {
+    if (!choice || !choice.policy || !state.scenario || state.scenario.id !== "liubei") return;
+    var policy = choice.policy;
+    if (policy.track === "anmin" && typeof policy.delta === "number") {
+      state.anminPoints = Math.max(0, (state.anminPoints || 0) + policy.delta);
+      if (state.anminPoints >= 2) addFlags(["xinye_anmin"]);
+    }
+    if (policy.track === "beizhan" && typeof policy.delta === "number") {
+      state.beizhanPoints = Math.max(0, (state.beizhanPoints || 0) + policy.delta);
+      if (state.beizhanPoints >= 2) addFlags(["xinye_beizhan"]);
+    }
+    if (policy.track === "qingxian" && policy.done) {
+      addFlags(["xinye_qingxian"]);
+      if (policy.declare) addFlags(["xinye_declare_hold"]);
+    }
+    if (policy.track === "zhengjun" && policy.done) addFlags(["xinye_zhengjun"]);
+    refreshHoldReady();
+  }
+
+  function warnText(key) {
+    if (key === "people") return "民心將滿。街坊越聚越多，糧會開始吃緊。";
+    if (key === "food") return "糧草將滿。倉越滿，敵我都越會盯住你嘅米。";
+    if (key === "prestige") return "威望將滿。個名越響，風就越大。";
+    return "";
+  }
+
+  function peakNotice(key) {
+    if (!state.scenario || state.scenario.id !== "liubei") {
+      var ending = state.scenario && state.scenario.extremeEndings && state.scenario.extremeEndings[key + "_100"];
+      return {
+        kind: "peak",
+        kicker: "滿檔",
+        title: ending && ending.title ? ending.title : "",
+        body: ending && ending.desc ? ending.desc : ""
+      };
+    }
+    var book = {
+      people: {
+        title: "百姓擁你",
+        body: "逃難嘅人都肯叫你一聲使君。未到赤壁，呢份人心已經係本錢。只係張口都要米，往後每行一步，糧都會更緊。"
+      },
+      food: {
+        title: "糧足可戰",
+        body: "倉已經滿到可以開船。聯軍會望住你嘅米，敵軍亦會。倉越滿，就越要守。"
+      },
+      prestige: {
+        title: "威名過江",
+        body: "個名已經過江。孫權肯見你，曹操亦會多派探子。樹大，風就大；再揀強硬，代價就更重。"
+      }
+    };
+    var line = book[key] || { title: "", body: "" };
+    return { kind: "peak", kicker: "滿檔", title: line.title, body: line.body };
+  }
+
+  function noteThresholds() {
+    var keys = ["people", "food", "prestige"];
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var value = state.stats[key];
+      if (value < 80 && state.flags.indexOf("pressure_" + key) !== -1) {
+        removeFlags(["pressure_" + key]);
+      }
+      if (state.scenario && state.scenario.id === "liubei" && value >= 80 && state.flags.indexOf("warn_" + key + "_80") === -1) {
+        addFlags(["warn_" + key + "_80"]);
+        pushToast(warnText(key));
+      }
+      if (value >= 100) {
+        var seenPeak = state.flags.indexOf("peak_" + key) !== -1;
+        var pressing = state.flags.indexOf("pressure_" + key) !== -1;
+        var liubei = state.scenario && state.scenario.id === "liubei";
+        var reopen = liubei && seenPeak && !pressing;
+        if (!seenPeak || reopen) {
+          addFlags(["peak_" + key]);
+          if (liubei) {
+            addFlags(["pressure_" + key]);
+            if (key === "food" && state.flags.indexOf("peak_food_raid_done") === -1) addFlags(["peak_food_raid_pending"]);
+            if (key === "prestige" && state.flags.indexOf("peak_prestige_pressure_done") === -1) addFlags(["peak_prestige_pressure_pending"]);
+          }
+          pushNotice(peakNotice(key));
+          if (!seenPeak) unlockCatalog(key + "_100");
+        }
+      }
+    }
+    refreshHoldReady();
+  }
+
+  function eventDrawsFoodRisk(event) {
+    if (!event || event.id === "crisis_pay") return false;
+    if (event.insert) return true;
+    return event.special === "attack";
+  }
+
+  function applyFoodRaid(choice) {
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (!pressureOn("food")) return;
+    if (state.flags.indexOf("peak_food_raid_pending") === -1) return;
+    if (state.flags.indexOf("peak_food_raid_done") !== -1) return;
+    if (!eventDrawsFoodRisk(state.currentEvent)) return;
+    removeFlags(["peak_food_raid_pending"]);
+    addFlags(["peak_food_raid_done"]);
+    if (choice && choice.guardGranary) return;
+    state.stats.food -= 3;
+  }
+
+  function applyPrestigePressure(choice) {
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (!pressureOn("prestige")) return;
+    if (state.flags.indexOf("peak_prestige_pressure_pending") === -1) return;
+    if (state.flags.indexOf("peak_prestige_pressure_done") !== -1) return;
+    var event = state.currentEvent;
+    if (!event || (event.face !== "cao" && event.face !== "sun")) return;
+    if (!choice || (choice.hardLine !== "people" && choice.hardLine !== "food")) return;
+    state.stats[choice.hardLine] -= 2;
+    removeFlags(["peak_prestige_pressure_pending"]);
+    addFlags(["peak_prestige_pressure_done"]);
+  }
+
+  function shouldArmyCrisis() {
+    if (!state.scenario || state.scenario.id !== "liubei") return false;
+    if (state.stats.army < 80000) return false;
+    if (state.flags.indexOf("army_crisis_resolved") !== -1) return false;
+    if (state.currentEvent && state.currentEvent.id === "crisis_pay") return false;
+    return true;
+  }
+
+  function chargeChapterFood() {
+    if (!state.scenario || state.scenario.id !== "liubei") return false;
+    var unpaid = state.flags.indexOf("army_unpaid_risk") !== -1;
+    if (pressureOn("people")) state.stats.food -= 2;
+    if (unpaid) {
+      state.stats.food -= 8;
+      removeFlags(["army_unpaid_risk"]);
+      addFlags(["army_unpaid_risk_done"]);
+    }
+    if (unpaid && state.stats.food <= 0) {
+      clampStats();
+      var broke = (state.scenario.extremeEndings || {}).army_100;
+      finishEnding(broke, (broke && broke.category) || "death");
+      return true;
+    }
+    if (state.stats.food <= 0) {
+      clampStats();
+      var starved = (state.scenario.extremeEndings || {}).food_0;
+      finishEnding(starved, (starved && starved.category) || "death");
+      return true;
+    }
+    clampStats();
+    return false;
+  }
+
+  function zhugeNearMiss() {
+    var people = state.stats.people;
+    var prestige = state.stats.prestige;
+    if (people >= 55 && people <= 59 && prestige >= 55) return true;
+    if (prestige >= 50 && prestige <= 54 && people >= 60) return true;
+    return false;
+  }
+
+  function livingAdvisorName() {
+    var order = ["龐統", "徐庶", "司馬徽", "法正", "李鐵", "胡三", "諸葛亮"];
+    var i;
+    for (i = 0; i < order.length; i++) {
+      if (living(order[i])) return order[i];
+    }
+    return "";
+  }
+
+  function reopenZhuge() {
+    if (state.entryResolved) delete state.entryResolved.p2_visits;
+    removeFlags(["zhuge_refused"]);
+  }
+
+  function pushAfterLine(choice) {
+    if (state.ending || !choice || !choice.afterLine || !choice.afterLine.text) return;
+    var who = choice.afterLine.who || "";
+    if (state.currentEvent && state.currentEvent.id === "p3_after" && living("諸葛亮")) who = "諸葛亮";
+    pushNotice({
+      kind: "line",
+      kicker: who,
+      title: who,
+      body: choice.afterLine.text
+    });
+  }
+
+  function pushHoldNote() {
+    return;
+  }
+
+  function jiangdongNow() {
+    if (state.period >= 8) return true;
+    return state.here === "chaisang" || state.here === "chibi" || state.here === "jianye";
   }
 
   function copyControl(source) {
@@ -392,6 +725,12 @@
       merged.deathNext = alt.death.next || "";
       merged.deathHoldNext = alt.death.holdNext || "";
     }
+    merged.policy = alt.policy || null;
+    merged.policyLabel = alt.policyLabel || "";
+    merged.afterLine = alt.afterLine || null;
+    merged.crisis = alt.crisis || "";
+    merged.guardGranary = !!alt.guardGranary;
+    merged.hardLine = alt.hardLine || "";
     if (alt.lock) {
       merged.locked = true;
       merged.effect = {};
@@ -426,6 +765,9 @@
     if (!alt.setFlags) merged.setFlags = choice.setFlags;
     merged.recruit = null;
     merged.addRoster = alt.addRoster || [];
+    if (!alt.policy) merged.policy = null;
+    if (!alt.policyLabel) merged.policyLabel = "";
+    if (!alt.afterLine) merged.afterLine = null;
     return merged;
   }
 
@@ -507,7 +849,7 @@
     state.historyIds.push(eventId);
   }
 
-  function entryPasses(check) {
+  function entryPasses(check, event) {
     if (!check) return false;
     var tests = check.tests || [];
     var i;
@@ -515,6 +857,10 @@
       var test = tests[i];
       if (!test || !test.stat) return false;
       var value = state.stats[test.stat];
+      if (test.stat === "prestige" && event && typeof event.stage === "number" && event.stage >= 6 &&
+          state.flags.indexOf("pressure_people") !== -1) {
+        value += 5;
+      }
       if (typeof test.gte === "number" && value < test.gte) return false;
       if (typeof test.lte === "number" && value > test.lte) return false;
     }
@@ -526,7 +872,7 @@
   function applyEntry(event) {
     if (!event || !event.entryCheck || state.entryResolved[event.id]) return;
     var check = event.entryCheck;
-    var passed = entryPasses(check);
+    var passed = entryPasses(check, event);
     var branch = passed ? check.pass : check.fail;
     state.entryResolved[event.id] = passed ? "pass" : "fail";
     if (!branch) return;
@@ -535,6 +881,8 @@
     if (branch.setControl) applyControl(branch.setControl);
     if (branch.setHere) state.here = branch.setHere;
     if (branch.showBios) queueBios(branch.showBios, branch.bioReason || "相遇");
+    if (state.flags.indexOf("zhuge_accept") !== -1) addFlags(["xinye_qingxian"]);
+    refreshHoldReady();
   }
 
   function allLiving(names) {
@@ -633,6 +981,256 @@
     return true;
   }
 
+  function copyOpt(choice) {
+    var next = {};
+    var key;
+    for (key in choice) {
+      if (Object.prototype.hasOwnProperty.call(choice, key)) next[key] = choice[key];
+    }
+    return next;
+  }
+
+  function hasFlag(name) {
+    return state.flags.indexOf(name) !== -1;
+  }
+
+  function huarongDeath(kind) {
+    var order = ["關羽", "張飛", "趙雲"];
+    var i;
+    for (i = 0; i < order.length; i++) {
+      var name = order[i];
+      if (name === "張飛" && hasFlag("fei_estranged")) continue;
+      if (!living(name)) continue;
+      return {
+        name: name,
+        chance: name === "趙雲" ? (kind === "capture" ? 0.2 : 0.1) : (kind === "capture" ? 0.2 : 0.15),
+        next: name === "關羽" ? "die_huarong_guan" : (name === "張飛" ? "die_huarong_fei" : "die_huarong_zhao"),
+        battle: "華容截殺"
+      };
+    }
+    return null;
+  }
+
+  function jlDeath() {
+    if (living("張飛") && !hasFlag("fei_estranged")) {
+      return { name: "張飛", chance: 0.1, next: "die_jl_fei", battle: "江陵守城" };
+    }
+    if (living("沙摩柯") && hasFlag("shared_gates")) {
+      return { name: "沙摩柯", chance: 0.1, next: "die_jl_shamoke", battle: "江陵守城" };
+    }
+    return null;
+  }
+
+  function withDeath(choice, pick) {
+    var next = copyOpt(choice);
+    if (!pick) return next;
+    next.deathTarget = pick.name;
+    next.deathChance = pick.chance;
+    next.deathNext = pick.next;
+    next.deathBattle = pick.battle;
+    return next;
+  }
+
+  function jlEnding(kind) {
+    var fall = kind === "raid" && hasFlag("strike_wuxi");
+    if (kind === "through" && (hasFlag("strike_wuxi") || hasFlag("burned_granary"))) fall = true;
+    if (fall) return "liubei_jl_fall";
+    var ending = "liubei_jl_stand";
+    if (kind === "rice" || kind === "later" || kind === "talk") ending = "liubei_jl_truce";
+    else if (hasFlag("robbed_tribe")) {
+      if (hasFlag("gift_wuxi")) ending = "liubei_jl_wuxi_ease";
+      else ending = "liubei_jl_wuxi_still";
+    }
+    if (kind === "open" && hasFlag("ignored_fei")) return "liubei_jl_stand";
+    if (hasFlag("ignored_fei") && kind !== "open" && ending !== "liubei_jl_fall") {
+      if (!hasFlag("went_to_fei") && !hasFlag("gave_fei_gate")) return "liubei_jl_fei_leave";
+    }
+    return ending;
+  }
+
+  function guanAtPass() {
+    return hasFlag("sent_guan_huarong") || (hasFlag("liu_at_huarong") && living("關羽"));
+  }
+
+  function scriptLine(event, key) {
+    var book = event && event.scripts;
+    return book && book[key] ? book[key] : "";
+  }
+
+  function applyFollowupView(view, event) {
+    if (!event || !event.follow) return;
+    var key = event.follow;
+    if (key === "p14_order") {
+      var zhuge = living("諸葛亮");
+      var raid = hasFlag("claimed_raid") && !hasFlag("claimed_fire");
+      view.character = zhuge ? "諸葛亮" : "劉備";
+      view.dialogue = scriptLine(event, (zhuge ? "z" : "l") + (raid ? "r" : "f"));
+    }
+    if (key === "p14_pass") {
+      var who = hasFlag("sent_guan_huarong") ? "關羽" : (hasFlag("sent_fei_huarong") ? "張飛" : (hasFlag("sent_yun_huarong") ? "趙雲" : "劉備"));
+      view.character = who;
+      view.dialogue = scriptLine(event, who) || view.dialogue;
+      view.dialogue += hasFlag("claimed_raid") && !hasFlag("claimed_fire") ? scriptLine(event, "raid") : scriptLine(event, "fire");
+      if (hasFlag("liu_at_huarong") && living("關羽")) view.dialogue += scriptLine(event, "follow");
+    }
+    if (key === "p14_meet") {
+      var raidMeet = hasFlag("claimed_raid") && !hasFlag("claimed_fire");
+      var meet = "liu";
+      if (guanAtPass()) meet = "guan";
+      else if (hasFlag("sent_fei_huarong")) meet = "fei";
+      else if (hasFlag("sent_yun_huarong")) meet = "yun";
+      view.character = meet === "guan" ? "關羽" : (meet === "fei" ? "張飛" : (meet === "yun" ? "趙雲" : "劉備"));
+      view.dialogue = scriptLine(event, meet + (raidMeet ? "r" : "f"));
+      if (meet === "guan" && hasFlag("met_guan")) view.dialogue += scriptLine(event, "met");
+      if (meet === "guan" && hasFlag("held_xinye") && !hasFlag("met_guan")) view.dialogue += scriptLine(event, "held");
+      if (meet === "guan" && (hasFlag("brothers_only") || hasFlag("brothers_ready"))) view.dialogue += scriptLine(event, "brothers");
+      if (meet === "guan" && hasFlag("forced_cross") && living("張飛")) view.dialogue += scriptLine(event, "forced");
+      if (meet === "guan") view.dialogue += scriptLine(event, "old");
+      if (meet === "yun" && (hasFlag("saved_family") || hasFlag("sent_yun"))) view.dialogue += scriptLine(event, "scale");
+      if (living("張遼")) view.dialogue += scriptLine(event, "liao");
+      view.choices = (view.choices || []).filter(function (choice) { return choice && choice.meet === meet; });
+      view.choices = view.choices.map(function (choice) {
+        var next = copyOpt(choice);
+        if (next.guanDecide) {
+          next.afterLine = { who: "關羽", text: rageAtFeiOrZhao() ? scriptLine(event, "cut") : scriptLine(event, "let") };
+        }
+        return next;
+      });
+    }
+    if (key === "p14_fight") {
+      var leader = hasFlag("sent_guan_huarong") || guanAtPass() ? "關羽" : (hasFlag("sent_fei_huarong") ? "張飛" : (hasFlag("sent_yun_huarong") ? "趙雲" : "劉備"));
+      if (!living(leader)) leader = "劉備";
+      view.character = leader;
+      view.dialogue = hasFlag("try_capture") ? scriptLine(event, "capture") : scriptLine(event, "slay");
+      view.dialogue += hasFlag("claimed_raid") && !hasFlag("claimed_fire") ? scriptLine(event, "raid") : scriptLine(event, "fire");
+      view.choices = (view.choices || []).map(function (choice) {
+        if (choice.deathRoll === "slay") return withDeath(choice, huarongDeath("slay"));
+        if (choice.deathRoll === "capture") return withDeath(choice, huarongDeath("capture"));
+        return choice;
+      });
+    }
+    if (key === "p15_ash") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      var ash = hasFlag("raid_ambushed") ? "raid" : (hasFlag("bitter_fight") ? "melee" : "fire");
+      view.dialogue = scriptLine(event, living("諸葛亮") ? ash : ash + "solo");
+      if (hasFlag("held_xinye")) view.dialogue += scriptLine(event, "held");
+      if (hasFlag("held_jiangxia")) view.dialogue += scriptLine(event, "jx");
+    }
+    if (key === "p15_sun") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      if (hasFlag("asked_yu_next")) view.dialogue = scriptLine(event, living("諸葛亮") ? "asked" : "askedSolo");
+      else view.dialogue = scriptLine(event, living("諸葛亮") ? "main" : "solo");
+      if (hasFlag("probed_north")) view.dialogue += scriptLine(event, "probed");
+      if (hasFlag("yu_leads")) view.dialogue += scriptLine(event, "leads");
+      if (hasFlag("argued_yu")) view.dialogue += scriptLine(event, "argued");
+      if (hasFlag("solo_war")) view.dialogue += scriptLine(event, "soloWar");
+    }
+    if (key === "p15_city") {
+      view.dialogue = scriptLine(event, hasFlag("held_xinye") ? "held" : "plain");
+      if (hasFlag("camp_counted")) view.dialogue += scriptLine(event, "counted");
+      if (hasFlag("pledged_second")) view.dialogue += scriptLine(event, "pledged");
+      if (hasFlag("hold_first") || hasFlag("self_first")) view.dialogue += scriptLine(event, "hold");
+    }
+    if (key === "p15_fork") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      view.dialogue = scriptLine(event, living("諸葛亮") ? "main" : "solo");
+      if (hasFlag("pledged_second")) view.dialogue += scriptLine(event, "pledged");
+      else if (hasFlag("hold_first")) view.dialogue += scriptLine(event, "hold");
+      else if (hasFlag("self_first")) view.dialogue += scriptLine(event, "self");
+      else if (hasFlag("split_xinye")) view.dialogue += scriptLine(event, "split");
+      else if (hasFlag("massed_again")) view.dialogue += scriptLine(event, "massed");
+    }
+    if (key === "p15_wave") {
+      view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
+      view.dialogue = scriptLine(event, "main");
+      if (hasFlag("fire_short")) view.dialogue += scriptLine(event, "fire");
+      if (hasFlag("raid_ambushed")) view.dialogue += scriptLine(event, "raid");
+      if (hasFlag("bitter_fight")) view.dialogue += scriptLine(event, "melee");
+      if (hasFlag("split_xinye")) view.dialogue += scriptLine(event, "split");
+      if (hasFlag("self_first")) view.dialogue += scriptLine(event, "self");
+      view.choices = (view.choices || []).map(function (choice) {
+        var next = copyOpt(choice);
+        if (next.jlKind === "wave-wait") {
+          next.endingId = hasFlag("self_first") ? "liubei_true_rift" : "liubei_true_press";
+        }
+        return next;
+      });
+    }
+    if (key === "p16_dawn") {
+      var dawn = "a";
+      if (hasFlag("robbed_tribe") && !living("張飛")) dawn = "d";
+      else if (hasFlag("robbed_tribe")) dawn = "c";
+      else if (hasFlag("lied_to_people") || hasFlag("fei_estranged")) dawn = "b";
+      if (dawn === "a" && !living("沙摩柯")) dawn = "a2";
+      if (dawn === "b" && !living("張飛")) dawn = "b2";
+      view.dialogue = scriptLine(event, dawn);
+      if (hasFlag("warned_zhou")) view.dialogue += scriptLine(event, "warned");
+      if (hasFlag("looked_back") || hasFlag("abandoned_people")) view.dialogue += scriptLine(event, "people");
+      if (hasFlag("chased_cao_rear")) view.dialogue += scriptLine(event, "chase");
+      if (hasFlag("took_granary")) view.dialogue += scriptLine(event, "granary");
+      if (hasFlag("burned_granary")) view.dialogue += scriptLine(event, "burned");
+      if (hasFlag("scaled_wall")) view.dialogue += scriptLine(event, "scaled");
+    }
+    if (key === "p16_house") {
+      var house = "a";
+      if (hasFlag("robbed_tribe") && !living("張飛")) house = "d";
+      else if (hasFlag("robbed_tribe")) house = "c";
+      else if (hasFlag("fei_estranged")) house = "b";
+      view.dialogue = scriptLine(event, house);
+      if (house === "a" && !living("沙摩柯")) view.dialogue = scriptLine(event, "a2");
+      if (house === "a" && hasFlag("saw_own")) view.dialogue = scriptLine(event, "aSaw") + view.dialogue;
+      if (house === "a" && hasFlag("man_vanguard")) view.dialogue += scriptLine(event, "vanguard");
+      if (house === "a" && hasFlag("named_jiangling")) view.dialogue += scriptLine(event, "named");
+      if (house === "b" && hasFlag("faced_fei")) view.dialogue += scriptLine(event, "faced");
+      if (house === "b" && hasFlag("saw_own")) view.dialogue += scriptLine(event, "bSaw");
+      if (house === "c" && hasFlag("toured_jl")) view.dialogue += scriptLine(event, "toured");
+      view.choices = (view.choices || []).filter(function (choice) { return choice && choice.meet === house; });
+      if (house === "a" && !living("沙摩柯")) {
+        view.choices = view.choices.map(function (choice) {
+          var next = copyOpt(choice);
+          if (next.text.indexOf("先安五溪") === 0) next.text = "先安城裡蠻兵，免再生事";
+          return next;
+        });
+      }
+    }
+    if (key === "p16_wu") {
+      view.dialogue = hasFlag("wrote_wu") ? scriptLine(event, "wrote") : scriptLine(event, "main");
+      if (hasFlag("shared_gates") || hasFlag("man_settled")) view.dialogue += scriptLine(event, "shared");
+      if (hasFlag("fei_core") || hasFlag("gave_fei_gate")) view.dialogue += scriptLine(event, "core");
+      if (hasFlag("went_to_fei")) view.dialogue += scriptLine(event, "went");
+      if (hasFlag("ignored_fei")) view.dialogue += scriptLine(event, "ignored");
+      if (hasFlag("gift_wuxi")) view.dialogue += scriptLine(event, "gift");
+      if (hasFlag("strike_wuxi")) view.dialogue += scriptLine(event, "strike");
+    }
+    if (key === "p16_gate") {
+      var group = hasFlag("parley_wu") ? "parley" : (hasFlag("strike_wu") ? "strike" : "hold");
+      view.dialogue = scriptLine(event, group);
+      view.choices = (view.choices || []).filter(function (choice) {
+        if (!choice || choice.gateGroup !== group) return false;
+        if (choice.needFlags && !hasAllFlags(choice.needFlags)) return false;
+        return true;
+      });
+      var seenGate = {};
+      view.choices = view.choices.filter(function (choice) {
+        if (seenGate[choice.text]) return false;
+        seenGate[choice.text] = true;
+        return true;
+      });
+      view.choices = view.choices.map(function (choice) {
+        var next = copyOpt(choice);
+        if (next.jlKind) next.endingId = jlEnding(next.jlKind);
+        if (next.jlKind === "raid") {
+          next.afterLine = { who: "劉備", text: next.endingId === "liubei_jl_fall" ? scriptLine(event, "raidFall") : scriptLine(event, "raidHold") };
+        }
+        if (next.jlKind === "through") {
+          next.afterLine = { who: "劉備", text: next.endingId === "liubei_jl_fall" ? scriptLine(event, "throughFall") : scriptLine(event, "throughHold") };
+        }
+        if (next.deathRoll === "jl") return withDeath(next, jlDeath());
+        return next;
+      });
+    }
+  }
+
   function resolveView(event) {
     if (!event) return null;
     var view = {
@@ -690,7 +1288,101 @@
     view.choices = hideSpentChoices(view.choices);
     applyStandIn(view, event);
     applyDecoyName(view, event);
+    if (event.id === "ins2_market" && (state.anminPoints || 0) < 2) {
+      view.dialogue = "市集有人話你請唔到臥龍，亦有人話新野嘅榜同稅仲未做齊。你可以出面講清楚，由得佢哋講，或者而家補一鋪安民。遲咗一拍，安民都仲補得返。";
+    }
+    if (event.id === "p2_visits" && state.entryResolved[event.id] === "fail") {
+      var revisitOpen = zhugeNearMiss() && state.flags.indexOf("zhuge_revisit_used") === -1;
+      if (!revisitOpen && view.dialogue.indexOf("帳裡有人出計，未必要呢一扇門。") === -1) {
+        view.dialogue += "帳裡有人出計，未必要呢一扇門。";
+      }
+      if (revisitOpen) {
+        view.choices = (view.choices || []).concat([{
+          text: "留下糧，改日再訪",
+          effect: { food: -3 },
+          setFlags: ["zhuge_revisit_used"],
+          addRoster: [],
+          removeRoster: [],
+          nextEventId: "p2_revisit",
+          policyLabel: ""
+        }]);
+      }
+    }
+    if (event.id === "crisis_pay" && view.choices && view.choices[2]) {
+      if (jiangdongNow()) {
+        view.choices[2].text = "向江東求糧";
+        view.choices[2].afterLine = { who: "劉備", text: "向江東開口借糧。糧可解一時，只係個名會薄一截。" };
+      } else {
+        view.choices[2].text = "向劉琦求糧";
+        view.choices[2].afterLine = { who: "劉備", text: "向劉琦開口借糧。糧可解一時，只係個名會薄一截。" };
+      }
+    }
+    appendDeclareHold(view, event);
+    ensureStageHold(view, event);
+    applyFollowupView(view, event);
+    refreshHoldReady();
     return view;
+  }
+
+  function choiceListHasHold(list) {
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i] && list[i].hold) return true;
+    }
+    return false;
+  }
+
+  function authoredHoldChoice(event) {
+    var pools = [];
+    if (event.choices) pools.push(event.choices);
+    if (event.planExtras) pools.push(event.planExtras);
+    if (event.entryCheck && event.entryCheck.pass && event.entryCheck.pass.choices) {
+      pools.push(event.entryCheck.pass.choices);
+    }
+    var p;
+    var i;
+    for (p = 0; p < pools.length; p++) {
+      for (i = 0; i < pools[p].length; i++) {
+        if (pools[p][i] && pools[p][i].hold) return pools[p][i];
+      }
+    }
+    return null;
+  }
+
+  /* 第 4 章無論帳裡幾個軍師，硬守都要留喺選項裡。 */
+  function ensureStageHold(view, event) {
+    if (!event || event.id !== "p4_fazheng" || !view) return;
+    var choices = view.choices || [];
+    if (choiceListHasHold(choices)) return;
+    var authored = authoredHoldChoice(event);
+    if (!authored) return;
+    view.choices = choices.concat([resolveChoice(authored)]);
+  }
+
+  function appendDeclareHold(view, event) {
+    var allowed = { p2_ready: 1, p2_other: 1, p3_recruit: 1, p3_more: 1 };
+    if (!event || !allowed[event.id]) return;
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (state.flags.indexOf("xinye_qingxian") !== -1) return;
+    var who = livingAdvisorName();
+    if (!who) return;
+    var nextId = null;
+    if (event.id === "p2_other" || event.id === "p3_more") nextId = event.id === "p2_other" ? "p2_ready" : "p3_bowang";
+    if (event.id === "p3_recruit") nextId = "p3_bowang";
+    view.choices = (view.choices || []).concat([{
+      text: "同軍師講明：先把新野安頓好",
+      effect: {},
+      setFlags: [],
+      addRoster: [],
+      removeRoster: [],
+      nextEventId: nextId,
+      policy: { track: "qingxian", done: true, declare: true },
+      policyLabel: "準備・請賢完成",
+      afterLine: {
+        who: who,
+        text: "你講明要先安頓新野。請賢唔一定係草廬嗰一扇門。請賢呢一格，我認。"
+      }
+    }]);
   }
 
   /* 張飛已經唔喺，暗渡漢水改由玩家手上另一個武將帶百姓。 */
@@ -735,10 +1427,20 @@
     var i;
     for (i = 0; i < choices.length; i++) {
       var choice = choices[i];
+      if (choice && choice.need === "張飛" && state.flags.indexOf("fei_estranged") !== -1 && !choice.allowEstranged) continue;
       if (choice && choice.skipIfFlags && hasAllFlags(choice.skipIfFlags)) continue;
+      if (choice && choice.needFlags && !hasAllFlags(choice.needFlags)) continue;
+      if (choice && choice.hideFlags && hasAnyFlag(choice.hideFlags)) continue;
+      if (choice && typeof choice.anminBelow === "number" && (state.anminPoints || 0) >= choice.anminBelow) continue;
       next.push(choice);
     }
-    return next.length ? next : choices;
+    if (next.length) return next;
+    var gated = false;
+    for (i = 0; i < choices.length; i++) {
+      var item = choices[i];
+      if (item && (item.needFlags || item.hideFlags || typeof item.anminBelow === "number")) gated = true;
+    }
+    return gated ? [] : choices;
   }
 
   function noteXinyeHeld() {
@@ -767,8 +1469,9 @@
   function noteChapter(event) {
     if (!event || event.insert || typeof event.stage !== "number") return;
     if (state.seenStages.indexOf(event.stage) !== -1) return;
+    if (chargeChapterFood()) return;
     state.seenStages.push(event.stage);
-    state.notices.push({
+    state.notices.unshift({
       kind: "chapter",
       kicker: "進入章節",
       title: chapterWords(state.seenStages.length),
@@ -779,9 +1482,14 @@
   function presentEvent(event) {
     state.currentEvent = event || null;
     if (!event) return;
-    if (typeof event.stage === "number") state.period = event.stage;
+    if (typeof event.stage === "number" && !event.insert) state.period = event.stage;
     placeLord(event);
+    onFollowupEntry(event);
     noteChapter(event);
+    if (state.ending) {
+      state.currentEvent = null;
+      return;
+    }
     if (event.id === "p4_hold_win") noteXinyeHeld();
     if (event.id === "p4_stand") noteXinyeSacked();
     if (event.setControl) applyControl(event.setControl);
@@ -816,7 +1524,12 @@
       xinyeSacked: !!state.xinyeSacked,
       xinyeHeld: !!state.xinyeHeld,
       decoyLeader: state.decoyLeader || "",
-      lordName: state.lordName || ""
+      lordName: state.lordName || "",
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      pendingToasts: state.pendingToasts ? state.pendingToasts.slice() : [],
+      pendingEndingId: state.pendingEndingId || "",
+      saveSeq: saveSeq
     };
   }
 
@@ -846,6 +1559,12 @@
     state.xinyeHeld = !!saved.xinyeHeld;
     state.decoyLeader = saved.decoyLeader || "";
     state.lordName = saved.lordName || "";
+    state.anminPoints = saved.anminPoints || 0;
+    state.beizhanPoints = saved.beizhanPoints || 0;
+    state.pendingToasts = saved.pendingToasts ? saved.pendingToasts.slice() : [];
+    state.pendingEndingId = saved.pendingEndingId || "";
+    saveSeq = saved.saveSeq || 0;
+    saveCommit = false;
   }
 
   function resolveEnding(ending) {
@@ -924,7 +1643,74 @@
       type: unlockType,
       isNewUnlock: isNewUnlock
     };
+    completedRun = captureCompletedRun();
     state.currentEvent = null;
+    state.pendingEndingId = "";
+    saveCommit = false;
+    if (completedRun && window.GameStorage && typeof window.GameStorage.saveActiveRun === "function") {
+      try { window.GameStorage.saveActiveRun(completedRun); } catch (err) { return; }
+    }
+  }
+
+  /* 收科當刻寫低成個局，序號高過任何中途快照，舊檔唔可以再蓋過。 */
+  function captureCompletedRun() {
+    if (!state.factionId || !state.scenario || !state.ending || !state.currentEvent || !state.currentEvent.id) {
+      return null;
+    }
+    var data = {
+      version: 1,
+      factionId: state.factionId,
+      lordName: state.lordName || "",
+      stats: copyStats(state.stats),
+      flags: state.flags.slice(),
+      roster: state.roster.slice(),
+      historyIds: state.historyIds.slice(),
+      turnCount: state.turnCount,
+      currentEventId: state.currentEvent.id,
+      period: state.period,
+      entryResolved: copyMap(state.entryResolved),
+      pendingBios: [],
+      seenBios: state.seenBios.slice(),
+      fallen: state.fallen.slice(),
+      resumeEventId: "",
+      insertUsed: copyMap(state.insertUsed),
+      control: copyControl(state.control),
+      here: state.here || "",
+      mood: typeof state.mood === "number" ? state.mood : null,
+      notices: [],
+      seenStages: state.seenStages ? state.seenStages.slice() : [],
+      xinyeSacked: !!state.xinyeSacked,
+      xinyeHeld: !!state.xinyeHeld,
+      decoyLeader: state.decoyLeader || "",
+      chapterLabel: chapterWords(chapterIndex()),
+      periodName: periodName(),
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      completed: true,
+      ending: {
+        endingId: state.ending.endingId,
+        title: state.ending.title || "",
+        epithet: state.ending.epithet || "",
+        desc: state.ending.desc || "",
+        type: state.ending.type || ""
+      },
+      saveSeq: bumpSaveSeq()
+    };
+    return data;
+  }
+
+  function bumpSaveSeq() {
+    if (window.GameStorage && typeof window.GameStorage.nextSaveSeq === "function") {
+      try {
+        saveSeq = window.GameStorage.nextSaveSeq();
+        return saveSeq;
+      } catch (err) {
+        saveSeq += 1;
+        return saveSeq;
+      }
+    }
+    saveSeq += 1;
+    return saveSeq;
   }
 
   function findStoryEnding(id) {
@@ -1033,6 +1819,7 @@
     if (!hold) return false;
     var needed = hold.needFlags || [];
     if (!needed.length) return false;
+    if (!living("法正")) return false;
     return hasAllFlags(needed);
   }
 
@@ -1072,6 +1859,7 @@
   function applyDeath(choice, nextOverride) {
     if (!choice || !choice.deathTarget || typeof choice.deathChance !== "number") return null;
     var name = choice.deathTarget;
+    if (name === "張飛" && state.flags.indexOf("fei_estranged") !== -1) return null;
     if (state.fallen.indexOf(name) !== -1) return null;
     if (state.roster.indexOf(name) === -1) return null;
     if (Math.random() >= choice.deathChance) return null;
@@ -1131,8 +1919,46 @@
       control: copyControl(state.control),
       here: state.here || "",
       mood: typeof state.mood === "number" ? state.mood : null,
-      lordName: state.lordName || ""
+      lordName: state.lordName || "",
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      saveSeq: commitSaveSeq(),
+      toasts: takeToasts(),
+      peaks: peakLabels()
     };
+  }
+
+  function commitSaveSeq() {
+    if (!saveCommit || state.ending) {
+      saveCommit = false;
+      return saveSeq;
+    }
+    saveCommit = false;
+    if (window.GameStorage && typeof window.GameStorage.nextSaveSeq === "function") {
+      try {
+        saveSeq = window.GameStorage.nextSaveSeq();
+        return saveSeq;
+      } catch (err) {
+        saveSeq += 1;
+        return saveSeq;
+      }
+    }
+    saveSeq += 1;
+    return saveSeq;
+  }
+
+  function takeToasts() {
+    var list = state.pendingToasts ? state.pendingToasts.slice() : [];
+    state.pendingToasts = [];
+    return list;
+  }
+
+  function peakLabels() {
+    var labels = [];
+    if (pressureOn("people")) labels.push("百姓擁你");
+    if (pressureOn("food")) labels.push("糧足可戰");
+    if (pressureOn("prestige")) labels.push("威名過江");
+    return labels;
   }
 
   function cleanLordName(name) {
@@ -1159,6 +1985,7 @@
 
     var saved = checkpoint();
     state = createEmptyState();
+    completedRun = null;
     state.factionId = factionId;
     state.lordName = cleanLordName(lordName || (scenario && scenario.name));
     state.scenario = scenario;
@@ -1175,6 +2002,7 @@
       restore(saved);
       throw new Error("此主公劇本尚未設定事件。");
     }
+    saveCommit = true;
     presentEvent(state.currentEvent);
     return snapshot();
   }
@@ -1206,12 +2034,16 @@
       throw new Error("呢個選擇而家鎖住。");
     }
     var saved = checkpoint();
+    saveCommit = true;
     try {
       var nextOverride = null;
+      var holdOk = false;
+      refreshHoldReady();
       if (choice.hold) {
         if (holdSucceeds(choice.hold)) {
           nextOverride = choice.hold.success;
           addFlags(choice.hold.setFlags || ["held_xinye"]);
+          holdOk = true;
         } else if (choice.hold.fail) {
           nextOverride = choice.hold.fail;
         }
@@ -1219,6 +2051,8 @@
 
       applyEffect(choice.effect);
       if (typeof choice.setArmy === "number" && isFinite(choice.setArmy)) state.stats.army = choice.setArmy;
+      applyFoodRaid(choice);
+      applyPrestigePressure(choice);
 
       var burstKey = findBurstStat();
       if (burstKey) {
@@ -1229,14 +2063,36 @@
         return snapshot();
       }
 
-      /* 未爆表先夾回上限，供畫面顯示。判定本身用加總後嘅實際數值。 */
       clampStats();
+      noteThresholds();
       addFlags(choice.setFlags);
+      if (choice.reopenZhuge) reopenZhuge();
       if (choice.decoyLeader) state.decoyLeader = choice.decoyLeader;
-      applyHoldLine(choice);
+      applyPolicy(choice);
       changeRoster(choice.addRoster, choice.removeRoster);
       applyControl(choice.setControl);
       if (choice.setHere) state.here = choice.setHere;
+
+      if (state.currentEvent && state.currentEvent.id === "crisis_pay") {
+        removeFlags(["army_crisis_pending"]);
+        addFlags(["army_crisis_resolved"]);
+        if (choice.crisis === "granary") addFlags(["army_unpaid_risk"]);
+        unlockCatalog("army_100");
+        state.turnCount += 1;
+        rememberEvent("crisis_pay");
+        var resumed = resolveNextEvent(choice, null);
+        if (!resumed) {
+          settleFinalEnding();
+          return snapshot();
+        }
+        if (resumed.needsAdvisor && advisorCount() === 0) {
+          finishStory("liubei_no_advisor");
+          return snapshot();
+        }
+        pushAfterLine(choice);
+        presentEvent(resumed);
+        return snapshot();
+      }
 
       var deathNextId = applyDeath(choice, nextOverride);
       if (deathNextId === "__mood__") {
@@ -1253,18 +2109,61 @@
           return snapshot();
         }
         clampStats();
+        noteThresholds();
       }
 
       state.turnCount += 1;
       var answered = state.currentEvent;
       rememberEvent(answered && answered.id);
 
-      if (choice.endingId) {
+      if (choice.guanDecide) {
+        addFlags(["left_to_guan"]);
+        if (rageAtFeiOrZhao()) {
+          applyEffect({ prestige: 1 });
+          var rageBurst = findBurstStat();
+          if (rageBurst) {
+            var rageExtreme = (state.scenario.extremeEndings || {})[rageBurst];
+            if (!rageExtreme) throw new Error("找不到對應的極端結局。");
+            clampStats();
+            finishEnding(rageExtreme, rageExtreme.category || "extreme");
+            return snapshot();
+          }
+          clampStats();
+          pushAfterLine(choice);
+          presentEvent(findEventById("p14_fight"));
+          return snapshot();
+        }
+        applyEffect({ prestige: 1, people: 1 });
+        addFlags(["cao_released"]);
+        var releaseBurst = findBurstStat();
+        if (releaseBurst) {
+          var releaseExtreme = (state.scenario.extremeEndings || {})[releaseBurst];
+          if (!releaseExtreme) throw new Error("找不到對應的極端結局。");
+          clampStats();
+          finishEnding(releaseExtreme, releaseExtreme.category || "extreme");
+          return snapshot();
+        }
+        clampStats();
+        pushAfterLine(choice);
+        finishStory("liubei_huarong_release");
+        return snapshot();
+      }
+
+      if (choice.endingId && deathNextId) state.pendingEndingId = choice.endingId;
+      else if (choice.endingId) {
         var picked = findStoryEnding(choice.endingId);
         if (!picked) throw new Error("找不到本局結局。");
         picked = resolveEnding(picked);
         applyEndingState(picked);
         finishEnding(picked, picked.category || picked.type || "glory");
+        return snapshot();
+      }
+
+      if (answered && answered.id && answered.id.indexOf("die_") === 0 && state.pendingEndingId) {
+        var pendingId = state.pendingEndingId;
+        state.pendingEndingId = "";
+        pushAfterLine(choice);
+        finishStory(pendingId);
         return snapshot();
       }
 
@@ -1281,24 +2180,40 @@
         return snapshot();
       }
 
-      /* 插入只放喺兩期之間，唔好插喺「人殺到」同打法中間。 */
+      if (shouldArmyCrisis()) {
+        state.resumeEventId = nextEvent.id;
+        addFlags(["army_crisis_pending"]);
+        pushAfterLine(choice);
+        pushHoldNote(choice, holdOk);
+        presentEvent(findEventById("crisis_pay"));
+        return snapshot();
+      }
+
+      /* 插入只放喺兩期之間，唔好插喺「人殺到」同打法中間。危機場唔再抽插入。 */
       var betweenPeriods = nextEvent && isPeriodOpener(nextEvent) &&
-        answered && typeof answered.stage === "number" && answered.stage !== nextEvent.stage;
-      if (!forcedDeath && betweenPeriods && !state.insertUsed[answered.stage]) {
+        answered && answered.id !== "crisis_pay" &&
+        typeof answered.stage === "number" && answered.stage !== nextEvent.stage;
+      var followEntry = nextEvent && (nextEvent.id === "p14_order" || nextEvent.id === "p15_ash" || nextEvent.id === "p16_dawn");
+      if (!forcedDeath && betweenPeriods && !followEntry && !state.insertUsed[answered.stage]) {
         if (Math.random() < insertChance(answered.stage)) {
           var insert = pickInsert(answered.stage);
           if (insert) {
             state.insertUsed[answered.stage] = true;
             state.resumeEventId = nextEvent.id;
+            pushAfterLine(choice);
+            pushHoldNote(choice, holdOk);
             presentEvent(insert);
             return snapshot();
           }
         }
       }
 
+      pushAfterLine(choice);
+      pushHoldNote(choice, holdOk);
       presentEvent(nextEvent);
       return snapshot();
     } catch (err) {
+      saveCommit = false;
       restore(saved);
       throw err;
     }
@@ -1377,6 +2292,7 @@
 
   /* 打到一半可以閂頁。劇本本身唔存，返嚟用事件 id 揾返。 */
   function exportRun() {
+    if (state.ending && completedRun) return completedRun;
     if (!state.factionId || !state.scenario || state.ending || !state.currentEvent || !state.currentEvent.id) {
       return null;
     }
@@ -1406,7 +2322,11 @@
       xinyeHeld: !!state.xinyeHeld,
       decoyLeader: state.decoyLeader || "",
       chapterLabel: chapterWords(chapterIndex()),
-      periodName: periodName()
+      periodName: periodName(),
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      pendingEndingId: state.pendingEndingId || "",
+      saveSeq: saveSeq
     };
   }
 
@@ -1442,6 +2362,26 @@
     state.xinyeSacked = !!data.xinyeSacked;
     state.xinyeHeld = !!data.xinyeHeld;
     state.decoyLeader = typeof data.decoyLeader === "string" ? data.decoyLeader : "";
+    state.anminPoints = typeof data.anminPoints === "number" && isFinite(data.anminPoints) ? data.anminPoints : 0;
+    state.beizhanPoints = typeof data.beizhanPoints === "number" && isFinite(data.beizhanPoints) ? data.beizhanPoints : 0;
+    state.pendingEndingId = typeof data.pendingEndingId === "string" ? data.pendingEndingId : "";
+    saveSeq = typeof data.saveSeq === "number" && isFinite(data.saveSeq) ? data.saveSeq : 0;
+    saveCommit = false;
+    state.pendingToasts = [];
+    if (data.completed && data.ending && data.ending.endingId) {
+      state.ending = {
+        endingId: data.ending.endingId,
+        title: data.ending.title || "",
+        epithet: data.ending.epithet || "",
+        desc: data.ending.desc || "",
+        type: data.ending.type || "true",
+        isNewUnlock: false
+      };
+      completedRun = data;
+      state.currentEvent = data.currentEventId ? findEventById(data.currentEventId) : null;
+      return snapshot();
+    }
+    completedRun = null;
     state.currentEvent = findEventById(data.currentEventId);
     if (!state.currentEvent) {
       restore(saved);

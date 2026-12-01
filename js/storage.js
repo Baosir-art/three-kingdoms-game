@@ -7,6 +7,7 @@
   var FEEDBACK_KEY = "sanguo_feedback";
   var memoryStore = {};
   var storageDisabled = false;
+  var saveFloor = 0;
 
   function getLocalStorage() {
     try {
@@ -232,9 +233,23 @@
     }
   }
 
+  function rememberSaveSeq(seq) {
+    if (typeof seq === "number" && isFinite(seq) && seq > saveFloor) saveFloor = seq;
+  }
+
+  function nextSaveSeq() {
+    saveFloor += 1;
+    return saveFloor;
+  }
+
   function saveActiveRun(data) {
     try {
       if (!data || !data.factionId || !data.currentEventId) return;
+      var seq = typeof data.saveSeq === "number" && isFinite(data.saveSeq) ? data.saveSeq : 0;
+      var existing = readKey(RUN_KEY);
+      var existingSeq = existing && typeof existing.saveSeq === "number" && isFinite(existing.saveSeq) ? existing.saveSeq : 0;
+      if (seq < saveFloor || seq < existingSeq) return;
+      rememberSaveSeq(seq);
       writeKey(RUN_KEY, data);
     } catch (err) {
       return;
@@ -245,6 +260,7 @@
     try {
       var data = readKey(RUN_KEY);
       if (!data.factionId || !data.currentEventId) return null;
+      rememberSaveSeq(data.saveSeq);
       return data;
     } catch (err) {
       return null;
@@ -253,6 +269,7 @@
 
   function clearActiveRun() {
     try {
+      saveFloor += 1;
       removeKey(RUN_KEY);
     } catch (err) {
       return;
@@ -336,6 +353,7 @@
     saveActiveRun: saveActiveRun,
     loadActiveRun: loadActiveRun,
     clearActiveRun: clearActiveRun,
+    nextSaveSeq: nextSaveSeq,
     saveLastMark: saveLastMark,
     loadLastMark: loadLastMark,
     saveFeedback: saveFeedback

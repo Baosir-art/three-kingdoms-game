@@ -22,6 +22,21 @@
     if (extra.holdDone) choice.holdDone = true;
     if (typeof extra.setArmy === "number") choice.setArmy = extra.setArmy;
     if (extra.skipIfFlags) choice.skipIfFlags = extra.skipIfFlags;
+    if (extra.needFlags) choice.needFlags = extra.needFlags;
+    if (extra.hideFlags) choice.hideFlags = extra.hideFlags;
+    if (typeof extra.anminBelow === "number") choice.anminBelow = extra.anminBelow;
+    if (extra.policy) choice.policy = extra.policy;
+    if (extra.policyLabel) choice.policyLabel = extra.policyLabel;
+    if (extra.afterLine) choice.afterLine = extra.afterLine;
+    if (extra.guardGranary) choice.guardGranary = true;
+    if (extra.hardLine) choice.hardLine = extra.hardLine;
+    if (extra.crisis) choice.crisis = extra.crisis;
+    if (extra.reopenZhuge) choice.reopenZhuge = true;
+    if (extra.gateGroup) choice.gateGroup = extra.gateGroup;
+    if (extra.jlKind) choice.jlKind = extra.jlKind;
+    if (extra.deathRoll) choice.deathRoll = extra.deathRoll;
+    if (extra.guanDecide) choice.guanDecide = true;
+    if (extra.meet) choice.meet = extra.meet;
     if (extra.death && extra.death.name) {
       choice.deathChance = typeof extra.death.chance === "number" ? extra.death.chance : 0.1;
       choice.deathTarget = extra.death.name;
@@ -70,6 +85,7 @@
       addRoster: extra.add || [],
       removeRoster: extra.remove || []
     };
+    if (extra.lock) alt.lock = true;
     if (extra.death) alt.death = extra.death;
     if (extra.hold) alt.hold = extra.hold;
     if (extra.need) alt.need = extra.need;
@@ -87,32 +103,63 @@
     setFlags: ["held_xinye"]
   };
 
-  var army0 = { id: "liubei_army_0", category: "death", title: "全軍覆沒", epithet: "帶隊去旅行，全團失蹤一個都冇返", desc: "兵打到一個人都冇剩。未見到赤壁火光，你已經死喺亂軍入面。" };
-  var army100 = { id: "liubei_army_100", category: "death", title: "軍餉崩潰", desc: "兵多到八萬，船未開出江夏，糧餉先爆。自己人嘈完，仗就打唔成。" };
-  var people0 = { id: "liubei_people_0", category: "death", title: "百姓散晒", epithet: "使君嗌到聲沙，啲街坊一早走清光", desc: "街坊唔再跟你走。長坂同江夏都冇人幫你擋，隊伍自己散。" };
+  var army0 = { id: "liubei_army_0", category: "death", title: "全軍覆沒", epithet: "未見火光，全軍已盡", desc: "兵打到一個人都冇剩。未見到赤壁火光，你已經死喺亂軍入面。" };
+  var army100 = { id: "liubei_army_100", category: "death", title: "軍餉崩潰", epithet: "人多過糧，未開戰自己先散", desc: "兵多到八萬，船未開出江夏，糧餉先爆。自己人嘈完，仗就打唔成。" };
+  var people0 = { id: "liubei_people_0", category: "death", title: "百姓散晒", epithet: "使君再喚，街坊已經走清", desc: "街坊唔再跟你走。長坂同江夏都冇人幫你擋，隊伍自己散。" };
   var people100 = { id: "liubei_people_100", category: "glory", title: "百姓擁你", epithet: "一槍未開，班街坊夾硬推你做大佬", desc: "逃難嘅人都肯叫你一聲使君。未打赤壁，民心已經幫你站穩江夏。" };
-  var food0 = { id: "liubei_food_0", category: "death", title: "糧盡兵散", desc: "飯都冇得食，軍隊自己散。赤壁未開打，你已經輸喺糧倉。" };
-  var food100 = { id: "liubei_food_100", category: "glory", title: "糧足可戰", desc: "糧倉滿到可以開船。你用米同乾糧撐住聯軍，先有資格談火攻。" };
-  var prestige0 = { id: "liubei_prestige_0", category: "death", title: "威望墜地", desc: "江東唔信你，舊部都唔想再聽令。名一臭，赤壁就冇你份。" };
-  var prestige100 = { id: "liubei_prestige_100", category: "glory", title: "威名過江", desc: "個名過咗江。孫權肯見你，曹操都要多派探子，呢份威望就係你嘅本錢。" };
+  var food0 = { id: "liubei_food_0", category: "death", title: "糧盡兵散", epithet: "倉空之後，軍未動已散", desc: "飯都冇得食，軍隊自己散。赤壁未開打，你已經輸喺糧倉。" };
+  var food100 = { id: "liubei_food_100", category: "glory", title: "糧足可戰", epithet: "米夠開船，敵我都睇住你嘅倉", desc: "糧倉滿到可以開船。你用米同乾糧撐住聯軍，先有資格談火攻。" };
+  var prestige0 = { id: "liubei_prestige_0", category: "death", title: "威望墜地", epithet: "名一臭，江東同舊部都唔再聽", desc: "江東唔信你，舊部都唔想再聽令。名一臭，赤壁就冇你份。" };
+  var prestige100 = { id: "liubei_prestige_100", category: "glory", title: "威名過江", epithet: "個名過咗江，亦招來更多探子", desc: "個名過咗江。孫權肯見你，曹操都要多派探子，呢份威望就係你嘅本錢。" };
   var eastWind = { id: "liubei_east_wind", category: "glory", title: "借東風火攻破曹", epithet: "借刀放火界KOL", desc: "東風一到，火船貼住連環。曹營燒成一條火龍，你同江東一齊睇住北軍崩潰。", requireFlags: ["claimed_fire"] };
   var raid = { id: "liubei_raid", category: "glory", title: "赤壁奇襲大勝", epithet: "正經仗唔打，專做偷米老鼠", desc: "你揀咗夜襲烏林，唔同人硬碰硬。糧營先亂，曹軍自己踩自己，赤壁以奇襲收科。", requireFlags: ["claimed_raid"] };
-  var retreat = { id: "liubei_retreat", category: "death", title: "兵敗退守江夏", epithet: "火屎都未焫親，自己縮返入龜殼先", desc: "江上頂唔住。你帶住殘兵退返江夏，城門還開，但赤壁呢一仗你輸咗。", requireFlags: ["fell_back"] };
-  var deathBattle = { id: "liubei_death_battle", category: "death", title: "戰死沙場", epithet: "隻船都未入水，你先企喺船頭做烈士", desc: "你衝入火海唔再退。船沉之前，軍中都見到你仲企喺船頭。", requireFlags: ["died_fighting"] };
+  var retreat = { id: "liubei_retreat", category: "death", title: "兵敗退守江夏", epithet: "江上未守住，只保得返城門", desc: "江上頂唔住。你帶住殘兵退返江夏，城門還開，但赤壁呢一仗你輸咗。", requireFlags: ["fell_back"] };
+  var deathBattle = { id: "liubei_death_battle", category: "death", title: "戰死沙場", epithet: "船未回岸，人已留喺火裡", desc: "你衝入火海唔再退。船沉之前，軍中都見到你仲企喺船頭。", requireFlags: ["died_fighting"] };
   var truth = { id: "liubei_true", category: "glory", title: "江面未分勝負", epithet: "踢完半場當完場，自己吹雞收工", desc: "火光停咗，兩邊都未追盡。你仲守住江夏，赤壁只係打完上半場。" };
-  var noAdvisor = { id: "liubei_no_advisor", category: "death", title: "冇軍師敗亡", epithet: "成個營帳冇個有腦，未開波已經玩完", desc: "帳裡一個能出計嘅人都冇。仗一開，令出唔到，前軍自己亂。未見到赤壁火，你已經敗喺冇人獻策。" };
-  var moodBreak = { id: "liubei_mood_break", category: "death", title: "情緒崩潰", epithet: "啲兄弟死得太快，連柯打都未切得切", desc: "關羽、張飛、趙雲倒得太密。你企喺營中，令都下唔出。呢仗唔再係打仗，係你自己先崩。" };
-  var griefEnd = { id: "liubei_grief", category: "death", title: "悲憤失算", epithet: "仇都未報到，自己先排隊去送頭", desc: "兄弟嘅血未乾，你就揮軍衝出去。曹軍等緊呢一下。你輸喺自己嘅怒，唔係輸喺兵力。" };
+  var noAdvisor = { id: "liubei_no_advisor", category: "death", title: "冇軍師敗亡", epithet: "帳裡冇人出計，令未出已亂", desc: "帳裡一個能出計嘅人都冇。仗一開，令出唔到，前軍自己亂。未見到赤壁火，你已經敗喺冇人獻策。" };
+  var moodBreak = { id: "liubei_mood_break", category: "death", title: "情緒崩潰", epithet: "兄弟倒得太密，令下唔出", desc: "關羽、張飛、趙雲倒得太密。你企喺營中，令都下唔出。呢仗唔再係打仗，係你自己先崩。" };
+  var griefEnd = { id: "liubei_grief", category: "death", title: "悲憤失算", epithet: "血未乾就衝出去，輸喺怒", desc: "兄弟嘅血未乾，你就揮軍衝出去。曹軍等緊呢一下。你輸喺自己嘅怒，唔係輸喺兵力。" };
   var warlord = { id: "liubei_warlord", category: "path", title: "西南軍閥", epithet: "仁義道德派完街坊，轉頭西南做土皇帝", desc: "你同張飛講明：佢帶十萬人向東南引開曹操，之後返到江陵。你佔住江陵同武陵，沙摩柯嘅人跟住你。曹操後路一斷就崩，周瑜喺江上收成。東吳同你翻臉。你守住西南，靠結拜同刀，兄弟仲喺你身邊。", addRoster: ["張飛"] };
-  var liedBrother = { id: "liubei_lied_brother", category: "path", title: "兄弟唔認", epithet: "十萬人肉盾牌，細佬永遠最後一個知", desc: "你冇同張飛講穿，只話去江夏就有糧。十萬人被衝散之後，佢先知自己係餌。江陵同武陵你守住，曹操崩咗，東吳同你翻臉。張飛人未死，但唔再入你帳，亦唔再叫你大哥。" };
-  var wuxiGrudge = { id: "liubei_wuxi_grudge", category: "path", title: "五溪記仇", epithet: "水浸眼眉唔救人，趁機打劫人哋米缸", desc: "你趁山洪搶過五溪嘅倉。沙摩柯帶你打下江陵，事後帶人返山，武陵唔再歸你。江陵你守住，曹操後路斷咗，東吳同你翻臉。你喺江陵做西南一邊嘅主，五溪記仇。", addRoster: ["張飛"], removeRoster: ["沙摩柯"], setControl: { wuling: "man" }, removeIfFlags: [{ flags: ["lied_to_people"], names: ["張飛"] }] };
-  var emptyHands = { id: "liubei_empty_hands", category: "death", title: "兩頭落空", epithet: "後路斷晒，間屋仲要係租返嚟", desc: "你斷過曹操嘅糧，但江陵你冇守住。百姓已經散，東吳亦唔再當你係盟友。你退回武陵山裡，只剩蠻兵，同一個臭咗嘅名。" };
-  var cityFire = { id: "liubei_city_fire", category: "glory", title: "帶城破曹", epithet: "屋企火燭都未救，走去幫人點火頭", desc: "新野仲係你嘅。你帶住自己座城嘅米同兵上聯盟嘅船。東風一到，火船貼住連環，曹營燒成一條火龍。你同江東一齊睇住北軍崩潰，之後你返到自己嘅城。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var liedBrother = { id: "liubei_lied_brother", category: "path", title: "兄弟唔認", epithet: "十萬人作餌，細佬最後一個知", desc: "你冇同張飛講穿，只話去江夏就有糧。十萬人被衝散之後，佢先知自己係餌。江陵同武陵你守住，曹操崩咗，東吳同你翻臉。張飛人未死，但唔再入你帳，亦唔再叫你大哥。" };
+  var wuxiGrudge = { id: "liubei_wuxi_grudge", category: "path", title: "五溪記仇", epithet: "趁山洪搶倉，五溪過後記仇", desc: "你趁山洪搶過五溪嘅倉。沙摩柯帶你打下江陵，事後帶人返山，武陵唔再歸你。江陵你守住，曹操後路斷咗，東吳同你翻臉。你喺江陵做西南一邊嘅主，五溪記仇。", addRoster: ["張飛"], removeRoster: ["沙摩柯"], setControl: { wuling: "man" }, removeIfFlags: [{ flags: ["lied_to_people"], names: ["張飛"] }] };
+  var emptyHands = { id: "liubei_empty_hands", category: "death", title: "兩頭落空", epithet: "兩頭都空，只剩山裡一個臭名", desc: "你斷過曹操嘅糧，但江陵你冇守住。百姓已經散，東吳亦唔再當你係盟友。你退回武陵山裡，只剩蠻兵，同一個臭咗嘅名。" };
+  var cityFire = { id: "liubei_city_fire", category: "glory", title: "帶城破曹", epithet: "城還在，江上照樣做借刀放火界KOL", desc: "新野仲係你嘅。你帶住自己座城嘅米同兵上聯盟嘅船。東風一到，火船貼住連環，曹營燒成一條火龍。你同江東一齊睇住北軍崩潰，之後你返到自己嘅城。", setHere: "xinye", setControl: { xinye: "liubei" } };
   var cityRaid = { id: "liubei_city_raid", category: "glory", title: "帶城夜襲", epithet: "個竇都未穿，半夜先去偷人飯盒", desc: "新野仲係你嘅。你帶住自己嘅兵夜襲烏林，糧營先亂，曹軍自己踩自己。赤壁以奇襲收科。仗打完，你仲有座城可以返。", setHere: "xinye", setControl: { xinye: "liubei" } };
   var cityRetreat = { id: "liubei_city_retreat", category: "death", title: "城還在", epithet: "輸到甩褲返屋企，塊招牌仲死頂掛喺度", desc: "江上頂唔住。你帶住殘兵退返新野。赤壁呢一仗你輸咗，城門還開，新野仲係你嘅。", setHere: "xinye", setControl: { xinye: "liubei", chibi: "cao" } };
   eastWind.alts = [{ flags: ["held_xinye"], id: "liubei_city_fire" }];
   raid.alts = [{ flags: ["held_xinye"], id: "liubei_city_raid" }];
   retreat.alts = [{ flags: ["held_xinye"], id: "liubei_city_retreat" }];
+  var cityTrue = { id: "liubei_city_true", category: "glory", title: "帶城未分勝負", epithet: "兩座城都未穿，半場仲吹唔成雞", desc: "新野仲係你嘅。火光停咗，兩邊都未追盡。你仲守住江夏，亦守住自己座城。赤壁只係打完上半場。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var huarongRelease = { id: "liubei_huarong_release", category: "path", title: "華容放曹", epithet: "狹路放過，把人送還北地", desc: "華容泥路截住曹操殘軍。你下令放行。關羽若在，收刀讓路；張飛若在，記呢一筆。曹操沒入北路。江上已破過曹軍，狹路卻把人送還。孫劉尚未為呢一座城翻臉，南郡一路，尚未寫入。", setHere: "huarong", setControl: { huarong: "cao" } };
+  var cityHuarongRelease = { id: "liubei_city_huarong_release", category: "path", title: "華容放曹", epithet: "城還在，狹路卻把人放走", desc: "新野仲係你嘅。華容泥路截住曹操殘軍。你下令放行。關羽若在，收刀讓路；張飛若在，記呢一筆。曹操沒入北路。江上已破過曹軍，狹路卻把人送還。孫劉尚未為呢一座城翻臉，南郡一路，尚未寫入。", setHere: "xinye", setControl: { xinye: "liubei", huarong: "cao" } };
+  var huarongSlay = { id: "liubei_huarong_slay", category: "glory", title: "華容誅曹", epithet: "火未熄透，狹路先送終", desc: "華容泥路裡，你沒有放人。曹操倒在窄路，殘騎散盡。江上破軍之後，北軍再無呢一個主。聯盟未破，地圖卻已經唔再係舊時嗰盤。往後尚未寫入。", setControl: { huarong: "liubei" } };
+  var cityHuarongSlay = { id: "liubei_city_huarong_slay", category: "glory", title: "華容誅曹", epithet: "城還在，華容唔再留人", desc: "新野仲係你嘅。華容泥路裡，你沒有放人。曹操倒在窄路，殘騎散盡。江上破軍之後，北軍再無呢一個主。聯盟未破，地圖卻已經唔再係舊時嗰盤。往後尚未寫入。", setHere: "xinye", setControl: { xinye: "liubei", huarong: "liubei" } };
+  var huarongCapture = { id: "liubei_huarong_capture", category: "glory", title: "華容擒曹", epithet: "泥路一索，把奸雄縛返營", desc: "你要嘅唔係放，亦唔止係斬。華容窄路裡，曹操被縛住，再講唔出第二句求饒。人在你營，北軍群龍無首。江上嘅火之後，呢一索改咗往後所有帳。往後尚未寫入。" };
+  var cityHuarongCapture = { id: "liubei_city_huarong_capture", category: "glory", title: "華容擒曹", epithet: "城還在，營裡多囚一個", desc: "新野仲係你嘅。你要嘅唔係放，亦唔止係斬。華容窄路裡，曹操被縛住，再講唔出第二句求饒。人在你營，北軍群龍無首。江上嘅火之後，呢一索改咗往後所有帳。往後尚未寫入。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var huarongFled = { id: "liubei_huarong_fled", category: "path", title: "華容走脫", epithet: "要殺嘅人，喺泥裡走甩咗", desc: "你在華容下令動手，泥路一亂，曹操沒入北林。放，你冇放；斬，你亦未斬到。江上已經打過一仗，狹路卻交白卷。南郡一路，尚未寫入。" };
+  var cityHuarongFled = { id: "liubei_city_huarong_fled", category: "path", title: "華容走脫", epithet: "城還在，該截嘅人截唔住", desc: "新野仲係你嘅。你在華容下令動手，泥路一亂，曹操沒入北林。放，你冇放；斬，你亦未斬到。江上已經打過一仗，狹路卻交白卷。南郡一路，尚未寫入。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  huarongRelease.alts = [{ flags: ["held_xinye"], id: "liubei_city_huarong_release" }];
+  huarongSlay.alts = [{ flags: ["held_xinye"], id: "liubei_city_huarong_slay" }];
+  huarongCapture.alts = [{ flags: ["held_xinye"], id: "liubei_city_huarong_capture" }];
+  huarongFled.alts = [{ flags: ["held_xinye"], id: "liubei_city_huarong_fled" }];
+  var trueHold = { id: "liubei_true_hold", category: "path", title: "江夏還在，南北未分", epithet: "江上未分，先守住眼前呢座城", desc: "你沒有再出江。周瑜沒有再同你一齊把仗打完。曹軍仍在北岸收攏，江夏城門還開。兩邊都未追盡。赤壁呢一仗，到此仍係上半場。", setHere: "jiangxia" };
+  var cityTrueHold = { id: "liubei_city_true_hold", category: "path", title: "兩城還在，江上未分", epithet: "屋企同江夏都在，仗卻未完", desc: "新野仲係你嘅。你守住江夏，亦守住自己座城，沒有再出江把未完嘅仗打穿。北軍未潰，東吳未再同你把江上收成。赤壁只係打完上半場，兩座城卻都還在。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var trueRift = { id: "liubei_true_rift", category: "path", title: "盟未破，心先涼", epithet: "聯軍二字仲掛住，帳裡已經各坐各", desc: "江上未分勝負。你沒有同東吳再強求出江，兩邊各守各岸。周瑜不再把你當完場盟友。你守住江夏，北軍仍在對面。盟旗未撕，往後各行各路。", setHere: "jiangxia" };
+  var cityTrueRift = { id: "liubei_city_true_rift", category: "path", title: "兩城還在，盟心已涼", epithet: "城門各自守，聯軍只剩一個名", desc: "新野仲係你嘅。江上未分勝負，你同東吳各守各岸，不再強求一齊打。你守住江夏，亦守住自己座城。北軍未潰。盟旗未撕，往後各行各路。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var truePress = { id: "liubei_true_press", category: "path", title: "再出江，仍然未分", epithet: "第二場都未打完，兩邊又收兵", desc: "你再出江打過一場。船一交手，兩邊都有損傷。曹軍仍未潰，東吳亦未再讓你做主。你收兵回江夏，城門還開，勝負仍然未定。", setHere: "jiangxia" };
+  var cityTruePress = { id: "liubei_city_true_press", category: "path", title: "再出江，兩城仍在", epithet: "第二場未完，屋企門還沒關", desc: "新野仲係你嘅。你再出江打過一場，兩邊都有損傷，曹軍仍未潰。你收兵回來，江夏同新野都還在。勝負仍然未定。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  var trueGain = { id: "liubei_true_press_gain", category: "glory", title: "再迫一程，南北仍在", epithet: "火未燒盡，又撞多一場先收", desc: "你再出江，迫近北岸又撞過一回。對岸沒有潰，可係亦知你不是收工嗰種人。東吳在側，未必把功記在你身上。江夏還在，勝負仍未寫死，可係呢一場你沒有先退。", setHere: "jiangxia" };
+  var cityTrueGain = { id: "liubei_city_true_press_gain", category: "glory", title: "再迫一程，兩城仍在", epithet: "又撞一場，屋企火燭都未救完", desc: "新野仲係你嘅。你再出江，迫近北岸又撞過一回。對岸沒有潰，你亦沒有先退。江夏同新野都還在。勝負仍未寫死，可係兩座城都沒有丟在呢一場。", setHere: "xinye", setControl: { xinye: "liubei" } };
+  trueHold.alts = [{ flags: ["held_xinye"], id: "liubei_city_true_hold" }];
+  trueRift.alts = [{ flags: ["held_xinye"], id: "liubei_city_true_rift" }];
+  truePress.alts = [{ flags: ["held_xinye"], id: "liubei_city_true_press" }];
+  trueGain.alts = [{ flags: ["held_xinye"], id: "liubei_city_true_press_gain" }];
+  var jlStand = { id: "liubei_jl_stand", category: "path", title: "江陵還在，城頭無盟", epithet: "東吳要城，城門當面回咗一句唔", desc: "東吳來索江陵，你沒有交城。城下打過或守過，對方退了一程。周瑜仍不認你這座城，北面一時未再壓大軍。江陵還在你手上。盟已經沒有。你不是回到佔領當天那一句「西南軍閥」——你係由守城，走到斷盟之後，把城再守住一場。", setHere: "jiangling" };
+  var jlTruce = { id: "liubei_jl_truce", category: "path", title: "城下暫和", epithet: "城門未開，亦未再動手", desc: "東吳兵臨城下。你沒有交城，亦沒有把仗打穿。兩邊先各退一箭之地。江陵仍是你的，倉或曾分開一截米，盟卻沒有回來。城下這一份安靜，只係暫時。", setHere: "jiangling" };
+  var jlFeiLeave = { id: "liubei_jl_fei_leave", category: "path", title: "城在人走", epithet: "城守住咗，細佬卻不再回頭", desc: "江陵你守住，東吳未必破門。張飛終於離開城門，不再入你帳，亦不再在這支軍裡。當日十萬人那一筆，沒有因為你佔住城就勾銷，而家連人亦沒有留下。結拜到此已盡。城還在，只係帳裡再沒有細佬。", setHere: "jiangling", removeRoster: ["張飛"] };
+  var jlWuxiStill = { id: "liubei_jl_wuxi_still", category: "path", title: "武陵一山之隔", epithet: "五溪記仇未消，江陵獨自守", desc: "沙摩柯沒有回來。武陵不歸你，五溪記仇未消。你擋過東吳一程，江陵還在，山界那一側卻始終不是自己人。你在江陵做一邊的主，背後是一層未合的傷口。", setHere: "jiangling", setControl: { wuling: "man" } };
+  var jlWuxiEase = { id: "liubei_jl_wuxi_ease", category: "path", title: "記仇未消，刀暫時未出", epithet: "倉搶過，鹽同鐵先送返一截", desc: "你沒有當五溪已經算完。鹽鐵送上山，沙摩柯沒有立刻回來，武陵亦沒有歸你。可係山路暫時冇夜襲。江陵你守住，東吳亦未破門。記仇未消，刀暫時未出。", setHere: "jiangling", setControl: { wuling: "man" } };
+  var jlFall = { id: "liubei_jl_fall", category: "death", title: "江陵不守", epithet: "搶來的城，守不住第二場", desc: "東吳兵抵城下。糧或者門撐不住，江陵不再是你的。你曾斷過曹操的後路，亦同東吳翻過臉，而家連腳下呢座城都沒有了。武陵若本就不歸你，山亦不是退路；若武陵仍在，你也只是從一座守不住的城向外走。", setControl: { jiangling: "sun" } };
   warlord.alts = [
     { flags: ["robbed_tribe"], id: "liubei_wuxi_grudge" },
     { flags: ["lied_to_people"], id: "liubei_lied_brother" }
@@ -138,6 +185,30 @@
   }
 
   var inserts = [
+    {
+      id: "crisis_pay",
+      stage: 0,
+      insert: true,
+      requireFlags: ["army_crisis_pending"],
+      character: "劉備",
+      title: "軍餉告急",
+      dialogue: "兵已經多到八萬。船未開，營裡先為糧餉嘈。再養落去，未見曹軍，自己人先散。你可以裁兵就糧、開倉硬養，或者開口求糧。開倉若糧不夠，會即時散。",
+      choices: [
+        opt("裁兵就糧", { food: 6, people: -2, prestige: -1 }, null, {
+          setArmy: 50000,
+          crisis: "cut",
+          afterLine: { who: "劉備", text: "兵裁到還打得住。糧鬆返嚟，只係街坊同個名會記呢一刀。" }
+        }),
+        opt("開倉硬養", { food: -12, people: 1 }, null, {
+          crisis: "granary",
+          afterLine: { who: "劉備", text: "倉打開就養呢一場。糧若見底，人就即散；養得住，下一程仲要再燒倉。" }
+        }),
+        opt("向劉琦求糧", { prestige: -3, food: 8 }, null, {
+          crisis: "beg",
+          afterLine: { who: "劉備", text: "向劉琦開口借糧。糧可解一時，只係個名會薄一截。" }
+        })
+      ]
+    },
     {
       id: "ins1_zhou",
       stage: 1,
@@ -182,7 +253,13 @@
       dialogue: "市集有人話你請唔到臥龍。你可以出面講清楚，或者由得佢哋講。",
       choices: [
         opt("出面講清楚你嘅路", { people: 1 }, null),
-        opt("由得佢哋講，你去忙", { food: 1 }, null)
+        opt("由得佢哋講，你去忙", { food: 1 }, null),
+        opt("而家補安民，把榜同稅補返", { food: -2 }, null, {
+          anminBelow: 2,
+          policy: { track: "anmin", delta: 1 },
+          policyLabel: "準備・安民 +1",
+          afterLine: { who: "劉備", text: "榜同稅而家先補，係慢咗一拍。街坊未必即刻改口，但安民仲補得返。" }
+        })
       ]
     },
     {
@@ -422,7 +499,7 @@
     name: "劉備",
     faction: "蜀",
     title: "落難皇叔",
-    armyScale: { max: 80000 },
+    armyScale: { max: 80000, segments: [8000, 20000, 50000, 80000] },
     initialStats: { army: 3000, people: 50, food: 50, prestige: 50 },
     initialMood: 100,
     initialRoster: ["關羽", "張飛", "趙雲"],
@@ -446,6 +523,7 @@
       { id: "wancheng", name: "宛城", area: "中原", owner: "cao", x: 455, y: 200, blurb: "南陽要衝。曹操南下新野，就係由呢度壓落。" },
       { id: "xinye", name: "新野", area: "荊北", owner: "liubei", x: 478, y: 286, blurb: "你而家嘅落腳點。城細，係劉表畀你嘅第一塊地。" },
       { id: "fancheng", name: "樊城", area: "荊北", owner: "liubiao", x: 378, y: 318, blurb: "襄陽對岸。你出兵幫到佢，呢點先會寫你個名。" },
+      { id: "huarong", name: "華容", area: "荊北", owner: "contested", x: 560, y: 340, blurb: "窄路、泥濘。江上敗咗，北軍若要撤，多行呢條小道。" },
       { id: "xiangyang", name: "襄陽", area: "荊襄", owner: "liubiao", x: 328, y: 372, blurb: "荊州北大城。劉表、劉琮做主，城門唔係時時開。" },
       { id: "hanshui", name: "漢津", area: "漢水", owner: "liubiao", x: 240, y: 360, blurb: "漢水支流淺灘。大軍行唔到，熄燈嘅精騎可以摸黑西去。" },
       { id: "jingshan", name: "荊山", area: "荊西", owner: "contested", x: 468, y: 498, blurb: "襄陽同武陵之間嘅山。路窄到要牽馬，林密到旌旗都展開唔到。" },
@@ -491,27 +569,31 @@
       { stage: 10, name: "赤壁之戰", startEventId: "p10_battle", here: "chibi" },
       { stage: 11, name: "暗渡漢水", startEventId: "p11_split", here: "xiangyang" },
       { stage: 12, name: "武陵收蠻", startEventId: "p12_arrive", here: "wuling" },
-      { stage: 13, name: "突襲江陵", startEventId: "p13_news", here: "wuling" }
+      { stage: 13, name: "突襲江陵", startEventId: "p13_news", here: "wuling" },
+      { stage: 14, name: "華容道", heldName: "帶城追至華容", startEventId: "p14_order", here: "huarong" },
+      { stage: 15, name: "江面未收", startEventId: "p15_ash", here: "jiangxia" },
+      { stage: 16, name: "江陵斷盟", startEventId: "p16_dawn", here: "jiangling" }
     ],
     bios: {
-      "關羽": { name: "關羽", role: "武將", portrait: "assets/關羽.JPG", birthplace: "河東解縣", background: "賣棗出身，同你同張飛結拜。由涿郡跟到新野，刀都未放下。", personality: "傲、重義。最憎人背後話佢，對自己人可以忍。" },
-      "張飛": { name: "張飛", role: "武將", portrait: "assets/張飛.JPG", birthplace: "涿郡", background: "賣酒屠戶出身，把聲音大過鼓。衝陣永遠排第一。", personality: "直腸直肚。對兄弟真心，一發起上嚟連你都要拉住。" },
-      "趙雲": { name: "趙雲", role: "武將", portrait: "assets/趙雲.JPG", birthplace: "常山真定", background: "本來喺公孫瓚手下，後來睇中你先跟過嚟。衝陣係為護人。", personality: "穩陣、乾淨。唔肯用百姓擋刀。" },
-      "諸葛亮": { name: "諸葛亮", role: "軍師", portrait: "assets/諸葛亮.JPG", birthplace: "琅琊陽都", background: "避亂去荊州種田，人叫佢臥龍。未出山已經有人話佢睇得透三分。", personality: "腦轉得快，說話直接。你夠誠意先肯落場。" },
-      "徐庶": { name: "徐庶", role: "軍師", portrait: "assets/徐庶.JPG", birthplace: "潁川", background: "後生時喺江湖打滾，後來先讀書。人稱單福，識兵亦識做人。", personality: "講義氣。一講到阿媽同舊交情就軟，軍令就唔會亂。" },
-      "司馬徽": { name: "司馬徽", role: "軍師", portrait: "assets/司馬徽.JPG", birthplace: "潁川陽翟", background: "人稱水鏡，隱喺荊州識人。臥龍、鳳雛都係佢講出口。", personality: "說話留半句。你問一句，佢先肯再講多半句。" },
-      "龐統": { name: "龐統", role: "軍師", portrait: "assets/龐統.JPG", birthplace: "襄陽", background: "水鏡話佢係鳳雛。樣貌普通，所以好多人第一眼睇走寶。", personality: "計謀狠、性子直。最憎人只睇樣。" },
-      "法正": { name: "法正", role: "軍師", portrait: "assets/法正.JPG", birthplace: "扶風郿縣", background: "益州來嘅謀士，對城門同人情都熟，想搵個肯信佢嘅主。", personality: "有仇必報，計策偏陰。你信佢，佢就幫你開路。" },
-      "張遼": { name: "張遼", role: "武將", portrait: "assets/張遼.JPG", birthplace: "雁門馬邑", background: "曹操手下大將，打過好多場硬仗。敵人聽到個名都會停一停。", personality: "戰場清醒。唔食空話，但食誠意同勝算。" },
+      "劉備": { name: "劉備", role: "主公", portrait: "assets/portraits/劉備.webp" },
+      "關羽": { name: "關羽", role: "武將", portrait: "assets/portraits/關羽.webp", birthplace: "河東解縣", background: "賣棗出身，同你同張飛結拜。由涿郡跟到新野，刀都未放下。", personality: "傲、重義。最憎人背後話佢，對自己人可以忍。" },
+      "張飛": { name: "張飛", role: "武將", portrait: "assets/portraits/張飛.webp", birthplace: "涿郡", background: "賣酒屠戶出身，把聲音大過鼓。衝陣永遠排第一。", personality: "直腸直肚。對兄弟真心，一發起上嚟連你都要拉住。" },
+      "趙雲": { name: "趙雲", role: "武將", portrait: "assets/portraits/趙雲.webp", birthplace: "常山真定", background: "本來喺公孫瓚手下，後來睇中你先跟過嚟。衝陣係為護人。", personality: "穩陣、乾淨。唔肯用百姓擋刀。" },
+      "諸葛亮": { name: "諸葛亮", role: "軍師", portrait: "assets/portraits/諸葛亮.webp", birthplace: "琅琊陽都", background: "避亂去荊州種田，人叫佢臥龍。未出山已經有人話佢睇得透三分。", personality: "腦轉得快，說話直接。你夠誠意先肯落場。" },
+      "徐庶": { name: "徐庶", role: "軍師", portrait: "assets/portraits/徐庶.webp", birthplace: "潁川", background: "後生時喺江湖打滾，後來先讀書。人稱單福，識兵亦識做人。", personality: "講義氣。一講到阿媽同舊交情就軟，軍令就唔會亂。" },
+      "司馬徽": { name: "司馬徽", role: "軍師", portrait: "assets/portraits/司馬徽.webp", birthplace: "潁川陽翟", background: "人稱水鏡，隱喺荊州識人。臥龍、鳳雛都係佢講出口。", personality: "說話留半句。你問一句，佢先肯再講多半句。" },
+      "龐統": { name: "龐統", role: "軍師", portrait: "assets/portraits/龐統.webp", birthplace: "襄陽", background: "水鏡話佢係鳳雛。樣貌普通，所以好多人第一眼睇走寶。", personality: "計謀狠、性子直。最憎人只睇樣。" },
+      "法正": { name: "法正", role: "軍師", portrait: "assets/portraits/法正.webp", birthplace: "扶風郿縣", background: "益州來嘅謀士，對城門同人情都熟，想搵個肯信佢嘅主。", personality: "有仇必報，計策偏陰。你信佢，佢就幫你開路。" },
+      "張遼": { name: "張遼", role: "武將", portrait: "assets/portraits/張遼.webp", birthplace: "雁門馬邑", background: "曹操手下大將，打過好多場硬仗。敵人聽到個名都會停一停。", personality: "戰場清醒。唔食空話，但食誠意同勝算。" },
       "荀攸": { name: "荀攸", role: "軍師", birthplace: "潁川", background: "曹操身邊嘅軍師，好多仗未打已經喺佢盤度算完。", personality: "笑面，算數算到你底褲都乾。" },
-      "徐晃": { name: "徐晃", role: "武將", portrait: "assets/徐晃.JPG", birthplace: "河東楊縣", background: "曹操陣裡用大斧嘅穩陣大將，行軍唔易亂。", personality: "唔易被人煽動。酒可以飲，最後只跟道理走。" },
+      "徐晃": { name: "徐晃", role: "武將", portrait: "assets/portraits/徐晃.webp", birthplace: "河東楊縣", background: "曹操陣裡用大斧嘅穩陣大將，行軍唔易亂。", personality: "唔易被人煽動。酒可以飲，最後只跟道理走。" },
       "魯肅": { name: "魯肅", role: "軍師", birthplace: "臨淮東城", background: "孫權手下嘅謀士，主張聯劉抗曹。人未到，信先到江夏。", personality: "厚道、睇得遠。唔鐘意兩邊一齊爛。", },
       "周瑜": { name: "周瑜", role: "武將", birthplace: "廬江舒縣", background: "江東大都督，水軍係佢帶大。柴桑營裡把聲音好細，但令好硬。", personality: "傲、精明。肯同你聯盟，唔肯將帥印分你。" },
-      "李鐵": { name: "李鐵", role: "軍師", portrait: "assets/李鐵.JPG", birthplace: "南陽西山", background: "山寨匠人，寨裡專門整土炮同火雷。火藥味未散就肯跟你出山。", personality: "手穩、話少。一講到火器就眼亮。專長：土炮、火雷。" },
-      "胡三": { name: "胡三", role: "軍師", portrait: "assets/胡三.JPG", birthplace: "荊州山中", background: "江湖奇人，腰間永遠掛住酒葫蘆。酒未落肚，唔肯講正路。", personality: "飲酒之後先肯出怪招。專長：誘敵、亂陣。" },
-      "周倉": { name: "周倉", role: "武將", portrait: "assets/周倉.JPG", birthplace: "常山", background: "黑面大漢，本來喺山寨攔路。聽過你個名，就想跟住行。", personality: "力大、話直。專長：搬糧、開路。" },
-      "阿海": { name: "阿海", role: "武將", portrait: "assets/阿海.JPG", birthplace: "江夏", background: "江夏漁家出身，細個就識水性，船仔比刀熟。", personality: "嘴快、膽細，但水裡唔會慌。專長：夜航、探水。" },
-      "沙摩柯": { name: "沙摩柯", role: "武將", portrait: "assets/沙摩柯.JPG", birthplace: "武陵五溪", background: "五溪蠻首領。山洪同外族佢都見過，刀係最後先出。後尾肯帶山林精兵跟你出武陵。", personality: "話少、記仇亦記恩。鹽同鐵器說得動佢，空頭宗親就唔得。專長：山林奇襲。" }
+      "李鐵": { name: "李鐵", role: "軍師", portrait: "assets/portraits/李鐵.webp", birthplace: "南陽西山", background: "山寨匠人，寨裡專門整土炮同火雷。火藥味未散就肯跟你出山。", personality: "手穩、話少。一講到火器就眼亮。專長：土炮、火雷。" },
+      "胡三": { name: "胡三", role: "軍師", portrait: "assets/portraits/胡三.webp", birthplace: "荊州山中", background: "江湖奇人，腰間永遠掛住酒葫蘆。酒未落肚，唔肯講正路。", personality: "飲酒之後先肯出怪招。專長：誘敵、亂陣。" },
+      "周倉": { name: "周倉", role: "武將", portrait: "assets/portraits/周倉.webp", birthplace: "常山", background: "黑面大漢，本來喺山寨攔路。聽過你個名，就想跟住行。", personality: "力大、話直。專長：搬糧、開路。" },
+      "阿海": { name: "阿海", role: "武將", portrait: "assets/portraits/阿海.webp", birthplace: "江夏", background: "江夏漁家出身，細個就識水性，船仔比刀熟。", personality: "嘴快、膽細，但水裡唔會慌。專長：夜航、探水。" },
+      "沙摩柯": { name: "沙摩柯", role: "武將", portrait: "assets/portraits/沙摩柯.webp", birthplace: "武陵五溪", background: "五溪蠻首領。山洪同外族佢都見過，刀係最後先出。後尾肯帶山林精兵跟你出武陵。", personality: "話少、記仇亦記恩。鹽同鐵器說得動佢，空頭宗親就唔得。專長：山林奇襲。" }
     },
     extremeEndings: {
       army_0: army0,
@@ -549,7 +631,30 @@
       tagged(emptyHands, "兩頭落空"),
       tagged(cityFire, "帶城破曹"),
       tagged(cityRaid, "帶城夜襲"),
-      tagged(cityRetreat, "城還在")
+      tagged(cityRetreat, "城還在"),
+      tagged(cityTrue, "帶城未分勝負"),
+      tagged(huarongRelease, "華容放曹"),
+      tagged(cityHuarongRelease, "帶城放曹"),
+      tagged(huarongSlay, "華容誅曹"),
+      tagged(cityHuarongSlay, "帶城誅曹"),
+      tagged(huarongCapture, "華容擒曹"),
+      tagged(cityHuarongCapture, "帶城擒曹"),
+      tagged(huarongFled, "華容走脫"),
+      tagged(cityHuarongFled, "帶城走脫"),
+      tagged(trueHold, "守住未分"),
+      tagged(cityTrueHold, "兩城未分"),
+      tagged(trueRift, "各守各岸"),
+      tagged(cityTrueRift, "兩城心涼"),
+      tagged(truePress, "再出未分"),
+      tagged(cityTruePress, "兩城再出"),
+      tagged(trueGain, "再迫一程"),
+      tagged(cityTrueGain, "兩城再迫"),
+      tagged(jlStand, "江陵還在"),
+      tagged(jlTruce, "城下暫和"),
+      tagged(jlFeiLeave, "城在人走"),
+      tagged(jlWuxiStill, "五溪未消"),
+      tagged(jlWuxiEase, "刀未出"),
+      tagged(jlFall, "江陵不守")
     ],
     events: [
       {
@@ -558,9 +663,9 @@
         year: 201,
         character: "劉備",
         title: "初到新野",
-        dialogue: "你帶住關羽、張飛、趙雲同三千殘兵入新野。劉表畀你呢度落腳，街坊未信你，樊城又有人求救。第一步點行，往後草廬嘅門先決定肯唔肯開。",
+        dialogue: "你帶住關羽、張飛、趙雲同三千殘兵入新野。劉表畀你呢度落腳，街坊未信你，樊城又有人求救。街坊信你幾多、你個名響唔響，草廬嘅門先會開。信同名未夠，門就未必開。第一步點行，亦會開始你喺新野嘅準備——安民、請賢、備戰、整軍。",
         choices: [
-          opt("減稅安民，等街坊肯開門", { army: 500, people: 6, food: -2, prestige: 3 }, "p1_hearts", { flags: ["xinye_kind"], holdStep: 1 }),
+          opt("減稅安民，等街坊肯開門", { army: 500, people: 6, food: -2, prestige: 3 }, "p1_hearts", { flags: ["xinye_kind"], holdStep: 1, policy: { track: "anmin", delta: 1 }, policyLabel: "準備・安民 +1" }),
           opt("先招兵，有刀先有話語權", { army: 1800, people: -4, food: -4, prestige: 1 }, "p1_army", { flags: ["xinye_army"] }),
           opt("去樊城睇下邊個求救", { army: -200, people: 2, prestige: 2 }, "p1_fan", { flags: ["heard_fan"] })
         ]
@@ -575,11 +680,19 @@
         dialogue: "市集開始有人叫你劉使君。一個叫單福嘅人喺茶檔等你，話自己識兵。你可以再安民，或者試下請佢落場。",
         introduce: ["徐庶"],
         choices: [
-          opt("再減一次稅，把口碑做實", { army: 200, people: 4, food: -1, prestige: 2 }, "p1_gate", { holdStep: 2 }),
+          opt("再減一次稅，把口碑做實", { army: 200, people: 4, food: -1, prestige: 2 }, "p1_gate", {
+            holdStep: 2,
+            policy: { track: "anmin", delta: 1 },
+            policyLabel: "準備・安民 +1",
+            afterLine: { who: "徐庶", text: "稅再讓一次，榜同稅先連得住。街坊先會當你係使君，唔係過客。" }
+          }),
           opt("請徐庶落場", { people: 4, prestige: 2 }, "p1_gate", {
             recruit: "徐庶",
             add: ["徐庶"],
             flags: ["got_xushu"],
+            policy: { track: "anmin", delta: 1 },
+            policyLabel: "準備・安民 +1",
+            afterLine: { who: "徐庶", text: "我入帳，先幫你把口碑做實。安民同請人，可以一齊行。" },
             fallback: instead("徐庶已喺營，改請佢整糧", { food: 6, prestige: 1 }, ["xushu_grain"])
           })
         ]
@@ -593,9 +706,19 @@
         title: "營裡點兵",
         dialogue: "張飛已經擸高晒衫袖，話城外有山賊搶糧。你可以揀直接殺出去，或者留喺度練好兵、穩陣啲先。",
         choices: [
-          opt("出城打山賊", { army: -400, people: 2, food: 3, prestige: 2 }, "p1_gate", { flags: ["beat_bandits"] }),
-          opt("留喺營練兵，山賊遲啲先算", { army: 900, people: -2, food: -3, prestige: 1 }, "p1_gate"),
-          opt("分一半人守倉", { army: 200, food: 4, people: 1 }, "p1_gate")
+          opt("出城打山賊", { army: -400, people: 2, food: 3, prestige: 2 }, "p1_gate", {
+            flags: ["beat_bandits"],
+            afterLine: { who: "張飛", text: "打散山賊，糧會返。呢步唔算安民，亦唔損你喺新野嘅準備。" }
+          }),
+          opt("留喺營練兵，山賊遲啲先算", { army: 900, people: -2, food: -3, prestige: 1 }, "p1_gate", {
+            policy: { track: "anmin", delta: -1 },
+            policyLabel: "準備・安民 -1",
+            afterLine: { who: "張飛", text: "人留喺營，街坊就覺得你只顧刀。安民退咗一步。準備未散，但要補返榜同稅。" }
+          }),
+          opt("分一半人守倉", { army: 200, food: 4, people: 1 }, "p1_gate", {
+            guardGranary: true,
+            afterLine: { who: "張飛", text: "倉守住，呢步唔損安民。" }
+          })
         ]
       },
       {
@@ -607,10 +730,21 @@
         title: "樊城一封信",
         dialogue: "樊城嗰邊話有曹軍探子摸咗過河。劉表班人依家望實你：如果你肯出兵，樊城就會記住你呢份人情；或者你淨係派趙雲去望兩眼，就當係做個樣、交足功課算數。",
         choices: [
-          opt("出兵幫樊城擋一擋", { army: -300, people: 2, prestige: 3 }, "p1_gate", { flags: ["helped_fan"], map: { fancheng: "liubei" } }),
+          opt("出兵幫樊城擋一擋", { army: -300, people: 2, prestige: 3 }, "p1_gate", {
+            flags: ["helped_fan"],
+            map: { fancheng: "liubei" },
+            policy: { track: "anmin", delta: 1 },
+            policyLabel: "準備・安民 +1",
+            afterLine: { who: "劉備", text: "樊城記住呢份人情，亦係個名。單靠呢一場，安民仲未齊，回頭仍要靠榜同稅。" }
+          }),
           opt("只派趙雲去看，大軍留低", { army: 200, prestige: 1 }, "p1_gate", {
             recruit: "趙雲",
-            fallback: instead("趙雲已喺營，改由佢帶路探城", { army: 300, prestige: 2 }, ["yun_scout"])
+            fallback: (function () {
+              var alt = instead("趙雲已喺營，改由佢帶路探城", { army: 300, prestige: 2 }, ["yun_scout"]);
+              alt.afterLine = { who: "趙雲", text: "睇完就返。呢一步未算安民。" };
+              return alt;
+            })(),
+            afterLine: { who: "趙雲", text: "睇完就返。呢一步未算安民。" }
           })
         ]
       },
@@ -621,11 +755,23 @@
         character: "司馬徽",
         title: "隆中有個名",
         introduce: ["司馬徽"],
-        dialogue: "水鏡先生經過新野，留低一句：隆中有個臥龍。你未上山之前，仲可以再落一注。落完呢注，就要去敲門。",
+        dialogue: "水鏡先生經過新野，留低一句：隆中有個臥龍。臥龍要睇兩樣：新野有冇人信你，同你自己個名立咗未。信同名未夠，門就未必開。差嘅可以再補；補唔到，先至上山。",
         choices: [
-          opt("再貼安民榜，把名做響", { army: 300, people: 2, food: 2, prestige: 1 }, null, { flags: ["hearts_ready"], holdStep: 3 }),
-          opt("大練一輪，再上山", { army: 800, people: -1, food: -2, prestige: 1 }, null),
-          opt("先囤糧，草廬可以遲幾日", { army: 100, food: 6, people: 1 }, null)
+          opt("再貼安民榜，把名做響", { army: 300, people: 2, food: 2, prestige: 1 }, null, {
+            flags: ["hearts_ready"],
+            holdStep: 3,
+            policy: { track: "anmin", delta: 1 },
+            policyLabel: "準備・安民 +1",
+            afterLine: { who: "司馬徽", text: "榜同稅連住做，個名先會響。呢一步係安民。" }
+          }),
+          opt("大練一輪，再上山", { army: 800, people: -1, food: -2, prestige: 1 }, null, {
+            policy: { track: "anmin", delta: -1 },
+            policyLabel: "準備・安民 -1",
+            afterLine: { who: "司馬徽", text: "刀練響咗，街坊就遠一步。安民退咗半步，唔係清晒，但要補返。" }
+          }),
+          opt("先囤糧，草廬可以遲幾日", { army: 100, food: 6, people: 1 }, null, {
+            afterLine: { who: "司馬徽", text: "糧先入倉，唔損你安民。門，仍然要靠信同名。" }
+          })
         ]
       },
       {
@@ -643,16 +789,20 @@
           pass: {
             setFlags: ["zhuge_accept"],
             addRoster: ["諸葛亮"],
-            dialogue: "諸葛亮開門，睇完你身後嗰班肯跟你嘅街坊。佢收起扇：「新野真係有人信你。我出山。」",
+            dialogue: "諸葛亮開門，睇完你身後嗰班肯跟你嘅街坊。佢收起扇：「新野真係有人信你，個名亦立咗。我出山。」",
             choices: [
-              opt("請孔明即刻睇曹操點打", { army: 100, people: 1, food: -2, prestige: 2 }, "p2_plan", { flags: ["listen_zhuge"], holdStep: 4 }),
-              opt("請佢先安頓新野百姓", { people: 2, food: 2, prestige: 1 }, "p2_plan", { flags: ["listen_zhuge"] })
+              opt("請孔明即刻睇曹操點打", { army: 100, people: 1, food: -2, prestige: 2 }, "p2_plan", { flags: ["listen_zhuge"], holdStep: 4, policyLabel: "準備・請賢完成" }),
+              opt("請佢先安頓新野百姓", { people: 2, food: 2, prestige: 1 }, "p2_plan", {
+                flags: ["listen_zhuge"],
+                policyLabel: "準備・請賢完成",
+                afterLine: { who: "諸葛亮", text: "安頓百姓，亦係新野要做嘅準備。請賢，我認。" }
+              })
             ]
           },
           fail: {
             setFlags: ["zhuge_refused"],
             special: "recruit",
-            dialogue: "諸葛亮擰晒頭：「我睇唔穿你條路有咩出路，呢度門我唔開住。」",
+            dialogue: "諸葛亮擰晒頭：「我出山要睇新野有冇人信你，同你個名立咗未。而家街坊未跟得實，個名亦未穩。呢度門我唔開住。」",
             choices: [
               opt("轉去請龐統", { people: 1, prestige: 2 }, "p2_other", {
                 recruit: "龐統",
@@ -675,6 +825,26 @@
         ]
       },
       {
+        id: "p2_revisit",
+        stage: 2,
+        year: 207,
+        character: "諸葛亮",
+        title: "改日再訪",
+        dialogue: "你依先前約，再上隆中。諸葛亮立喺門前：「你差嘅一截，而家補咗未？門，我仍然要睇新野有冇人信你，同你個名立咗未。只呢一次。」",
+        choices: [
+          opt("再貼安民榜，把名做響", { army: 300, people: 2, food: 2, prestige: 1 }, "p2_visits", {
+            policy: { track: "anmin", delta: 1 },
+            policyLabel: "準備・安民 +1",
+            reopenZhuge: true,
+            afterLine: { who: "司馬徽", text: "榜同稅連住做，個名先會響。呢一步係安民。" }
+          }),
+          opt("直接再敲草廬門", {}, "p2_visits", {
+            reopenZhuge: true,
+            afterLine: { who: "劉備", text: "糧已留下，而家再敲一次。" }
+          })
+        ]
+      },
+      {
         id: "p2_plan",
         stage: 2,
         year: 207,
@@ -683,8 +853,17 @@
         requireFlags: ["zhuge_accept"],
         dialogue: "孔明喺個沙盤度畫咗兩條路。曹操話咁快就殺到埋嚟，新野呢邊，一係準備放把火燒咗佢，一係即刻收埋晒啲糧草先。",
         choices: [
-          opt("照佢講，先備火攻", { army: -200, food: -3, prestige: 2 }, "p2_ready", { flags: ["fire_ready"], holdStep: 5 }),
-          opt("先囤糧，火可以遲一遲", { army: 300, people: 1, food: 6, prestige: 1 }, "p2_ready", { flags: ["grain_first"] })
+          opt("照佢講，先備火攻", { army: -200, food: -3, prestige: 2 }, "p2_ready", {
+            flags: ["fire_ready"],
+            holdStep: 5,
+            policy: { track: "beizhan", delta: 1 },
+            policyLabel: "準備・備戰 +1",
+            afterLine: { who: "諸葛亮", text: "火先備住。呢一步係備戰。" }
+          }),
+          opt("先囤糧，火可以遲一遲", { army: 300, people: 1, food: 6, prestige: 1 }, "p2_ready", {
+            flags: ["grain_first"],
+            afterLine: { who: "諸葛亮", text: "糧入倉，唔損你備戰。火可以後補，但要記住仲未備。" }
+          })
         ]
       },
       {
@@ -759,9 +938,23 @@
         title: "曹軍探子",
         dialogue: "趙雲捉到一個曹操探子。個探子話大軍已經過河，新野係第一口。你點處理佢，博望坡就點開場。",
         choices: [
-          opt("放佢走，叫佢帶話：新野有備", { people: 2, prestige: -1 }, null, { flags: ["spared_spy"], holdStep: 6 }),
-          opt("斬佢立威", { army: 100, people: -2, prestige: 3 }, null, { flags: ["killed_spy"] }),
-          opt("問出糧道再放人", { army: 200, food: 5, prestige: 1 }, null, { flags: ["spy_grain"] })
+          opt("放佢走，叫佢帶話：新野有備", { people: 2, prestige: -1 }, null, {
+            flags: ["spared_spy"],
+            holdStep: 6,
+            policy: { track: "beizhan", delta: 1 },
+            policyLabel: "準備・備戰 +1",
+            afterLine: { who: "趙雲", text: "話帶出去：新野有備。呢一步係備戰。" }
+          }),
+          opt("斬佢立威", { army: 100, people: -2, prestige: 3 }, null, {
+            flags: ["killed_spy"],
+            policy: { track: "beizhan", delta: -1 },
+            policyLabel: "準備・備戰 -1",
+            afterLine: { who: "趙雲", text: "人頭可立威，但『新野有備』呢句就傳唔出去。備戰退咗一步。準備未散，要靠後手補。" }
+          }),
+          opt("問出糧道再放人", { army: 200, food: 5, prestige: 1 }, null, {
+            flags: ["spy_grain"],
+            afterLine: { who: "趙雲", text: "糧道問到，但未叫做把『有備』傳出去。" }
+          })
         ]
       },
       {
@@ -858,7 +1051,13 @@
             character: "諸葛亮",
             title: "火要沿坡走",
             dialogue: "夏侯惇殺到博望坡。諸葛亮把扇一合：「坡頂放火，風會幫你。火燒博望。」",
-            choice: opt("設伏燒坡", { army: -700, prestige: 2 }, "p3_ambush", { flags: ["ambush_bowang"], holdStep: 7 })
+            choice: opt("設伏燒坡", { army: -700, prestige: 2 }, "p3_ambush", {
+              flags: ["ambush_bowang"],
+              holdStep: 7,
+              policy: { track: "beizhan", delta: 1 },
+              policyLabel: "準備・備戰 +1",
+              afterLine: { who: "諸葛亮", text: "坡上設伏，呢一步係備戰。" }
+            })
           },
           {
             need: "龐統",
@@ -890,7 +1089,13 @@
           }
         ],
         choices: [
-          opt("設伏燒坡", { army: -700, prestige: 2 }, "p3_ambush", { flags: ["ambush_bowang"], holdStep: 7 }),
+          opt("設伏燒坡", { army: -700, prestige: 2 }, "p3_ambush", {
+            flags: ["ambush_bowang"],
+            holdStep: 7,
+            policy: { track: "beizhan", delta: 1 },
+            policyLabel: "準備・備戰 +1",
+            afterLine: { who: "劉備", text: "坡上設伏，呢一步係備戰。" }
+          }),
           opt("守住坡口，唔先出手", { army: -300, people: 1, food: -2 }, "p3_hold", { flags: ["held_bowang"] }),
           opt("開仗前再拉一個人入帳", { prestige: 1 }, "p3_recruit", { flags: ["seek_more"], skipIfFlags: ["seek_more"] })
         ]
@@ -920,10 +1125,15 @@
             holdStep: 8,
             flags: ["chased_xiahou"],
             need: "張飛",
+            policy: { track: "beizhan", delta: 1 },
+            policyLabel: "準備・備戰 +1",
+            afterLine: { who: "張飛", text: "追一截，備戰再進一步。就算唔追，備戰都未必要斷。" },
             death: { name: "張飛", battle: "博望坡追擊", next: "die_bowang_fei", chance: 0.2 },
             ifGone: gone("張飛已倒，追擊呢招冇咗", { army: -200, people: 1 }, "p3_after", { flags: ["lost_fei_charge"], lock: true })
           }),
-          opt("收兵，唔好追出坡", { army: 200, people: 1, food: -1 }, "p3_after")
+          opt("收兵，唔好追出坡", { army: 200, people: 1, food: -1 }, "p3_after", {
+            afterLine: { who: "張飛", text: "力留給新野。備戰唔因收兵就散。" }
+          })
         ]
       },
       {
@@ -1122,11 +1332,11 @@
         year: 208,
         character: "劉備",
         title: "博望之後",
-        dialogue: "博望坡打完一場。曹操唔會停。你要補兵、安民，定係搬糧，新野先頂得到下一場。",
+        dialogue: "博望坡打完一場。曹操唔會停。補兵、安撫坡下、把糧搬入城，三樣任一，都算整軍。下一場要點行，先有本錢。",
         voice: [
           {
             has: ["諸葛亮"],
-            dialogue: "博望坡打完一場。孔明話曹操唔會停。你要補兵、安民、搬糧，新野先頂得到下一場大火。"
+            dialogue: "博望坡打完一場。孔明話曹操唔會停。補兵、安撫、搬糧，三樣揀一樣，整軍呢一格就齊。下一場要點行，先有本錢。"
           }
         ],
         grief: {
@@ -1140,9 +1350,24 @@
           }
         },
         choices: [
-          opt("補兵，把缺額填返", { army: 700, people: -1, food: -2 }, null, { flags: ["refilled_bowang"], holdStep: 9, holdDone: true }),
-          opt("安撫坡下村", { people: 2, prestige: 1, food: -1 }, null),
-          opt("把糧搬入城", { food: 5, army: 100 }, null)
+          opt("補兵，把缺額填返", { army: 700, people: -1, food: -2 }, null, {
+            flags: ["refilled_bowang"],
+            holdStep: 9,
+            holdDone: true,
+            policy: { track: "zhengjun", done: true },
+            policyLabel: "準備・整軍完成",
+            afterLine: { who: "劉備", text: "缺額填返，整軍呢一格齊。" }
+          }),
+          opt("安撫坡下村", { people: 2, prestige: 1, food: -1 }, null, {
+            policy: { track: "zhengjun", done: true },
+            policyLabel: "準備・整軍完成",
+            afterLine: { who: "劉備", text: "坡下安住，整軍呢一格齊。" }
+          }),
+          opt("把糧搬入城", { food: 5, army: 100 }, null, {
+            policy: { track: "zhengjun", done: true },
+            policyLabel: "準備・整軍完成",
+            afterLine: { who: "劉備", text: "糧入城，整軍呢一格齊。" }
+          })
         ]
       },
       {
@@ -1152,25 +1377,25 @@
         needsAdvisor: true,
         character: "劉備",
         title: "新野要燒",
-        dialogue: "曹操大軍壓到新野外。有人話燒城再走，有人話硬守，有人話先送街坊。",
+        dialogue: "曹操大軍壓到新野外。有人話燒城再走，有人話先送街坊。",
         entryCheck: {
           hasFlags: ["wild_path"],
           pass: {
             character: "劉備",
             title: "火器先響",
-            dialogue: "曹操壓到新野。出山嗰個人如果仲喺，就可以用佢嘅方法。你亦可以硬守，或者先送百姓。",
+            dialogue: "曹操壓到新野。出山嗰個人如果仲喺，就可以用佢嘅方法。你亦可以先送百姓。",
             voice: [
               {
                 has: ["李鐵"],
                 lacks: ["胡三"],
                 character: "李鐵",
-                dialogue: "曹操壓到新野。李鐵話可以炸開西門再走，亦可以將火器搬上城牆硬守。"
+                dialogue: "曹操壓到新野。李鐵話可以炸開西門再走。"
               },
               {
                 has: ["胡三"],
                 lacks: ["李鐵"],
                 character: "胡三",
-                dialogue: "曹操壓到新野。胡三話可以守住城牆亂曹軍腳步，或者西門堆酒壇放火再走。你亦可以先送百姓。"
+                dialogue: "曹操壓到新野。胡三話西門可以堆酒壇放火再走。你亦可以先送百姓。"
               }
             ],
             choices: [
@@ -1184,22 +1409,6 @@
                   map: { xinye: "cao", fancheng: "cao" }
                 })
               }),
-              opt("守住城牆，胡三亂陣", { army: -300, food: -1, people: 1 }, "p4_stand", {
-                flags: ["tried_hold"],
-                hold: xinyeHold,
-                need: "胡三",
-                death: { name: "胡三", battle: "新野守城", next: "die_hu_xinye", holdNext: "die_hu_hold", chance: 0.25 },
-                ifGone: gone("李鐵把火器搬上城牆", { army: -300, food: -1, people: 1 }, "p4_stand", {
-                  flags: ["tried_hold"],
-                  hold: xinyeHold,
-                  need: "李鐵",
-                  death: { name: "李鐵", battle: "新野守城", next: "die_lei_xinye", holdNext: "die_lei_hold", chance: 0.35 },
-                  ifGone: gone("守住城牆，叫殘兵頂住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-                    flags: ["tried_hold"],
-                    hold: xinyeHold
-                  })
-                })
-              }),
               opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
             ]
           }
@@ -1209,10 +1418,6 @@
         planMore: opt("再聽另一個軍師", { prestige: 1 }, "p4_more"),
         planTail: opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] }),
         planExtras: [
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          }),
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ],
         plans: [
@@ -1220,7 +1425,7 @@
             need: "諸葛亮",
             character: "諸葛亮",
             title: "新野要燒",
-            dialogue: "曹操大軍壓到新野外。諸葛亮話可以燒城再走，亦可以硬守，或者先送街坊。",
+            dialogue: "曹操大軍壓到新野外。諸葛亮話可以燒城再走，或者先送街坊。",
             choice: opt("燒新野，帶人過河", { army: -900, people: 1, food: -3, prestige: 2 }, "p4_flee", {
               flags: ["burned_xinye"],
               map: { xinye: "cao", fancheng: "cao" }
@@ -1244,7 +1449,7 @@
             need: "法正",
             character: "法正",
             title: "小路出城",
-            dialogue: "曹操壓到新野。法正話正門唔好硬碰，後巷可以出。唔放火。",
+            dialogue: "曹操壓到新野。法正話正門唔好硬碰。呢條計有兩條路：小路出城，唔放火；或者閉城堅守。",
             choice: opt("法正帶你行小路", { army: -200, prestige: 1 }, "p4_fazheng", { flags: ["fa_xinye"] })
           },
           {
@@ -1257,10 +1462,6 @@
         ],
         choices: [
           opt("燒新野，帶人過河", { army: -900, people: 1, food: -3, prestige: 2 }, "p4_flee", { flags: ["burned_xinye"], map: { xinye: "cao", fancheng: "cao" } }),
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          }),
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ]
       },
@@ -1307,23 +1508,16 @@
         year: 208,
         character: "劉備",
         title: "另一個計",
-        dialogue: "頭兩個講完。仲有人想講新野點守。",
+        dialogue: "頭兩個講完。仲有人想講新野點算。",
         planSource: "p4_fire",
         planOffset: 2,
         planDialogue: "仲有人想出計。你揀一個。",
         planTitle: "另一個計",
         planMore: opt("再聽下一個", { prestige: 1 }, "p4_more2"),
         planExtras: [
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          })
+          opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ],
         choices: [
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          }),
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ]
       },
@@ -1340,11 +1534,7 @@
           opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ],
         choices: [
-          opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] }),
-          opt("硬守新野，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["tried_hold"],
-            hold: xinyeHold
-          })
+          opt("先送百姓出城", { army: -400, people: 3, food: -2, prestige: 2 }, "p4_people", { flags: ["led_people"] })
         ]
       },
       {
@@ -1355,10 +1545,6 @@
         title: "窄巷守險",
         dialogue: "龐統話新野唔好燒。巷窄，引曹軍入嚟再夾，或者守到佢自己退。",
         choices: [
-          opt("引佢入巷，睇下守唔守得住", { army: -300, food: -1, people: 1 }, "p4_stand", {
-            flags: ["pang_xinye", "tried_hold"],
-            hold: xinyeHold
-          }),
           opt("巷尾撤走，城唔燒", { army: -400, people: 1, food: 1 }, "p4_xiang", {
             flags: ["pang_leave"],
             map: { xinye: "cao", fancheng: "cao" }
@@ -1374,10 +1560,6 @@
         title: "糧先走",
         dialogue: "徐庶話米比城重要。你搬糧，人可以跟住走，亦可以搬完再守一陣。",
         choices: [
-          opt("開倉運糧，再守一陣", { food: 4, army: -200, people: 1 }, "p4_stand", {
-            flags: ["xu_grain", "tried_hold"],
-            hold: xinyeHold
-          }),
           opt("帶糧離開，屋唔燒", { food: 5, army: -300, people: 2 }, "p4_xiang", {
             flags: ["xu_leave"],
             map: { xinye: "cao", fancheng: "cao" }
@@ -1389,16 +1571,17 @@
         stage: 4,
         year: 208,
         character: "法正",
-        title: "小路出城",
-        dialogue: "法正帶你行新野後巷。曹軍睇住正門。你由小路出，唔放火。留一隊喺巷尾，正門都可以再頂。",
+        title: "小路定守城",
+        dialogue: "正門唔好硬碰。我有兩條計。一條係小路出城，唔放火。另一條係閉城堅守，糧同人收進城，等曹軍糧盡。兩條都係我出嘅。守得住，就要睇你喺城裡做咗幾多準備。",
         choices: [
           opt("小路出城，唔燒屋", { army: -200, prestige: 1, people: 1 }, "p4_xiang", {
             flags: ["fa_path"],
             map: { xinye: "cao", fancheng: "cao" }
           }),
-          opt("巷尾留一隊，正門再頂", { army: -300, food: -1, people: 1 }, "p4_stand", {
+          opt("聽法正：閉城堅守，等曹軍糧盡", { army: -300, food: -1, people: 1 }, "p4_stand", {
             flags: ["fa_hold", "tried_hold"],
-            hold: xinyeHold
+            hold: xinyeHold,
+            afterLine: { who: "法正", text: "四門一關。呢條計，我認。" }
           })
         ]
       },
@@ -1408,12 +1591,8 @@
         year: 208,
         character: "司馬徽",
         title: "收火守城",
-        dialogue: "水鏡話火會燒返街坊。收起火把。你可以硬守，或者先送人。",
+        dialogue: "水鏡話火會燒返街坊。收起火把。你可以先送人。",
         choices: [
-          opt("收火硬守", { army: -300, food: -1, people: 2 }, "p4_stand", {
-            flags: ["sima_hold", "tried_hold"],
-            hold: xinyeHold
-          }),
           opt("送街坊，自己殿後", { army: -300, people: 3, food: -1 }, "p4_people", { flags: ["led_people"] })
         ]
       },
@@ -1531,7 +1710,7 @@
         dialogue: "城牆頂住。曹軍前鋒衝咗三次都未入到城。新野仲係你嘅，街坊未走，糧倉都仲喺。你可以反擊、守倉，或者上城安民。",
         choices: [
           opt("反擊曹軍前鋒", { army: -500, prestige: 2 }, "p4_counter", { flags: ["counter_cao"] }),
-          opt("守住糧倉，唔俾人搶", { food: 3, army: -200, people: 1 }, "p4_held_after", { flags: ["saved_granary"] }),
+          opt("守住糧倉，唔俾人搶", { food: 3, army: -200, people: 1 }, "p4_held_after", { flags: ["saved_granary"], guardGranary: true }),
           opt("上城同街坊講：城未破", { people: 3, prestige: 1, food: -1 }, "p4_held_after", { flags: ["calmed_xinye"] })
         ]
       },
@@ -1794,12 +1973,13 @@
         id: "p7_city_hall",
         stage: 7,
         year: 208,
+        face: "sun",
         character: "孫權",
         title: "孫權看你個旗",
         dialogue: "孫權拔劍之前望咗你旗一眼。新野仲喺，佢先肯同你聯盟。赤壁嗰邊，船仍然係周瑜嘅。",
         choices: [
           opt("聯盟定咗，新野出糧、江東出船", { army: 300, prestige: 2, food: 1 }, null, { flags: ["alliance_sun"] }),
-          opt("只借船，城你自己守", { army: 400, prestige: 1, food: -1 }, null, { flags: ["borrowed_troops"] }),
+          opt("只借船，城你自己守", { army: 400, prestige: 1, food: -1 }, null, { flags: ["borrowed_troops"], hardLine: "people" }),
           opt("先返新野一趟，再出江", { people: 1, army: 100 }, null, { flags: ["returned_xinye"] })
         ]
       },
@@ -1992,12 +2172,13 @@
         id: "p7_quan",
         stage: 7,
         year: 208,
+        face: "sun",
         special: "fork",
         character: "孫權",
         title: "孫權帳中",
         dialogue: "孫權聽完曹操有幾多兵馬，個樣仲十五十六緊。你可以揀激將法挑佢機，或者同佢講清楚，兩家拍住上先有命。",
         choices: [
-          opt("激將：你守得住江東咩", { prestige: 2 }, "p7_hall", { flags: ["provoked_quan"] }),
+          opt("激將：你守得住江東咩", { prestige: 2 }, "p7_hall", { flags: ["provoked_quan"], hardLine: "people" }),
           opt("講交情同勝算", { people: 1, prestige: 1, food: 1 }, "p7_hall")
         ]
       },
@@ -2018,13 +2199,14 @@
         id: "p7_hall",
         stage: 7,
         year: 208,
+        face: "sun",
         character: "孫權",
         title: "孫權拍板",
         dialogue: "孫權拔劍砍低案角。佢可以同你聯盟、只借兵，或者話你自己打。呢一刀落，赤壁就有冇你份。",
         choices: [
           opt("聯盟定咗，一齊抗曹", { army: 300, prestige: 2, food: 2 }, null, { flags: ["alliance_sun"] }),
-          opt("只借兵，唔稱聯盟", { army: 500, prestige: -1, food: -1 }, null, { flags: ["borrowed_troops"] }),
-          opt("談崩，準備單打", { army: -200, prestige: -2, people: -1 }, null, { flags: ["solo_war"] })
+          opt("只借兵，唔稱聯盟", { army: 500, prestige: -1, food: -1 }, null, { flags: ["borrowed_troops"], hardLine: "people" }),
+          opt("談崩，準備單打", { army: -200, prestige: -2, people: -1 }, null, { flags: ["solo_war"], hardLine: "people" })
         ]
       },
       {
@@ -2242,12 +2424,13 @@
         id: "p10_battle",
         stage: 10,
         year: 208,
+        face: "cao",
         needsAdvisor: true,
         character: "劉備",
         title: "赤壁開打",
         grief: {
           mourning: {
-            dialogue: "赤壁水面被船塞滿。你身邊少咗一個兄弟，把令下得慢。你可以放火、同曹操正面打水戰，或者夜襲烏林。"
+            dialogue: "赤壁水面被船塞滿。你身邊少咗一個兄弟，把令下得慢。你可以放火、同曹操正面打水戰，或者夜襲烏林。你而家點開打，收科就按呢一仗算。"
           },
           broken: {
             title: "你想自己跳上船",
@@ -2259,17 +2442,18 @@
           }
         },
         setControl: { chibi: "contested" },
-        dialogue: "赤壁水面被船塞滿。你可以放火、同曹操正面打水戰，或者夜襲烏林。呢一仗打完，你嘅路就停喺江上。",
+        dialogue: "赤壁水面被船塞滿。你可以放火、同曹操正面打水戰，或者夜襲烏林。你而家點開打，收科就按呢一仗算，唔好事後改口。",
         choices: [
-          opt("放火燒連環", { army: -800, food: -2, prestige: 2 }, "p10_fire", { flags: ["opened_fire"] }),
-          opt("正面打水戰", { army: -1500, people: -1, prestige: 1 }, "p10_melee", { flags: ["opened_melee"] }),
-          opt("夜襲烏林", { army: -700, food: 1, prestige: 1 }, "p10_raid", { flags: ["opened_raid"] })
+          opt("放火燒連環", { army: -800, food: -2, prestige: 2 }, "p10_fire", { flags: ["opened_fire"], hardLine: "food" }),
+          opt("正面打水戰", { army: -1500, people: -1, prestige: 1 }, "p10_melee", { flags: ["opened_melee"], hardLine: "food" }),
+          opt("夜襲烏林", { army: -700, food: 1, prestige: 1 }, "p10_raid", { flags: ["opened_raid"], hardLine: "food" })
         ]
       },
       {
         id: "p10_fire",
         stage: 10,
         year: 208,
+        face: "cao",
         special: "attack",
         character: "周瑜",
         title: "火起",
@@ -2277,6 +2461,7 @@
         choices: [
           opt("順風燒盡曹營", { army: -400, prestige: 2, food: -1 }, "p10_end", {
             flags: ["fire_attack"],
+            hardLine: "food",
             death: { name: "徐庶", battle: "赤壁順風火攻", next: "die_xu_fire", chance: 0.1 }
           }),
           opt("燒一陣就收兵", { army: 100, people: 1, food: -1 }, "p10_end", { flags: ["fire_short"] })
@@ -2286,6 +2471,7 @@
         id: "p10_melee",
         stage: 10,
         year: 208,
+        face: "cao",
         special: "attack",
         character: "張飛",
         title: "船撞船",
@@ -2312,6 +2498,7 @@
         id: "p10_raid",
         stage: 10,
         year: 208,
+        face: "cao",
         special: "attack",
         character: "趙雲",
         title: "烏林夜襲",
@@ -2340,11 +2527,59 @@
         year: 208,
         character: "劉備",
         title: "江上收科",
-        dialogue: "火光同喊聲都慢落嚟。你可以順風收網、把奇襲當大勝，或者帶住仲剩嘅人退守江夏。赤壁之後，呢條線就停喺度。",
+        dialogue: "火光同喊聲都慢落嚟。呢一仗點開打已經過去，收科就計到呢度，唔好事後改認。",
+        voice: [
+          { hasFlags: ["fire_attack"], dialogue: "火船已經貼住連環。曹營燒成一條火龍。呢一仗係火攻收科，唔好再改口。" },
+          { hasFlags: ["fire_short"], dialogue: "火起過一陣，你就收兵。江面未燒盡，亦未見全面崩潰。呢一仗唔好改口叫做火攻大勝。" },
+          { hasFlags: ["raid_success"], dialogue: "烏林糧營已亂，曹軍自己踩自己。呢一仗係夜襲收科，唔好再改口。" },
+          { hasFlags: ["raid_ambushed"], dialogue: "你摸入烏林，先中伏，再打出返來。糧營亂過，但唔好叫做大勝。" },
+          { hasFlags: ["bitter_fight"], dialogue: "船舷撞過船舷，火光同喊聲都慢落嚟。你冇放火燒連環，亦冇夜襲烏林。呢一仗係江上正面硬撼，收科就按呢個算。" }
+        ],
         choices: [
-          opt("順風火燒，收埋呢一仗", { army: -200, prestige: 1 }, null, { ending: "liubei_east_wind", flags: ["claimed_fire"], map: { chibi: "allied", wulin: "allied" } }),
-          opt("夜襲得手，到此為止", { people: 1, food: 1, prestige: 1 }, null, { ending: "liubei_raid", flags: ["claimed_raid"], map: { wulin: "allied", chibi: "allied" } }),
-          opt("退守江夏，保住城", { army: 300, people: 1, prestige: -1 }, null, { ending: "liubei_retreat", flags: ["fell_back"], here: "jiangxia", map: { chibi: "cao", jiangxia: "liubei" } })
+          opt("火攻收科，睇住北軍崩潰", { army: -200, prestige: 1 }, "p14_order", {
+            flags: ["claimed_fire"],
+            needFlags: ["fire_attack"],
+            map: { chibi: "allied", wulin: "allied" }
+          }),
+          opt("收到呢度，兩邊都未追盡", { people: 1, prestige: 1 }, "p15_ash", {
+            needFlags: ["fire_short"]
+          }),
+          opt("退守江夏，保住城", { army: 300, people: 1, prestige: -1 }, null, {
+            ending: "liubei_retreat",
+            flags: ["fell_back"],
+            needFlags: ["fire_short"],
+            here: "jiangxia",
+            map: { chibi: "cao", jiangxia: "liubei" }
+          }),
+          opt("夜襲得手，收埋呢一仗", { people: 1, food: 1, prestige: 1 }, "p14_order", {
+            flags: ["claimed_raid"],
+            needFlags: ["raid_success"],
+            map: { wulin: "allied", chibi: "allied" }
+          }),
+          opt("收到呢度，兩邊都未追盡", { people: 1, prestige: 1 }, "p15_ash", {
+            needFlags: ["raid_ambushed"]
+          }),
+          opt("退守江夏，保住城", { army: 300, people: 1, prestige: -1 }, null, {
+            ending: "liubei_retreat",
+            flags: ["fell_back"],
+            needFlags: ["raid_ambushed"],
+            here: "jiangxia",
+            map: { chibi: "cao", jiangxia: "liubei" }
+          }),
+          opt("江面未分勝負，先收到呢度", { prestige: 1 }, "p15_ash", {
+            needFlags: ["bitter_fight"]
+          }),
+          opt("退守江夏，保住城", { army: 300, people: 1, prestige: -1 }, null, {
+            ending: "liubei_retreat",
+            flags: ["fell_back"],
+            needFlags: ["bitter_fight"],
+            here: "jiangxia",
+            map: { chibi: "cao", jiangxia: "liubei" }
+          }),
+          opt("收到呢度，兩邊都未追盡", { people: 1, prestige: 1 }, null, {
+            ending: "liubei_true",
+            hideFlags: ["fire_attack", "fire_short", "raid_success", "raid_ambushed", "bitter_fight"]
+          })
         ]
       },
       {
@@ -2606,21 +2841,18 @@
         setHere: "jiangling",
         dialogue: "東邊夜空紅咗一截。周瑜嘅火船貼住曹操連環，你唔喺船上。曹操得知江陵失守、糧路斷，軍心即崩，同東吳一齊被夾住。天未光，東吳使者已經趕到，話你半路搶走佢哋用命換嘅城。孫劉聯盟，就喺呢座城門前斷。",
         choices: [
-          opt("佔住江陵，同東吳翻臉", { people: -6, prestige: -8 }, null, {
-            ending: "liubei_warlord",
+          opt("佔住江陵，同東吳翻臉", { people: -6, prestige: -8 }, "p16_dawn", {
             flags: ["broke_sun_liu", "held_jiangling"],
             here: "jiangling",
             map: { jiangling: "liubei", wuling: "liubei", chibi: "sun", wulin: "sun" }
           }),
-          opt("追曹操殘兵一程再回城", { army: -1200, people: -4, prestige: -6 }, null, {
-            ending: "liubei_warlord",
+          opt("追曹操殘兵一程再回城", { army: -1200, people: -4, prestige: -6 }, "p16_dawn", {
             flags: ["broke_sun_liu", "held_jiangling", "chased_cao_rear"],
             here: "jiangling",
             map: { jiangling: "liubei", wuling: "liubei", chibi: "sun", wulin: "sun" },
             need: "關羽",
             death: { name: "關羽", battle: "追擊曹操殘兵", next: "die_jiangling_guan", chance: 0.2 },
-            ifGone: gone("關羽已倒，你自己帶人追一程", { army: -800, people: -4, prestige: -6 }, null, {
-              ending: "liubei_warlord",
+            ifGone: gone("關羽已倒，你自己帶人追一程", { army: -800, people: -4, prestige: -6 }, "p16_dawn", {
               flags: ["broke_sun_liu", "held_jiangling"],
               map: { jiangling: "liubei", wuling: "liubei", chibi: "sun" }
             })
@@ -2633,6 +2865,367 @@
           })
         ]
       },
+      {
+        id: "p14_order",
+        stage: 14,
+        year: 208,
+        follow: "p14_order",
+        character: "諸葛亮",
+        title: "要唔要追",
+        setHere: "huarong",
+        dialogue: "",
+        scripts: {
+          zf: "江上火光未散。探子回報：曹操殘軍不走大路，改入華容小道。路窄、泥濘，人馬奪路。若要截，就喺呢一陣。關羽重義；若派佢去，放與不放，你要自己講清楚，唔好等到狹路先含糊。你亦可以派張飛、趙雲，或者自己去。唔追，呢一仗就計到江上。",
+          zr: "烏林糧營亂過之後，北岸未穩。北軍不是被火燒盡，係缺糧、自亂，先撤。探子回報：曹操不走大路，改入華容小道。路窄、泥濘，人馬奪路，殘騎面有飢色。若要截，就喺呢一陣。關羽重義；若派佢去，放與不放，你要自己講清楚，唔好等到狹路先含糊。你亦可以派張飛、趙雲，或者自己去。唔追，呢一仗就計到江上。",
+          lf: "江上火光未散。探子回報：曹操殘軍不走大路，改入華容小道。路窄、泥濘，人馬奪路。要截就喺呢一陣。你可以派關羽、張飛、趙雲，或者自己去。唔追，呢一仗就計到江上。",
+          lr: "烏林糧營亂過之後，北岸未穩。北軍不是被火燒盡，係缺糧、自亂，先撤。探子回報：曹操不走大路，改入華容小道。路窄、泥濘，人馬奪路，殘騎面有飢色。要截就喺呢一陣。你可以派關羽、張飛、趙雲，或者自己去。唔追，呢一仗就計到江上。"
+        },
+        choices: [
+          opt("派關羽去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "關羽", flags: ["sent_guan_huarong"], afterLine: { who: "關羽", text: "得令。截得住，我等你出令，先唔自己專擅。" }, ifGone: gone("關羽已倒，呢條路派唔到佢", {}, null, { lock: true }) }),
+          opt("派張飛去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "張飛", flags: ["sent_fei_huarong"], afterLine: { who: "張飛", text: "截住就斬。大哥若要留人，到時自己拉我。" }, ifGone: gone("張飛已倒，呢條路派唔到佢", {}, null, { lock: true }) }),
+          opt("派趙雲去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "趙雲", flags: ["sent_yun_huarong"], afterLine: { who: "趙雲", text: "我去封路口。放定斬，等你一句。" }, ifGone: gone("趙雲已倒，呢條路派唔到佢", {}, null, { lock: true }) }),
+          opt("自己帶人去華容", { army: -300, prestige: 1 }, "p14_pass", { flags: ["liu_at_huarong"], afterLine: { who: "劉備", text: "呢一截路，我自己去睇。" } }),
+          opt("唔追，呢一仗計到江上", { people: 1, food: 1 }, null, { ending: "liubei_east_wind", needFlags: ["claimed_fire"], afterLine: { who: "劉備", text: "殘軍交俾泥路。我哋收兵。" } }),
+          opt("唔追，呢一仗計到江上", { people: 1, food: 1 }, null, { ending: "liubei_raid", needFlags: ["claimed_raid"], afterLine: { who: "劉備", text: "殘軍交俾泥路。我哋收兵。" } })
+        ]
+      },
+      {
+        id: "p14_pass",
+        stage: 14,
+        year: 208,
+        follow: "p14_pass",
+        character: "劉備",
+        title: "華容小道",
+        setHere: "huarong",
+        setControl: { huarong: "contested" },
+        dialogue: "",
+        scripts: {
+          "關羽": "華容係一條泥路，窄到兩騎難並。敗兵腳印新、行得亂。關羽立喺林邊，刀未出鞘，望住路口唔說話。伏可以設，放與不放，仲未到那一步。",
+          "張飛": "華容係一條泥路，窄到兩騎難並。張飛已經把人散入林裡，矛靠喺樹幹上。「來一個，算一個。」佢話。伏設好，人未到。",
+          "趙雲": "華容係一條泥路，窄到兩騎難並。趙雲把精騎藏入林影，自己立喺高處睇路。「殘軍若入嚟，我先封前後。點處置，等主公。」",
+          "劉備": "華容係一條泥路，窄到兩騎難並。你自己踏入泥裡，敗兵遺棄嘅旗同盔仲掛在枝上。後頭若有人跟住，就喺林裡等你一句。",
+          fire: "林上還聞到江上飄過嘅焦味。敗兵丟下嘅盔甲有火痕。",
+          raid: "敗兵丟下的是空囊同半截乾糧。呢條泥路，是覓食同奪路的人走出來的，不是火燒連環之後的焦土。",
+          follow: "關羽跟在側邊，沒有搶先。刀在，令未下。"
+        },
+        choices: [
+          opt("封死前後，等殘軍入來", { prestige: 1 }, "p14_meet", { afterLine: { who: "劉備", text: "前後封住。入得嚟，就出唔去。" } }),
+          opt("讓過一半，只截中間", { people: 1 }, "p14_meet", { afterLine: { who: "劉備", text: "讓散兵先過，中間先下手。主的若在隊裡，先唔好打草驚蛇。" } }),
+          opt("再派一隊堵住北口", { army: -100, food: -1 }, "p14_meet", { afterLine: { who: "劉備", text: "北口再堵一截。泥路越窄，越走唔甩。" } })
+        ]
+      },
+      {
+        id: "p14_meet",
+        stage: 14,
+        year: 208,
+        follow: "p14_meet",
+        character: "關羽",
+        title: "狹路相逢",
+        setHere: "huarong",
+        dialogue: "",
+        scripts: {
+          guanf: "殘軍轉出彎位。曹操坐騎已失，衣甲濕泥，邊位有焦痕，身邊剩稀薄幾騎。佢望到關羽，下馬，聲沙，只求留一條生路。關羽手按住刀，沒有即刻出。佢側過身，等你出令——放，定唔放。",
+          guanr: "殘軍轉出彎位。曹操坐騎已失，衣甲濕泥，人馬面有飢色，不像從火海爬出來，像從缺糧的亂營裡逃出來，身邊剩稀薄幾騎。佢望到關羽，下馬，聲沙，只求留一條生路。關羽手按住刀，沒有即刻出。佢側過身，等你出令——放，定唔放。",
+          feif: "殘軍轉出彎位。曹操衣甲濕泥，邊位有焦痕，人已經散。張飛喝一聲就要上前：「今日唔斬，留來做乜！」矛已經斜指住咽喉。要放，你要而家攔佢；要斬，就唔好再含糊。",
+          feir: "殘軍轉出彎位。曹操衣甲濕泥，人馬面有飢色，人已經散。張飛喝一聲就要上前：「今日唔斬，留來做乜！」矛已經斜指住咽喉。要放，你要而家攔佢；要斬，就唔好再含糊。",
+          yunf: "殘軍轉出彎位。曹操衣甲濕泥，邊位有焦痕，身邊剩稀薄幾騎。趙雲攔住去路，槍沒有再進。「截住咗。放、擒、定斬，請主公出令。」",
+          yunr: "殘軍轉出彎位。曹操衣甲濕泥，人馬面有飢色，身邊剩稀薄幾騎。趙雲攔住去路，槍沒有再進。「截住咗。放、擒、定斬，請主公出令。」",
+          liuf: "殘軍轉出彎位。曹操下馬，泥没到膝，衣甲邊位有焦痕。佢認你，聲沙，求你留一條生路。林裡冇兄弟代你出刀。放，定唔放，呢一下係你自己嘅。",
+          liur: "殘軍轉出彎位。曹操下馬，泥没到膝，人馬面有飢色，不像從火裡逃出。佢認你，聲沙，求你留一條生路。林裡冇兄弟代你出刀。放，定唔放，呢一下係你自己嘅。",
+          met: "關羽低聲：「漢津口你等過我。今日呢一刀，我聽大哥。」",
+          held: "關羽話：「新野仲在。我哋唔係逃難先嚟截呢一場。令，仍由你下。」",
+          brothers: "關羽又話：「草廬門不開嗰陣，我哋兄弟自己頂到今日。義字若丟，呢支軍仲憑乜行。」刀，仍然未出鞘。",
+          forced: "張飛喺林後哼聲：「長坂已經要二哥開路。今日又係佢。」",
+          old: "曹操提起往年在許昌，話未曾薄待關羽。關羽聽完，只係把刀按得更實，仲係望住你。",
+          scale: "長坂你肯停低救人。今日呢個敗軍，係同一把尺，定另一把，你自己度。",
+          liao: "張遼立在你這邊，望住舊主，沒有出聲。",
+          let: "關羽向你一禮：「你把呢一刀交俾我，我就按義嚟行。」佢側過身，放曹操入泥路。人影沒咗，關羽先再望你一眼，沒有解釋第二句。",
+          cut: "關羽閉一閉眼：「義在，仇亦在。你把令交俾我，我就唔再留。」刀出鞘，小路封死。"
+        },
+        choices: [
+          opt("下令放行", { prestige: 1, people: 1 }, null, { meet: "guan", ending: "liubei_huarong_release", flags: ["cao_released"], afterLine: { who: "關羽", text: "關羽收刀，側過身讓路。曹操不敢多言，帶住殘騎沒入北面泥路。" } }),
+          opt("下令截殺", { prestige: 1 }, "p14_fight", { meet: "guan", afterLine: { who: "關羽", text: "……得令。" } }),
+          opt("下令生擒，唔准即斬", { people: 1 }, "p14_fight", { meet: "guan", flags: ["try_capture"], afterLine: { who: "關羽", text: "生擒比斬更難。我盡力。" } }),
+          opt("交俾關羽自己決", {}, null, { meet: "guan", guanDecide: true, flags: ["left_to_guan"] }),
+          opt("攔張飛，放曹操走", { people: 1, prestige: -1 }, null, { meet: "fei", ending: "liubei_huarong_release", flags: ["cao_released"], afterLine: { who: "張飛", text: "大哥要放，我就收。呢筆，我記。" } }),
+          opt("唔攔，讓張飛截殺", { prestige: 1 }, "p14_fight", { meet: "fei" }),
+          opt("下令生擒，唔准即斬", { people: 1 }, "p14_fight", { meet: "fei", flags: ["try_capture"], afterLine: { who: "張飛", text: "生擒就生擒。走得甩，你唔好怪我手快。" } }),
+          opt("下令放行", { prestige: 1, people: 1 }, null, { meet: "yun", ending: "liubei_huarong_release", flags: ["cao_released"], afterLine: { who: "趙雲", text: "得令。" } }),
+          opt("下令截殺", { prestige: 1 }, "p14_fight", { meet: "yun" }),
+          opt("下令生擒，唔准即斬", { people: 1 }, "p14_fight", { meet: "yun", flags: ["try_capture"] }),
+          opt("下令放行", { prestige: 1, people: 1 }, null, { meet: "liu", ending: "liubei_huarong_release", flags: ["cao_released"], afterLine: { who: "劉備", text: "你側過身。曹操不敢謝，帶人沒入泥路。林裡一時靜得只剩雨滴。" } }),
+          opt("下令截殺", { prestige: 1 }, "p14_fight", { meet: "liu" }),
+          opt("下令生擒，唔准即斬", { people: 1 }, "p14_fight", { meet: "liu", flags: ["try_capture"] })
+        ]
+      },
+      {
+        id: "p14_fight",
+        stage: 14,
+        year: 208,
+        follow: "p14_fight",
+        character: "關羽",
+        title: "狹路動手",
+        setHere: "huarong",
+        dialogue: "",
+        scripts: {
+          slay: "泥路太窄，一交手就分先後。殘騎拼死護住中間那個人。刀槍撞在樹幹同盾上，濺起嘅都係泥。",
+          capture: "你要生擒，就唔能先斬亂軍。殘騎死護中間那個人，想拉住佢，就要再逼近一步。",
+          fire: "間中仲有未散嘅焦味。",
+          raid: "殘騎拼死，是缺糧奪路的人在求活，不是從火海裡爬出來的那種。"
+        },
+        choices: [
+          opt("當面斬死曹操", { army: -400, prestige: 2, people: -1 }, null, { ending: "liubei_huarong_slay", flags: ["cao_slain"], deathRoll: "slay", afterLine: { who: "劉備", text: "中間那個人倒喺泥裡。殘騎一散，華容再無北歸嘅主。" } }),
+          opt("搶近，要生擒", { army: -600, prestige: 2 }, null, { ending: "liubei_huarong_capture", flags: ["cao_caught"], deathRoll: "capture", afterLine: { who: "劉備", text: "人按喺泥上，繩縛住。曹操不再說話。華容呢一截路，到此封死。" } }),
+          opt("亂軍裡盯唔穩，只能再衝一截", { army: -500, prestige: -1 }, null, { ending: "liubei_huarong_fled", flags: ["cao_fled_fight"], afterLine: { who: "劉備", text: "再抬頭，人已經沒入北面林裡。要殺嘅人，走甩咗。" } })
+        ]
+      },
+      {
+        id: "p15_ash",
+        stage: 15,
+        year: 208,
+        follow: "p15_ash",
+        character: "諸葛亮",
+        title: "火息還營",
+        setHere: "jiangxia",
+        dialogue: "",
+        scripts: {
+          fire: "火船燒過一陣，你先收兵。北岸未盡燬，對岸營裡燈火仲在。回到江夏，城門還開，可係江上未完。孔明喺城樓望住水：「曹軍未潰，東吳亦未當呢一仗已經贏。要探、要守、要問周瑜點打算，都要而家定。唔好把未完嘅仗，當完場收。」",
+          raid: "烏林你中過伏，又打出返來。糧營亂過，北軍卻未潰。回到江夏，城門還開，呢一仗唔好叫做贏。孔明喺城樓望住水：「對岸仲有營。缺糧唔等於已經散。要探、要守、要問周瑜點打算，都要而家定。」",
+          melee: "船頭對過船頭，兩邊都未追盡。江面火光散咗，水還是那片水。回到江夏，城門開住等你。孔明喺城樓望住水：「死戰過，唔等於分出勝負。北岸船陣未散，東吳亦要算自己嘅帳。要探、要守、要問周瑜點打算，都要而家定。」",
+          firesolo: "火船燒過一陣，你先收兵。北岸未盡燬，對岸營裡燈火仲在。回到江夏，城門還開，江上未完。要探北岸、清點自己人，定先問周瑜點打算，都要而家定。",
+          raidsolo: "烏林你中過伏，又打出返來。糧營亂過，北軍卻未潰。回到江夏，城門還開，江上未完。要探北岸、清點自己人，定先問周瑜點打算，都要而家定。",
+          meleesolo: "船頭對過船頭，兩邊都未追盡。江面火光散咗，水還是那片水。回到江夏，城門開住等你。城門還開，江上未完。要探北岸、清點自己人，定先問周瑜點打算，都要而家定。",
+          held: "探子另報：新野仲在，城門未易主。北軍未退，兩座城都要顧。",
+          jx: "江夏本來留過守兵，門還開得穩。"
+        },
+        choices: [
+          opt("先清點傷兵同餘糧", { food: -1, people: 1 }, "p15_sun", { flags: ["camp_counted"], afterLine: { who: "劉備", text: "先數自己人。江上未完，糧同傷兵都要對過。" } }),
+          opt("派人再探北岸", { prestige: 1 }, "p15_sun", { flags: ["probed_north"], afterLine: { who: "劉備", text: "對岸營未撤，船仍泊住。唔係殘軍逃路，係仲收得攏嘅兵。" } }),
+          opt("先問周瑜點打算", { prestige: 1 }, "p15_sun", { flags: ["asked_yu_next"], afterLine: { who: "劉備", text: "聯軍仲在紙上。佢點打算，我要聽清楚。" } })
+        ]
+      },
+      {
+        id: "p15_sun",
+        stage: 15,
+        year: 208,
+        follow: "p15_sun",
+        character: "諸葛亮",
+        title: "聯軍未散",
+        setHere: "jiangxia",
+        dialogue: "",
+        scripts: {
+          main: "柴桑來使到江夏。來書不是賀勝，係問你還打唔打。周瑜話：江上未完，北軍未潰，誰把呢一仗當做已經贏，誰就要自己負責下一場。帳裡有人要再出江，有人要先收兵。聯盟仲寫在先前那張紙上，可係兩邊已經各有算盤。",
+          solo: "柴桑來使到江夏。來書不是賀勝，係問你還打唔打。使節等你一句：再出江、先守，定你先顧自己。",
+          asked: "你先問過周瑜。回書來得快，語氣冷。柴桑來使到江夏。來書不是賀勝，係問你還打唔打。周瑜話：江上未完，北軍未潰，誰把呢一仗當做已經贏，誰就要自己負責下一場。帳裡有人要再出江，有人要先收兵。聯盟仲寫在先前那張紙上，可係兩邊已經各有算盤。",
+          askedSolo: "你先問過周瑜。回書來得快，語氣冷。柴桑來使到江夏。來書不是賀勝，係問你還打唔打。使節等你一句：再出江、先守，定你先顧自己。",
+          probed: "你已經派人探過：對岸營未散。使節亦知你不是兩眼一抹黑。",
+          leads: "江上本係周瑜領。佢而家仍以主帥口吻來問，唔係同你平分一場未完嘅仗。",
+          argued: "先前你同佢爭過令。呢一封書，比旁人所見更短、更硬。",
+          soloWar: "江東本來就不是把全部兵借死俾你。今日呢封書，更見各算各。"
+        },
+        choices: [
+          opt("答應再出江，等東吳一齊", { prestige: 1 }, "p15_city", { flags: ["pledged_second"], afterLine: { who: "劉備", text: "未分勝負，我就再打。等東吳船到，一齊出。" } }),
+          opt("先守，唔好再折兵", { people: 1, food: 1 }, "p15_city", { flags: ["hold_first"], afterLine: { who: "劉備", text: "北軍未潰，我就先守江夏。再折一場，城門都未必開得住。" } }),
+          opt("同東吳講清楚：我先顧自己座城", { prestige: -1 }, "p15_city", { flags: ["self_first"], afterLine: { who: "劉備", text: "盟還在，可係江夏同我自己嘅人，要先顧。下一場，各人先問自己夠唔夠打。" } })
+        ]
+      },
+      {
+        id: "p15_city",
+        stage: 15,
+        year: 208,
+        follow: "p15_city",
+        character: "劉備",
+        title: "江夏的帳",
+        setHere: "jiangxia",
+        dialogue: "",
+        scripts: {
+          plain: "劉琦在江夏等你。糧要數，傷兵要安。城裡人問：仗打完未？你答唔出「完了」。北岸仲有營，東吳嘅書亦剛問過你。眼前呢座城，先要有一個說法。",
+          held: "劉琦在江夏等你。糧要數，傷兵要安。城裡人問：仗打完未？你答唔出「完了」。新野來人另報：北軍未退盡，城要人守。江夏同新野，兩座城都在，人卻不夠同時鋪滿兩邊。",
+          counted: "傷兵同餘糧你已經先數過一輪，帳是清楚的，只係唔樂觀。",
+          pledged: "你已經答應東吳再出江。城裡再分兵，就要想清楚。",
+          hold: "你已經向東吳表明，未必再立刻出江。城裡嘅人，聽咗，稍為定啲。"
+        },
+        choices: [
+          opt("堅守江夏，糧先留城裡", { food: -2, people: 1 }, "p15_fork", { flags: ["defended_jx"], afterLine: { who: "劉備", text: "糧留城裡，人守門。江上未完，先唔好空城去賭。" } }),
+          opt("分兵回新野，兩邊都要有人", { army: -300, food: -1 }, "p15_fork", { flags: ["split_xinye"], needFlags: ["held_xinye"], afterLine: { who: "劉備", text: "新野仲係我嘅。江夏要守，屋企亦不能空。" } }),
+          opt("把剩餘兵力再集中，準備出江", { food: -1, prestige: 1 }, "p15_fork", { flags: ["massed_again"], afterLine: { who: "劉備", text: "城留必要嘅人。能出江嘅，先集中。" } })
+        ]
+      },
+      {
+        id: "p15_fork",
+        stage: 15,
+        year: 208,
+        follow: "p15_fork",
+        character: "諸葛亮",
+        title: "再打定先守",
+        setHere: "jiangxia",
+        dialogue: "",
+        scripts: {
+          main: "探子、來書、城裡的帳，都擺在面前。曹軍仍有力量，聯軍未必再同心。你可以再出江，打過第二場——但唔好幻想對面已經係逃命嘅殘軍。你亦可以收兵守城，或者同東吳各守各岸，呢一段先到此。南面那些城，今次唔好伸手。",
+          solo: "探子、來書、城裡的帳，都擺在面前。曹軍仍有力量，聯軍未必再同心。再出江、守城、定各守各岸，要而家定。再遠嘅地方，今次唔好伸手。",
+          pledged: "你向東吳答應過再打。若而家收兵，盟旗未必撕，信卻會薄。",
+          hold: "你已經同對方講過先守。再改口出江，仍來得切，只係城裡要再動員一輪。",
+          self: "你先顧自己呢一句，東吳已經聽見。再出江，佢哋未必再把你當前軍；各守各岸，倒是順勢。",
+          split: "一部分人已經回新野。江上若再打，人手會更薄。",
+          massed: "能打嘅人已經集中。若要再出江，就係呢一隊。"
+        },
+        choices: [
+          opt("再出江，打過第二場", { army: -200, prestige: 1 }, "p15_wave", { afterLine: { who: "劉備", text: "北軍未潰，我就再出一次。呢一場不是截敗兵，係再同佢對過。" } }),
+          opt("收兵守城，呢一段先到此", { people: 1, food: 1 }, null, { ending: "liubei_true_hold", afterLine: { who: "劉備", text: "江夏先守住。勝負未分，我唔把人再送去江上。" } }),
+          opt("同東吳各守各岸，不再強求一齊打", { prestige: -1, people: 1 }, null, { ending: "liubei_true_rift", afterLine: { who: "劉備", text: "盟旗未撕，往後各行各路。我守我嘅城，東吳收佢嘅兵。" } })
+        ]
+      },
+      {
+        id: "p15_wave",
+        stage: 15,
+        year: 208,
+        follow: "p15_wave",
+        character: "諸葛亮",
+        title: "再出一場",
+        setHere: "jiangxia",
+        dialogue: "",
+        scripts: {
+          main: "你再出江。北岸曹營未散，船陣仍在。呢一場唔係截殘軍，係再同一個未敗嘅對手對過。周瑜的船在側，未必聽你調度。風不像那一晚再幫任何人。兩邊一交手，就知呢一仗仍未完。",
+          fire: "先前燒過一陣，對岸有焦痕，可係營盤重整過，不是一面倒嘅火海。",
+          raid: "烏林那一晚嘅亂，對面已經補過。再摸過去，唔會再有同樣嘅空檔。",
+          melee: "又係船對船。雙方都識得對方嘅打法，冇人再當呢係第一場。",
+          split: "分咗去新野嘅人，呢一場幫唔到你。",
+          self: "東吳的船壓後，或者根本只守自己那一截水。你先顧自己呢一句，而家見效。"
+        },
+        choices: [
+          opt("打一陣就收，保住江夏", { army: -300, people: 1 }, null, { ending: "liubei_true_press", afterLine: { who: "劉備", text: "傷已經夠。收兵回岸。勝負仍未分，城門還要在。" } }),
+          opt("迫近北岸，再撞一回", { army: -500, prestige: 1 }, null, { ending: "liubei_true_press_gain", afterLine: { who: "劉備", text: "再迫一程。逼唔潰佢，至少要讓對岸知，我哋不是收工嗰種人。" } }),
+          opt("等東吳先上，自己壓後", { prestige: -1, people: 1 }, null, { jlKind: "wave-wait", afterLine: { who: "劉備", text: "讓東吳先交手。我守住回航嘅路。" } })
+        ]
+      },
+      {
+        id: "p16_dawn",
+        stage: 16,
+        year: 208,
+        follow: "p16_dawn",
+        character: "劉備",
+        title: "斷盟之後",
+        setHere: "jiangling",
+        dialogue: "",
+        scripts: {
+          a: "江陵城頭掛住你嘅旗。張飛在你身邊。沙摩柯若仍在，佢嘅人亦入咗城；武陵同江陵都在你手上。曹操後路斷過，北軍已經唔係眼前最大嘅事。可係東吳同你翻咗臉——周瑜喺江上收成，卻話呢座城本應係東吳用命換嘅。天亮之後，城是你的，盟已經沒有。",
+          a2: "江陵城頭掛住你嘅旗。張飛在你身邊。沙摩柯攀城之後再沒有落返嚟。蠻兵仲喺城裡，首領不在。武陵同江陵仍在你手上。曹操後路斷過，北軍已經唔係眼前最大嘅事。可係東吳同你翻咗臉——周瑜喺江上收成，卻話呢座城本應係東吳用命換嘅。天亮之後，城是你的，盟已經沒有。",
+          b: "江陵同武陵你守住。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。帳裡空出一截位置——張飛人在城裡，卻不入帳，亦不再叫你大哥。十萬人做過餌那一筆，冇因為你佔住城就勾銷。天亮之後，要先面對細佬，定先面對東吳，都躲不開。",
+          b2: "江陵同武陵你守住。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。細佬沒有活著回來。城是你的，帳裡卻再沒有人叫你大哥。天亮之後，要先面對東吳，都躲不開。",
+          c: "江陵你守住。沙摩柯帶人返咗山，武陵不再歸你。五溪記住你趁山洪搶過倉。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。張飛還在你身邊，可係山界那一側，已經不是自己人。天亮之後，東吳要城，五溪記仇，兩頭都要顧。",
+          d: "江陵你守住，可係帳裡再沒有結拜，亦沒有五溪的首領。沙摩柯返咗山，武陵不歸你；張飛不在你身邊。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。呢座搶來、守住嘅城，而家要你一個人頂。天亮之後，門同糧，都只係你的事。",
+          warned: "你事前送過一句畀周瑜，話要攻江陵。佢而家當你係明刀搶城，來意更硬。",
+          people: "東南那邊，當年被引開嘅人，有殘部捱到城下。糧若開，就係一筆；若不開，城門先聽見。",
+          chase: "你追過曹操後路。帳裡仲有繳來的旗，同幾個唔肯說話嘅俘虜。北面一時未再壓大軍。",
+          granary: "曹操嘅倉而家係你的。東吳亦盯住呢批米。",
+          burned: "倉你燒過。城守得住，糧卻薄。",
+          scaled: "城是攀門拿下的。牆還在，只係守嘅人，要重新排過。"
+        },
+        choices: [
+          opt("先巡城，點清門同倉", { prestige: 1 }, "p16_house", { flags: ["toured_jl"], afterLine: { who: "劉備", text: "先數門、數糧、數仲肯守嘅人。東吳要城，我至少要知自己守嘅是什麼。" } }),
+          opt("先寫回書畀東吳", { prestige: 1 }, "p16_house", { flags: ["wrote_wu"], afterLine: { who: "劉備", text: "盟已經沒有。書還是要回——城不會交，話卻要講在前。" } }),
+          opt("先處理帳裡自己人", { people: 1 }, "p16_house", { flags: ["saw_own"], afterLine: { who: "劉備", text: "東吳未到之前，帳裡先不能自己裂開。" } })
+        ]
+      },
+      {
+        id: "p16_house",
+        stage: 16,
+        year: 208,
+        follow: "p16_house",
+        character: "劉備",
+        title: "誰還入帳",
+        setHere: "jiangling",
+        dialogue: "",
+        scripts: {
+          a: "張飛入帳，矛靠在案邊。「東吳要城，就讓佢嚟。門交俾我。」沙摩柯若在，會問另一句：武陵的人喺呢座城，算客，定算自己人。漢兵同五溪的人要分門、分糧。呢一晚排得好，城就齊；排得不好，東吳未到，自己先爭。",
+          a2: "張飛入帳，矛靠在案邊。「東吳要城，就讓佢嚟。門交俾我。」蠻兵還在城裡，首領不在。分門分糧，更要你親口定。",
+          aSaw: "你先把帳裡的人召齊。",
+          vanguard: "先前五溪為你做過前鋒。今日若把佢哋只當外兵，帳裡會有人記得。",
+          named: "你對山裡講過要取江陵。城拿下了，呢句要有對應。",
+          b: "你派人請張飛入帳。回話只有一句：唔入。有人見佢在南門坐住，矛在，人不喝兵，亦不喝你的號。城裡的將問你：門還交唔交俾佢？你可以自己去南門，可以把一門交出去讓佢獨立守，亦可以當佢暫時不在這支軍裡。十萬人那一筆，佢未勾銷，你亦勾銷唔到。",
+          faced: "當日你對住佢，好耐先交得出印。而家你若再去，至少不是第一次不敢看佢。",
+          bSaw: "你本想先處理帳裡自己人。帳裡卻缺咗最應該在嘅那一個。",
+          c: "武陵方向夜間有人走動，不一定已經是劫營，可係城裡睡不穩。沙摩柯沒有派人來解釋。張飛按住矛：「山裡若再近，我就出去。」你可以送鹽同鐵上山，試試把刀暫時按下；可以出兵入山，把記仇變成明仗；亦可以先擱下山上，全力準備東吳。武陵不會因為你揀任何一項，就自動歸返。",
+          toured: "你巡過倉。城裡的糧，夠守一陣，不夠同時養一場入山的仗同一場守城。",
+          d: "帳裡只有你同還肯留下來的將。山上不來人，南門亦沒有細佬坐住。有人勸你送一批鹽鐵上山，換幾夜安寧；有人勸你關緊門，什麼都唔回；有人要你把僅餘的兵全部擺上城頭，等東吳。你沒有結拜可以交門，亦沒有五溪可以借路。"
+        },
+        choices: [
+          opt("糧同門，漢兵五溪一齊守", { people: 1, prestige: 1 }, "p16_wu", { meet: "a", flags: ["shared_gates"], afterLine: { who: "劉備", text: "呢座城係一齊拿下的，就一齊守。糧按人分，門按隊輪。" } }),
+          opt("要害交張飛，五溪守外圍", { prestige: 1 }, "p16_wu", { meet: "a", flags: ["fei_core"], afterLine: { who: "張飛", text: "內門我守。大哥要五溪在外，我就認這一句。" } }),
+          opt("先安五溪，免城裡再生事", { food: -2, people: 1 }, "p16_wu", { meet: "a", flags: ["man_settled"], afterLine: { who: "劉備", text: "糧先送到五溪那一營。城要守，自己人更不能先亂。" } }),
+          opt("自己去南門找張飛", { people: 1, prestige: 1 }, "p16_wu", { meet: "b", flags: ["went_to_fei"], afterLine: { who: "張飛", text: "城裡有百姓。東吳若來，我斬東吳。你的帳，我仍不入。" } }),
+          opt("把南門交俾佢獨立守，唔強求入帳", { prestige: 1 }, "p16_wu", { meet: "b", flags: ["gave_fei_gate"], afterLine: { who: "張飛", text: "我守呢一門。不是為你這聲大哥。" } }),
+          opt("由得佢，先顧城裡其餘的人", { people: -1 }, "p16_wu", { meet: "b", flags: ["ignored_fei"], afterLine: { who: "劉備", text: "門我另外派人守。細佬若不肯回來，我先不追到城根。" } }),
+          opt("送鹽鐵上山，先不入武陵", { food: -2, prestige: 1 }, "p16_wu", { meet: "c", flags: ["gift_wuxi"], afterLine: { who: "劉備", text: "倉我搶過，呢一筆我認。鹽同鐵先送返一截。人，我唔逼佢即刻回來。" } }),
+          opt("出兵入山，先鎮夜襲", { army: -400, prestige: -1 }, "p16_wu", { meet: "c", flags: ["strike_wuxi"], afterLine: { who: "劉備", text: "山路就再添一筆血。五溪不會因此認你。" } }),
+          opt("山界先擱下，全力備東吳", { people: 1 }, "p16_wu", { meet: "c", flags: ["leave_wuxi"], afterLine: { who: "劉備", text: "武陵暫時不是我的。東吳先到，我就先守江陵。" } }),
+          opt("仍送鹽鐵上山，求山路暫時安靜", { food: -3, prestige: 1 }, "p16_wu", { meet: "d", flags: ["gift_wuxi"], afterLine: { who: "劉備", text: "人已經返山。禮物送到界上，算我未把路完全封死。" } }),
+          opt("關緊門，山上同城外都先唔應", { people: -1 }, "p16_wu", { meet: "d", flags: ["leave_wuxi"], afterLine: { who: "劉備", text: "兩頭我都不先伸手。江陵呢座城，先閉好。" } }),
+          opt("把僅餘的兵全部擺上城頭", { prestige: 1 }, "p16_wu", { meet: "d", flags: ["leave_wuxi"], afterLine: { who: "劉備", text: "能守門嘅，全部上城。山上同東吳，誰先到，誰先見呢排槍。" } })
+        ]
+      },
+      {
+        id: "p16_wu",
+        stage: 16,
+        year: 208,
+        follow: "p16_wu",
+        character: "劉備",
+        title: "東吳索城",
+        setHere: "jiangling",
+        dialogue: "",
+        scripts: {
+          main: "東吳兵臨江陵外圍，尚未攻門，先來索城。來使帶周瑜的話：江上是東吳先頂住北軍，呢座城本應係戰利；你們半路取走，今日就要還。魯肅若在場，會另勸一句：盟已經破，可係兩家若在城下打穿，便宜只會留給還沒走遠的北人。城不會因為呢句勸而自己打開。交，定不交，仍要你答。",
+          wrote: "你先寫過回書，話城不交。東吳兵還是到了，只係來使先把你那封書擲在案上。來使帶周瑜的話：江上是東吳先頂住北軍，呢座城本應係戰利；你們半路取走，今日就要還。魯肅若在場，會另勸一句：盟已經破，可係兩家若在城下打穿，便宜只會留給還沒走遠的北人。城不會因為呢句勸而自己打開。交，定不交，仍要你答。",
+          shared: "城裡漢兵同五溪的人還沒有先亂。門排得齊，外軍看在眼裡。",
+          core: "要害那一門，張飛在。東吳若先打那裡，會先碰到佢。",
+          went: "張飛仍不入帳，可係東吳來了，佢沒有離城。",
+          ignored: "南門那一側，張飛還坐不坐得住，而家沒有人敢向你保證。",
+          gift: "山上那幾夜暫時安靜。鹽鐵送出去了，回音未到，至少未見火把下山。",
+          strike: "你出過山。人還沒全部收回來，東吳已經到了。江陵這一邊，比昨夜更薄。"
+        },
+        choices: [
+          opt("閉門死守，城不交", { food: -1, prestige: 1 }, "p16_gate", { flags: ["hold_vs_wu"], afterLine: { who: "劉備", text: "城是我守住的。門不開。誰要，就在城下自己去拿。" } }),
+          opt("出城談判，唔交城，先換雙方收兵", { prestige: 1, people: 1 }, "p16_gate", { flags: ["parley_wu"], afterLine: { who: "劉備", text: "我出城見使。城不交，仗可以暫時不打穿。" } }),
+          opt("先打一場，唔等人臨門", { army: -300, prestige: 1 }, "p16_gate", { flags: ["strike_wu"], afterLine: { who: "劉備", text: "與其等人圍實，不如我先出。盟已經沒有，呢一仗我就當自己的仗。" } })
+        ]
+      },
+      {
+        id: "p16_gate",
+        stage: 16,
+        year: 208,
+        follow: "p16_gate",
+        character: "劉備",
+        title: "城下",
+        setHere: "jiangling",
+        dialogue: "",
+        scripts: {
+          hold: "門關住。東吳在城下紮營，箭可及牆，尚未堆土。糧按日在減。城裡的人望住你：守到對方退，還是守到自己先空。",
+          parley: "你出到城外，魯肅把話講完：東吳可以先退一箭之地，條件是你開倉分一部分江陵的米，並且承認呢座城日後再議。周瑜的軍還在，時限不長。你沒有把城交出去的義務，可係呢一席話，可以換成暫時唔打，也可以談崩。",
+          strike: "你先出城打了一場。東吳沒有潰，你亦沒有一鼓把人趕離江陵。兩邊在城外的坡上停住，都在等下一句：再衝，收兵，定改口去談。",
+          raidHold: "你夜襲對方營栅。東吳亂過一陣，其後收遠。江陵門還在。",
+          raidFall: "山上的人還沒全部收回來，你又把僅餘的兵送去襲營。回來時，城上一角已經失守。江陵守不住第二場。",
+          throughHold: "你把仗壓出去。東吳沒有全潰，可係退出江陵視野。城頭還是你的旗。盟沒有回來，只是對方暫時拿不走城。",
+          throughFall: "你把僅餘的兵壓出去，想一鼓逼退東吳。坡上先亂的是你這邊。回城時，門已經不在你原來的人手裡。江陵守不住第二場。"
+        },
+        choices: [
+          opt("死守待變，等東吳先退", { food: -2, army: -300, prestige: 1 }, null, { gateGroup: "hold", jlKind: "hold", deathRoll: "jl", afterLine: { who: "劉備", text: "城上的旗沒有降。東吳攻過一輪，沒有破門，其後收遠一截。江陵還在。" } }),
+          opt("夜間出襲對方營栅", { army: -500, prestige: 1 }, null, { gateGroup: "hold", jlKind: "raid" }),
+          opt("開一小門放東南殘部入城，再繼續守", { food: -2, people: 2, prestige: 1 }, null, { gateGroup: "hold", jlKind: "open", needFlags: ["looked_back"], afterLine: { who: "劉備", text: "門開一縫，人入城，糧更緊，城裡卻少了一截罵聲。" } }),
+          opt("開一小門放東南殘部入城，再繼續守", { food: -2, people: 2, prestige: 1 }, null, { gateGroup: "hold", jlKind: "open", needFlags: ["abandoned_people"], afterLine: { who: "劉備", text: "門開一縫，人入城，糧更緊，城裡卻少了一截罵聲。" } }),
+          opt("開倉分米，城不交，換雙方收兵", { food: -3, people: 1, prestige: 1 }, null, { gateGroup: "parley", jlKind: "rice", afterLine: { who: "劉備", text: "米可以分一截。城，不寫在你的帳上。" } }),
+          opt("米同城都不讓，談判到此為止", { prestige: 1 }, null, { gateGroup: "parley", jlKind: "hold", afterLine: { who: "劉備", text: "話我聽完。城同倉，我都不開。" } }),
+          opt("承認日後再議，先換對方退兵", { prestige: -1, people: 1 }, null, { gateGroup: "parley", jlKind: "later", afterLine: { who: "劉備", text: "城今日是我的。明日怎麼寫，另算。你先退。" } }),
+          opt("見好就收，退回城裡守", { army: -200, people: 1 }, null, { gateGroup: "strike", jlKind: "hold", afterLine: { who: "劉備", text: "打過就返。城門還要自己人守。" } }),
+          opt("把仗打穿，逼對方離江陵", { army: -600, prestige: 2 }, null, { gateGroup: "strike", jlKind: "through", deathRoll: "jl" }),
+          opt("打完改口去談，仍不交城", { prestige: 1 }, null, { gateGroup: "strike", jlKind: "talk", afterLine: { who: "劉備", text: "刀已經見過。而家講收兵。城，還是不交。" } })
+        ]
+      },
+      wake("die_huarong_guan", 14, 208, "關羽華容戰死", "關羽在泥路最前，斬開殘騎之後，再冇退返來。", null, "兄弟暴怒，反撲一陣"),
+      wake("die_huarong_fei", 14, 208, "張飛華容戰死", "張飛在泥路最前，斬開殘騎之後，再冇退返來。", null, "兄弟暴怒，反撲一陣"),
+      wake("die_huarong_zhao", 14, 208, "趙雲華容戰死", "趙雲在泥路最前，斬開殘騎之後，再冇退返來。", null, "少咗子龍，逼住改打法"),
+      wake("die_jl_fei", 16, 208, "張飛江陵戰死", "張飛守在江陵城下，東吳未退，人已經冇再返上城。", null, "兄弟暴怒，反撲一陣"),
+      wake("die_jl_shamoke", 16, 208, "沙摩柯江陵戰死", "沙摩柯守在江陵城門，門還在，人冇再落返城腳。", null, "少咗首領，逼住改打法"),
+      wake("die_jiangling_guan", 13, 208, "關羽追擊戰死", "關羽追曹操殘兵，人留在路上，再冇返到江陵。", "p16_dawn", "兄弟暴怒，反撲一陣"),
       wake("die_bowang_fei", 3, 208, "張飛追擊戰死", "張飛追出博望坡之後冇再返來。關羽聽到，刀都拔出一半。", "p3_after", "兄弟暴怒，反撲一陣"),
       wake("die_bowang_guan", 3, 208, "關羽夜襲戰死", "關羽夜襲後隊，人留喺坡外。張飛喺營門吼到沙啞。", "p3_after", "兄弟暴怒，反撲一陣"),
       wake("die_lei_bowang", 3, 208, "李鐵埋炮戰死", "土炮一響，李鐵自己被火雷掀低。火藥味仲留喺坡上。", "p3_after", "少咗匠人，逼住改打法"),

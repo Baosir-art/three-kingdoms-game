@@ -68,6 +68,14 @@
   var manualBio = null;
   var galleryTab = "endings";
   var mapPin = null;
+  var debugOverride = null;
+  var shownPortrait = "";
+  var portraitToken = 0;
+  var endingHoldUntil = 0;
+  var chapterToken = 0;
+  var chapterArmed = false;
+  var sceneKeyShown = "";
+  var sceneFront = 0;
 
   function byId(id) {
     return document.getElementById(id);
@@ -82,6 +90,66 @@
       byId("screen-" + key).hidden = key !== name;
     });
     document.body.classList.toggle("is-front", name === "select");
+    document.body.classList.toggle("is-playing", name === "play");
+    if (name !== "play") hideScene();
+  }
+
+  function debugEnabled() {
+    if (debugOverride !== null) return debugOverride;
+    try {
+      if (/[?&]debug=1(?:&|$)/.test(window.location.search)) return true;
+      if (window.localStorage && window.localStorage.getItem("tk.debug") === "1") return true;
+    } catch (err) {
+      return false;
+    }
+    return false;
+  }
+
+  function applyDebug() {
+    var node = byId("play-debug");
+    if (node) node.hidden = !debugEnabled();
+  }
+
+  function toggleDebug() {
+    debugOverride = !debugEnabled();
+    try {
+      window.localStorage.setItem("tk.debug", debugOverride ? "1" : "0");
+    } catch (err) {
+      return;
+    }
+    applyDebug();
+  }
+
+  function endingSoonText(endingId) {
+    var chibi = [
+      "liubei_east_wind", "liubei_raid", "liubei_retreat", "liubei_death_battle",
+      "liubei_true", "liubei_city_fire", "liubei_city_raid", "liubei_city_retreat"
+    ];
+    var west = [
+      "liubei_warlord", "liubei_lied_brother", "liubei_wuxi_grudge", "liubei_empty_hands"
+    ];
+    var huarongD = ["liubei_huarong_release", "liubei_huarong_fled", "liubei_city_huarong_release", "liubei_city_huarong_fled"];
+    var huarongE = ["liubei_huarong_slay", "liubei_huarong_capture", "liubei_city_huarong_slay", "liubei_city_huarong_capture"];
+    var stalemateF = ["liubei_true_hold", "liubei_true_rift", "liubei_true_press", "liubei_true_press_gain", "liubei_city_true_hold", "liubei_city_true_rift", "liubei_city_true_press", "liubei_city_true_press_gain"];
+    var jianglingG = ["liubei_jl_stand", "liubei_jl_truce", "liubei_jl_fei_leave", "liubei_jl_wuxi_still", "liubei_jl_wuxi_ease", "liubei_jl_fall"];
+    if (huarongD.indexOf(endingId) !== -1) return "華容呢一段收到呢度。南郡尚未寫入。";
+    if (huarongE.indexOf(endingId) !== -1) return "華容呢一段收到呢度。曹操已唔再係北軍之主，往後尚未寫入。";
+    if (stalemateF.indexOf(endingId) !== -1) return "江上未分勝負呢一段，收到呢度。南郡尚未寫入。";
+    if (jianglingG.indexOf(endingId) !== -1) return "江陵斷盟呢一段，收到呢度。往後尚未寫入。";
+    if (chibi.indexOf(endingId) !== -1) return "江上呢一段收到呢度。華容同南郡，尚未寫入。";
+    if (west.indexOf(endingId) !== -1) return "你冇行赤壁江上，而係由漢水入武陵、取江陵。呢條路到呢度收科。";
+    if (endingId) return "呢一鋪到此為止。";
+    return "";
+  }
+
+  function armyFillMax(value, scenario) {
+    var segments = scenario && scenario.armyScale && scenario.armyScale.segments;
+    if (!segments || !segments.length) return statMax(scenario, "army");
+    var i;
+    for (i = 0; i < segments.length; i++) {
+      if (value <= segments[i]) return segments[i];
+    }
+    return segments[segments.length - 1];
   }
 
   function statMax(scenario, key) {
@@ -146,26 +214,79 @@
     });
   }
 
-  function renderMeters(stats, scenario) {
+  function paintMeter(meter, value, fillMax, label) {
+    var valueNode = meter.querySelector(".meter-value");
+    var fill = meter.querySelector(".meter-fill");
+    if (!valueNode || !fill) return;
+    if (typeof value !== "number" || !isFinite(value)) {
+      valueNode.textContent = "—";
+      fill.style.width = "0%";
+      fill.classList.remove("is-low", "is-high");
+      return;
+    }
+    var shown = Math.max(0, Math.min(fillMax, value));
+    var ratio = fillMax ? shown / fillMax : 0;
+    valueNode.textContent = label;
+    fill.style.width = (ratio * 100) + "%";
+    fill.classList.toggle("is-low", ratio <= 0.2);
+    fill.classList.toggle("is-high", ratio >= 0.8);
+  }
+
+  function renderMeters(stats, scenario, mood) {
+    var wrap = byId("meters");
     STATS.forEach(function (stat) {
       var meter = document.querySelector('.meter[data-stat="' + stat.key + '"]');
       if (!meter) return;
-      var valueNode = meter.querySelector(".meter-value");
-      var fill = meter.querySelector(".meter-fill");
       if (!stats) {
-        valueNode.textContent = "—";
-        fill.style.width = "0%";
-        fill.classList.remove("is-low", "is-high");
+        paintMeter(meter, null, 1, "—");
         return;
       }
-      var max = statMax(scenario, stat.key);
+      var scaleMax = statMax(scenario, stat.key);
       var value = stats[stat.key];
-      var shown = Math.max(0, Math.min(max, value));
-      var ratio = max ? shown / max : 0;
-      valueNode.textContent = formatStat(shown, max, stat.key);
-      fill.style.width = (ratio * 100) + "%";
-      fill.classList.toggle("is-low", ratio <= 0.2);
-      fill.classList.toggle("is-high", ratio >= 0.8);
+      var fillMax = stat.key === "army" ? armyFillMax(value, scenario) : scaleMax;
+      paintMeter(meter, value, fillMax, formatStat(Math.max(0, value), scaleMax, stat.key));
+      if (stat.key === "army") {
+        var caption = meter.querySelector(".meter-caption");
+        if (caption) caption.textContent = scenario && scenario.armyScale && scenario.armyScale.max > 100 ? "糧餉線 八萬" : "";
+      }
+    });
+    var moodMeter = document.querySelector('.meter[data-stat="mood"]');
+    var showMood = typeof mood === "number" && isFinite(mood);
+    if (moodMeter) {
+      moodMeter.hidden = !showMood;
+      paintMeter(moodMeter, showMood ? Math.max(0, mood) : null, 100, showMood ? String(Math.max(0, Math.round(mood))) : "—");
+    }
+    if (wrap) wrap.classList.toggle("has-mood", showMood);
+  }
+
+  function renderPolicy(state) {
+    var bar = byId("policy-bar");
+    if (!bar) return;
+    var show = state && state.scenario && state.scenario.id === "liubei" && state.period >= 1 && state.period <= 4 && !state.ending;
+    bar.hidden = !show;
+    if (!show) return;
+    clearNode(bar);
+    var name = document.createElement("span");
+    name.className = "policy-name";
+    name.textContent = "新野準備";
+    bar.appendChild(name);
+    var flags = state.flags || [];
+    [
+      ["xinye_anmin", "安民", state.anminPoints || 0],
+      ["xinye_qingxian", "請賢", 0],
+      ["xinye_beizhan", "備戰", state.beizhanPoints || 0],
+      ["xinye_zhengjun", "整軍", 0]
+    ].forEach(function (cell) {
+      var done = flags.indexOf(cell[0]) !== -1;
+      var started = !done && cell[2] > 0;
+      var item = document.createElement("span");
+      item.className = "policy-cell" + (done ? " is-done" : (started ? " is-on" : ""));
+      var mark = document.createElement("i");
+      mark.setAttribute("aria-hidden", "true");
+      if (done) mark.textContent = "✓";
+      item.appendChild(mark);
+      item.appendChild(document.createTextNode(cell[1]));
+      bar.appendChild(item);
     });
   }
 
@@ -185,7 +306,7 @@
     if (state.periodName) {
       period.hidden = false;
       var periodText = (state.chapterLabel || ("第 " + state.period + " 章")) + "：" + state.periodName;
-      if (typeof state.mood === "number") periodText += " · 情緒 " + state.mood;
+      if (state.peaks && state.peaks.length) periodText += " · " + state.peaks.join(" · ");
       period.textContent = periodText;
     } else {
       period.hidden = true;
@@ -218,10 +339,13 @@
       special.textContent = specialText || "";
     }
     byId("play-dialogue").textContent = event && event.dialogue ? event.dialogue : "";
+    renderThreshold(event, state);
+    renderStagePortrait(event, state);
 
     byId("play-debug").textContent = "回合 " + state.turnCount +
       " · 階段 " + (event && event.stage ? event.stage : "—") +
       " · " + (event && event.id ? event.id : "—");
+    applyDebug();
 
     var choices = byId("play-choices");
     clearNode(choices);
@@ -262,6 +386,12 @@
         delta.className = "choice-delta";
         delta.textContent = aside;
         button.appendChild(delta);
+      }
+      if (choice.policyLabel) {
+        var policy = document.createElement("span");
+        policy.className = "choice-policy";
+        policy.textContent = choice.policyLabel;
+        button.appendChild(policy);
       }
       if (choice.deathChance && choice.deathTarget && state.roster && state.roster.indexOf(choice.deathTarget) !== -1) {
         var risk = document.createElement("span");
@@ -312,9 +442,103 @@
       list.appendChild(wrap);
     });
 
+    var soon = byId("ending-soon");
+    if (soon) soon.textContent = endingSoonText(ending && ending.endingId);
     setDelta(lastDelta);
+    var notice = byId("notice-modal");
+    if (notice) notice.hidden = true;
+    var bio = byId("bio-modal");
+    if (bio && !manualBio) bio.hidden = true;
+    chapterToken += 1;
+    chapterArmed = false;
     showScreen("ending");
+    endingHoldUntil = Date.now() + 800;
+    var actions = document.querySelector("#screen-ending .ending-actions");
+    if (actions) actions.style.pointerEvents = "none";
+    setTimeout(function () {
+      if (Date.now() + 50 < endingHoldUntil) return;
+      if (actions) actions.style.pointerEvents = "";
+    }, 800);
     title.focus();
+  }
+
+  function renderThreshold(event, state) {
+    var node = byId("play-threshold");
+    if (!node) return;
+    var ids = { p1_xinye: 1, p1_gate: 1, p2_visits: 1 };
+    if (!event || !ids[event.id] || !state || !state.stats) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.hidden = false;
+    node.textContent = "民心 " + Math.round(state.stats.people) + "／60　威望 " + Math.round(state.stats.prestige) + "／55";
+  }
+
+  function stageUrls(name) {
+    return {
+      webp: encodeURI("assets/portraits/" + name + ".webp"),
+      jpg: encodeURI("assets/portraits/" + name + ".jpg")
+    };
+  }
+
+  function portraitArt(info) {
+    if (info && info.portrait) return stageUrls(info.name);
+    return {
+      webp: encodeURI("assets/portraits/劉備.webp"),
+      jpg: encodeURI("assets/portraits/劉備.jpg"),
+      thumb: encodeURI("assets/portraits/thumbs/劉備.webp"),
+      thumbJpg: encodeURI("assets/portraits/thumbs/劉備.jpg")
+    };
+  }
+
+  function renderStagePortrait(event, state) {
+    var figure = byId("play-portrait");
+    if (!figure) return;
+    var name = event && event.character ? event.character : "";
+    if (!name) {
+      figure.hidden = true;
+      shownPortrait = "";
+      return;
+    }
+      figure.hidden = false;
+      figure.classList.remove("is-empty");
+      if (name === shownPortrait) return;
+    var bios = state && state.scenario && state.scenario.bios ? state.scenario.bios : {};
+    var info = bios[name] || {};
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var hadPortrait = !!shownPortrait;
+    shownPortrait = name;
+    portraitToken += 1;
+    function paint() {
+      var img = byId("play-portrait-img");
+      var seal = byId("play-portrait-seal");
+      var caption = byId("play-portrait-name");
+      if (caption) caption.textContent = name;
+      var urls = portraitArt(info);
+      if (seal) seal.hidden = true;
+      if (img) {
+        img.hidden = false;
+        img.alt = name;
+        img.dataset.fallback = "";
+        img.onerror = function () {
+          if (img.dataset.fallback === "jpg") return;
+          img.dataset.fallback = "jpg";
+          img.src = urls.jpg;
+        };
+        img.src = urls.webp;
+      }
+      figure.classList.remove("is-fading");
+    }
+    paint();
+    if (!reduce && hadPortrait) {
+      figure.classList.add("is-fading");
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          figure.classList.remove("is-fading");
+        });
+      });
+    }
   }
 
   function endingEntries(scenario) {
@@ -403,11 +627,18 @@
 
   function portraitNode(info, unlocked) {
     var frame = document.createElement("div");
-    frame.className = "portrait" + (unlocked ? "" : " is-empty") + (unlocked && info.portrait ? " has-photo" : "");
-    if (unlocked && info.portrait) {
+    var art = portraitArt(info);
+    var showPhoto = unlocked && (info.portrait || art.thumb);
+    frame.className = "portrait" + (unlocked ? "" : " is-empty") + (showPhoto ? " has-photo" : "");
+    if (showPhoto) {
       var img = document.createElement("img");
-      img.src = info.portrait;
+      img.src = info.portrait ? encodeURI("assets/portraits/thumbs/" + info.name + ".webp") : art.thumb;
       img.alt = info.name || "";
+      img.addEventListener("error", function () {
+        if (img.dataset.fallback === "jpg") return;
+        img.dataset.fallback = "jpg";
+        img.src = info.portrait ? encodeURI("assets/portraits/thumbs/" + info.name + ".jpg") : art.thumbJpg;
+      });
       frame.appendChild(img);
       return frame;
     }
@@ -432,7 +663,9 @@
         if (!bios[name]) bios[name] = book[name];
       });
     });
-    var names = Object.keys(bios);
+    var names = Object.keys(bios).filter(function (name) {
+      return !(bios[name] && bios[name].role === "主公");
+    });
     var unlockedCount = names.filter(function (name) {
       return window.GameStorage.isPersonUnlocked(name);
     }).length;
@@ -679,32 +912,6 @@
   }
 
   function mapSvgMarkup(state, regions) {
-    var zones = [
-      { d: "M790 96 L990 68 L1055 140 L1002 206 L868 190 L824 168 Z", fill: "#8eae72", mark: "遼東", x: 930, y: 148, size: 34 },
-      { d: "M292 100 L640 62 L790 96 L824 168 L748 228 L520 252 L302 236 L268 172 Z", fill: "#8fba6e", cities: ["luoyang", "guandu", "xuchang", "wancheng"], x: 575, y: 168, size: 78 },
-      { d: "M70 170 L200 96 L292 100 L268 172 L302 236 L148 252 L68 214 Z", fill: "#9dc47a", cities: ["changan"], x: 118, y: 224, size: 36 },
-      { d: "M68 214 L148 252 L302 236 L268 348 L226 478 L92 508 L46 360 Z", fill: "#6ea25d", cities: ["hanzhong", "chengdu", "bajun", "linjiang"], x: 175, y: 400, size: 64 },
-      { d: "M302 236 L520 252 L648 312 L592 428 L392 496 L226 478 L268 348 Z", fill: "#7eb368", cities: ["xinye", "fancheng", "xiangyang", "changban", "jiangling", "jiangxia", "hanshui", "jingshan"], x: 430, y: 390, size: 72 },
-      { d: "M648 312 L748 228 L824 168 L868 190 L1002 206 L1048 310 L972 418 L748 478 L592 428 Z", fill: "#62a878", cities: ["wulin", "chibi", "chaisang", "jianye", "wujun"], x: 860, y: 330, size: 76 },
-      { d: "M92 508 L226 478 L392 496 L592 428 L748 478 L820 555 L500 620 L170 598 L70 540 Z", fill: "#5c9458", cities: ["wuling"], x: 470, y: 575, size: 40 }
-    ];
-
-    var fills = "";
-    var marks = "";
-    var borders = "";
-    for (var z = 0; z < zones.length; z++) {
-      var zone = zones[z];
-      var glyph = zone.cities ? zoneMark(zone.cities, state, regions) : zone.mark;
-      fills += "<path class=\"map-region\" d=\"" + zone.d + "\" fill=\"" + zone.fill + "\"></path>";
-      borders += "<path class=\"map-border\" d=\"" + zone.d + "\"></path>";
-      marks += "<text class=\"map-power\" x=\"" + zone.x + "\" y=\"" + zone.y + "\" font-size=\"" + zone.size + "\">" + glyph + "</text>";
-    }
-
-    var peaks = "" +
-      "<path class=\"map-peak\" d=\"M120 228 l-9 16 h18 z M155 220 l-10 18 h20 z M188 230 l-8 15 h16 z M230 224 l-9 16 h18 z\"></path>" +
-      "<path class=\"map-peak\" d=\"M250 300 l-8 14 h16 z M290 292 l-9 16 h18 z M330 308 l-7 13 h14 z\"></path>" +
-      "<path class=\"map-peak\" d=\"M360 530 l-8 14 h16 z M410 548 l-10 16 h20 z M470 536 l-8 14 h16 z M250 545 l-7 12 h14 z\"></path>";
-
     var cities = "";
     for (var i = 0; i < regions.length; i++) {
       var region = regions[i];
@@ -722,29 +929,10 @@
         "</g>";
     }
 
+    var terrain = encodeURI("assets/map/map-terrain-2x.jpg");
     return "" +
       "<svg class=\"map-svg\" viewBox=\"0 0 1080 660\" role=\"img\" aria-label=\"建安年間郡縣版圖\">" +
-        "<defs>" +
-          "<linearGradient id=\"sea-fill\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">" +
-            "<stop offset=\"0\" stop-color=\"#4eafc4\"></stop>" +
-            "<stop offset=\"0.45\" stop-color=\"#1d7390\"></stop>" +
-            "<stop offset=\"1\" stop-color=\"#0d3c50\"></stop>" +
-          "</linearGradient>" +
-        "</defs>" +
-        "<rect class=\"map-sea\" width=\"1080\" height=\"660\" fill=\"url(#sea-fill)\"></rect>" +
-        "<path class=\"map-wave\" d=\"M860 470 q28 -10 56 0 t56 0 M900 520 q26 -8 52 0 t52 0 M820 575 q30 -9 60 0 t60 0 M70 80 q24 8 48 0\"></path>" +
-        fills +
-        peaks +
-        "<path class=\"map-river map-yellow\" d=\"M150 158 C280 126 440 156 590 126 C730 102 870 142 1030 168\"></path>" +
-        "<path class=\"map-river map-yangtze\" d=\"M70 405 C165 442 270 412 380 458 C490 494 620 448 770 426 C890 400 980 358 1055 318\"></path>" +
-        "<path class=\"map-river map-han\" d=\"M175 328 C275 370 390 408 520 440\"></path>" +
-        "<path class=\"map-river map-han\" d=\"M240 360 C320 410 400 455 468 498 C420 540 385 558 348 568\"></path>" +
-        "<text class=\"map-water\" x=\"700\" y=\"118\">黃河</text>" +
-        "<text class=\"map-water\" x=\"560\" y=\"478\">長江</text>" +
-        "<text class=\"map-water\" x=\"150\" y=\"318\">漢水</text>" +
-        "<text class=\"map-water\" x=\"455\" y=\"612\">五溪</text>" +
-        borders +
-        marks +
+        "<image class=\"map-terrain\" href=\"" + terrain + "\" xlink:href=\"" + terrain + "\" x=\"0\" y=\"0\" width=\"1080\" height=\"660\" preserveAspectRatio=\"xMidYMid meet\"></image>" +
         "<g class=\"map-places\">" + cities + "</g>" +
       "</svg>";
   }
@@ -757,6 +945,10 @@
   function renderNotice(state) {
     var modal = byId("notice-modal");
     if (!modal) return;
+    if (state && state.ending) {
+      modal.hidden = true;
+      return;
+    }
     var note = state && state.notices && state.notices[0];
     if (!note) {
       modal.hidden = true;
@@ -764,18 +956,57 @@
     }
     modal.hidden = false;
     var card = modal.querySelector(".notice-card");
+    var chapter = note.kind === "chapter";
     if (card) {
       card.classList.toggle("is-loss", note.kind === "loss");
       card.classList.toggle("is-occupy", note.kind === "occupy" || note.kind === "hold");
+      card.classList.toggle("is-chapter", chapter);
     }
+    modal.classList.toggle("is-chapter-open", chapter);
     byId("notice-kicker").textContent = note.kicker || "";
     byId("notice-title").textContent = note.title || "";
     byId("notice-body").textContent = note.body || "";
+    var button = byId("dismiss-notice");
+    if (chapter) {
+      if (!chapterArmed) {
+        chapterArmed = true;
+        armChapterCard();
+      }
+    } else {
+      chapterArmed = false;
+      chapterToken += 1;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function armChapterCard() {
+    var token = ++chapterToken;
+    var button = byId("dismiss-notice");
+    if (button) button.disabled = true;
+    setTimeout(function () {
+      if (token !== chapterToken) return;
+      var live = byId("dismiss-notice");
+      if (live) live.disabled = false;
+    }, 1000);
+    setTimeout(function () {
+      if (token !== chapterToken) return;
+      var endingScreen = byId("screen-ending");
+      if (endingScreen && !endingScreen.hidden) return;
+      var modal = byId("notice-modal");
+      if (!modal || modal.hidden) return;
+      var live = byId("dismiss-notice");
+      if (live) live.disabled = false;
+      dismissNotice();
+    }, 3500);
   }
 
   function renderBio(state) {
     var modal = byId("bio-modal");
     if (!modal) return;
+    if (state && state.ending && !manualBio) {
+      modal.hidden = true;
+      return;
+    }
     if (state && state.notices && state.notices.length) {
       modal.hidden = true;
       return;
@@ -796,15 +1027,9 @@
     byId("bio-name").textContent = bio.name || "";
     var photo = byId("bio-portrait");
     if (photo) {
-      if (bio.portrait) {
-        photo.hidden = false;
-        photo.src = bio.portrait;
-        photo.alt = bio.name || "";
-      } else {
-        photo.hidden = true;
-        photo.removeAttribute("src");
-        photo.alt = "";
-      }
+      photo.hidden = true;
+      photo.removeAttribute("src");
+      photo.alt = "";
     }
     byId("bio-place").textContent = (bio.role ? bio.role + " · " : "") + "出生地：" + (bio.birthplace || "不詳");
     byId("bio-bg").textContent = bio.background || "";
@@ -844,6 +1069,12 @@
           button.setAttribute("data-action", "show-bio");
           button.setAttribute("data-name", name);
           button.textContent = name;
+          if (name === "張飛" && state.flags && state.flags.indexOf("fei_estranged") !== -1) {
+            button.appendChild(document.createTextNode(" "));
+            var aside = document.createElement("span");
+            aside.textContent = "唔入帳";
+            button.appendChild(aside);
+          }
           list.appendChild(button);
         });
         body.appendChild(list);
@@ -904,15 +1135,25 @@
   }
 
   function dismissNotice() {
+    var button = byId("dismiss-notice");
+    if (button && button.disabled) return;
+    var previous = window.GameEngine.getState();
+    var wasChapter = previous && previous.notices && previous.notices[0] && previous.notices[0].kind === "chapter";
     var state = window.GameEngine.dismissNotice();
     persistRun(state);
     renderAll(state);
+    if (wasChapter && state.notices && state.notices[0] && window.GameSound) {
+      var kind = state.notices[0].kind;
+      if (kind === "loss") window.GameSound.play("loss");
+      else if (kind === "occupy" || kind === "hold") window.GameSound.play("success");
+    }
   }
 
   function persistRun(state) {
     if (!window.GameStorage || !state) return;
     if (state.ending) {
-      window.GameStorage.clearActiveRun();
+      var done = window.GameEngine.exportRun();
+      if (done) window.GameStorage.saveActiveRun(done);
       window.GameStorage.saveLastMark({
         epithet: state.ending.epithet || "",
         title: state.ending.title || ""
@@ -941,13 +1182,76 @@
     node.textContent = "上一鋪：" + text;
   }
 
+  function hideScene() {
+    var root = byId("scene-bg");
+    if (root) root.hidden = true;
+    document.body.classList.remove("has-scene");
+    sceneKeyShown = "";
+  }
+
+  /* 今次只鋪新野、南陽西山、樊城。其餘章節保持原來深色底。 */
+  function sceneFor(state) {
+    var event = activeEvent(state);
+    var id = event && event.id ? event.id : "";
+    if (id === "p1_fan") return "fancheng";
+    if (id === "p2_wild") return "nanyang";
+    var stage = state && typeof state.period === "number" ? state.period : 0;
+    var here = state && state.here ? state.here : "";
+    if ((stage === 1 || stage === 4) && here === "xinye") return "xinye";
+    return "";
+  }
+
+  function renderScene(state) {
+    var root = byId("scene-bg");
+    if (!root) return;
+    var playing = document.body.classList.contains("is-playing") && state && !state.ending;
+    var key = playing ? sceneFor(state) : "";
+    if (!key) {
+      hideScene();
+      return;
+    }
+    root.hidden = false;
+    document.body.classList.add("has-scene");
+    if (key === sceneKeyShown) return;
+    var first = !sceneKeyShown;
+    sceneKeyShown = key;
+    var layers = root.querySelectorAll(".scene-bg-layer");
+    if (!layers.length) return;
+    var next = first ? sceneFront : (sceneFront ? 0 : 1);
+    var img = layers[next];
+    var urls = {
+      webp: encodeURI("assets/backgrounds/bg-" + key + ".webp"),
+      jpg: encodeURI("assets/backgrounds/bg-" + key + ".jpg")
+    };
+    function show() {
+      var i;
+      for (i = 0; i < layers.length; i++) layers[i].classList.toggle("is-on", layers[i] === img);
+      sceneFront = next;
+    }
+    img.dataset.fallback = "";
+    img.alt = "";
+    img.onerror = function () {
+      if (img.dataset.fallback === "jpg") return;
+      img.dataset.fallback = "jpg";
+      img.src = urls.jpg;
+    };
+    if (img.getAttribute("src") === urls.webp && img.complete && img.naturalWidth) show();
+    else {
+      img.onload = show;
+      img.src = urls.webp;
+    }
+  }
+
   function renderAll(state) {
     renderRunLabel(state);
-    renderMeters(state && state.stats, state && state.scenario);
+    renderPolicy(state);
+    renderMeters(state && state.stats, state && state.scenario, state && state.mood);
+    if (state && state.toasts && state.toasts.length) showToast(state.toasts.join("　"));
     if (state && state.ending) renderEnding(state);
     else if (state && activeEvent(state)) renderPlay(state);
     renderBio(state);
     renderNotice(state);
+    renderScene(state);
     var mapModal = byId("map-modal");
     if (mapModal && !mapModal.hidden) renderMap();
     if (state && state.notices && state.notices.length) {
@@ -1117,7 +1421,7 @@
   }
 
   function loadPoster() {
-    var files = ["poster.JPG", "poster.jpg", "assets/poster.jpg", "assets/poster.png", "assets/poster.webp"];
+    var files = ["poster.webp", "poster.jpg", "assets/poster.jpg", "assets/poster.png", "assets/poster.webp"];
     var img = byId("gate-poster");
     var fallback = byId("poster-fallback");
     if (!img) return;
@@ -1252,16 +1556,16 @@
     var fresh = freshNotices(before, after);
     var kinds = {};
     for (i = 0; i < fresh.length; i++) kinds[fresh[i].kind] = true;
+    if (kinds.chapter) {
+      window.GameSound.play("chapter");
+      return;
+    }
     if (died || kinds.loss) {
       window.GameSound.play("loss");
       return;
     }
     if (kinds.occupy || kinds.hold) {
       window.GameSound.play("success");
-      return;
-    }
-    if (kinds.chapter) {
-      window.GameSound.play("chapter");
       return;
     }
     if (fallback) window.GameSound.play(fallback);
@@ -1312,7 +1616,6 @@
       }
     }
       setDelta(delta);
-      showToast(delta);
       renderAll(state);
       persistRun(state);
     } catch (err) {
@@ -1339,6 +1642,16 @@
     showOpening("gate");
   }
 
+  function galleryOpen() {
+    var gallery = byId("gallery");
+    return gallery && !gallery.hidden;
+  }
+
+  function bioOpen() {
+    var bio = byId("bio-modal");
+    return bio && !bio.hidden;
+  }
+
   function onClick(event) {
     var node = event.target;
     if (node && node.nodeType !== 1) node = node.parentElement;
@@ -1346,6 +1659,13 @@
     if (!target || !target.closest(".lang")) closeLangMenu();
     if (!target || !byId("app").contains(target)) return;
     var action = target.getAttribute("data-action");
+    if ((action === "again" || action === "back") && Date.now() < endingHoldUntil) return;
+    if (galleryOpen() && !node.closest("#gallery .modal-card")) return;
+    if (bioOpen() && action === "choose") {
+      manualBio = null;
+      var liveBio = window.GameEngine.getState();
+      if (liveBio.pendingBios && liveBio.pendingBios.length) window.GameEngine.dismissBio();
+    }
     if (action === "toggle-lang") toggleLangMenu();
     else if (action === "pick-lang") closeLangMenu();
     else if (action === "open-name") {
@@ -1403,6 +1723,17 @@
       return;
     }
     byId("app").addEventListener("click", onClick);
+    var lordPortrait = byId("lord-shu-portrait");
+    if (lordPortrait) {
+      lordPortrait.alt = "劉備";
+      lordPortrait.dataset.fallback = "";
+      lordPortrait.onerror = function () {
+        if (lordPortrait.dataset.fallback === "jpg") return;
+        lordPortrait.dataset.fallback = "jpg";
+        lordPortrait.src = encodeURI("assets/portraits/thumbs/劉備.jpg");
+      };
+      lordPortrait.src = encodeURI("assets/portraits/thumbs/劉備.webp");
+    }
     var nameForm = byId("name-form");
     if (nameForm) {
       nameForm.addEventListener("submit", function (event) {
@@ -1420,7 +1751,7 @@
       });
     }
     byId("gallery").addEventListener("click", function (event) {
-      if (event.target === byId("gallery")) closeGallery();
+      if (event.target === byId("gallery")) event.stopPropagation();
     });
     byId("roster-modal").addEventListener("click", function (event) {
       if (event.target === byId("roster-modal")) closeRoster();
@@ -1429,7 +1760,7 @@
       if (event.target === byId("map-modal")) closeMap();
     });
     byId("bio-modal").addEventListener("click", function (event) {
-      if (event.target === byId("bio-modal")) dismissBio();
+      if (event.target === byId("bio-modal")) event.stopPropagation();
     });
     byId("notice-modal").addEventListener("click", function (event) {
       if (event.target === byId("notice-modal")) dismissNotice();
@@ -1444,6 +1775,21 @@
       else if (byId("lang-menu") && !byId("lang-menu").hidden) closeLangMenu();
       else if (byId("feedback-step") && !byId("feedback-step").hidden) showOpening("gate");
     });
+    var period = byId("period-label");
+    if (period) {
+      var taps = 0;
+      var tappedAt = 0;
+      period.addEventListener("click", function () {
+        var now = Date.now();
+        taps = now - tappedAt > 1600 ? 1 : taps + 1;
+        tappedAt = now;
+        if (taps >= 5) {
+          taps = 0;
+          toggleDebug();
+        }
+      });
+    }
+    applyDebug();
     renderMeters(null);
     showScreen("select");
     loadPoster();

@@ -5,28 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國 : 問鼎</title>
-  <link rel="stylesheet" href="style.css?v=play3">
+  <link rel="stylesheet" href="style.css?v=play9">
 </head>
 <body>
+  <div id="scene-bg" class="scene-bg" hidden>
+    <img class="scene-bg-layer" alt="">
+    <img class="scene-bg-layer" alt="">
+  </div>
   <div id="app" class="app">
     <header class="topbar">
       <p id="run-label" class="run-label">尚未出征</p>
       <p id="period-label" class="period-label" hidden></p>
-      <div class="meters" id="meters" aria-label="目前四維">
+      <p id="policy-bar" class="policy-bar" hidden></p>
+      <div class="meters" id="meters" aria-label="目前狀態">
         <div class="meter" data-stat="army">
-          <div class="meter-head"><span>兵力</span><span class="meter-value">—</span></div>
+          <span class="meter-label">兵力</span>
+          <span class="meter-caption">糧餉線 八萬</span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
         <div class="meter" data-stat="people">
-          <div class="meter-head"><span>民心</span><span class="meter-value">—</span></div>
+          <span class="meter-label">民心</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
         <div class="meter" data-stat="food">
-          <div class="meter-head"><span>糧草</span><span class="meter-value">—</span></div>
+          <span class="meter-label">糧草</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
         <div class="meter" data-stat="prestige">
-          <div class="meter-head"><span>威望</span><span class="meter-value">—</span></div>
+          <span class="meter-label">威望</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
+          <div class="meter-track"><div class="meter-fill"></div></div>
+        </div>
+        <div class="meter" data-stat="mood" hidden>
+          <span class="meter-label">情緒</span>
+          <span class="meter-caption"></span>
+          <span class="meter-value">—</span>
           <div class="meter-track"><div class="meter-fill"></div></div>
         </div>
       </div>
@@ -56,7 +75,7 @@
             <div id="poster-fallback" class="poster-fallback">三國 : 問鼎</div>
           </figure>
           <div class="gate-copy">
-            <p class="gate-lead">你做劉備，由新野行到赤壁。<br>每一步都會改到兵力、民心、糧草同威望。<br>邊個留低、邊座城仲係你嘅，都會跟住你揀嘅路轉。<br>數值見頂或者見底，呢鋪就完。</p>
+            <p class="gate-lead">你做劉備，由新野行到赤壁。<br>每一步都會改到兵力、民心、糧草同威望。<br>邊個留低、邊座城仲係你嘅，都會跟住你揀嘅路轉。<br>呢四樣見底，呢鋪就散。見頂唔會直接收科，但滿檔會變成壓力、身份，同新嘅局面。</p>
             <div id="gate-resume" class="gate-resume" hidden>
               <p id="gate-resume-where"></p>
               <button type="button" class="solid-btn" data-action="resume-run">續返上一鋪</button>
@@ -128,7 +147,7 @@
         <div id="lord-step" hidden>
           <div class="panel intro">
             <h1>三國 : 問鼎</h1>
-            <p class="lead">而家跟劉備，由新野行到赤壁。數值見頂或見底，便是結局。</p>
+            <p class="lead">而家跟劉備，由新野行到赤壁。呢四樣見底，呢鋪就散；見頂唔會直接收科。</p>
           </div>
           <div class="lord-grid">
             <button type="button" class="lord-card lord-wei is-locked" data-action="locked-lord" aria-disabled="true">
@@ -137,7 +156,7 @@
               <span class="lord-seal">未開放</span>
             </button>
             <button type="button" class="lord-card lord-shu" data-action="start" data-faction="liubei">
-              <span class="lord-faction">蜀</span>
+              <span class="lord-faction"><img id="lord-shu-portrait" alt=""></span>
               <span class="lord-name">劉備<span class="lord-role">（劉備）</span></span>
               <span class="lord-title">落難皇叔</span>
             </button>
@@ -153,16 +172,24 @@
       </section>
 
       <section id="screen-play" class="screen" hidden>
+        <figure id="play-portrait" class="play-portrait" hidden>
+          <div class="play-portrait-frame">
+            <img id="play-portrait-img" alt="" hidden>
+            <div id="play-portrait-seal" class="play-seal" hidden></div>
+          </div>
+          <figcaption id="play-portrait-name"></figcaption>
+        </figure>
         <article class="panel play-panel">
           <p id="play-year" class="year"></p>
           <p id="play-who" class="who"></p>
           <h2 id="play-title" tabindex="-1"></h2>
           <p id="play-special" class="play-special" hidden></p>
           <p id="play-dialogue" class="dialogue"></p>
+          <p id="play-threshold" class="play-threshold" hidden></p>
         </article>
         <div class="play-dock">
           <p id="play-delta" class="last-delta" hidden></p>
-          <p id="play-debug" class="debug"></p>
+          <p id="play-debug" class="debug" hidden></p>
           <div id="play-choices" class="choices"></div>
         </div>
       </section>
@@ -182,7 +209,7 @@
             <button type="button" class="solid-btn" data-action="again">再玩一次</button>
             <button type="button" class="ghost-btn" data-action="back">返回封面</button>
           </div>
-          <p class="ending-soon">赤壁之戰之後嘅劇情，遲啲先推出。敬請期待。</p>
+          <p id="ending-soon" class="ending-soon"></p>
         </article>
       </section>
     </main>
@@ -249,10 +276,10 @@
     </div>
   </div>
 
-  <script src="data/liubei.js?v=play3"></script>
-  <script src="js/storage.js?v=play3"></script>
-  <script src="js/engine.js?v=play3"></script>
-  <script src="js/sound.js?v=play3"></script>
-  <script src="js/ui.js?v=play3"></script>
+  <script src="data/liubei.js?v=play9"></script>
+  <script src="js/storage.js?v=play4"></script>
+  <script src="js/engine.js?v=play9"></script>
+  <script src="js/sound.js?v=play4"></script>
+  <script src="js/ui.js?v=play9"></script>
 </body>
 </html>
