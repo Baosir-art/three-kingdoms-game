@@ -931,7 +931,7 @@
 
     var terrain = encodeURI("assets/map/map-terrain-2x.jpg");
     return "" +
-      "<svg class=\"map-svg\" viewBox=\"0 0 1080 660\" role=\"img\" aria-label=\"建安年間郡縣版圖\">" +
+      "<svg class=\"map-svg\" viewBox=\"0 0 1080 660\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"建安年間郡縣版圖\">" +
         "<image class=\"map-terrain\" href=\"" + terrain + "\" xlink:href=\"" + terrain + "\" x=\"0\" y=\"0\" width=\"1080\" height=\"660\" preserveAspectRatio=\"xMidYMid meet\"></image>" +
         "<g class=\"map-places\">" + cities + "</g>" +
       "</svg>";
