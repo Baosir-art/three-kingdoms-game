@@ -30,7 +30,10 @@
       xinyeSacked: false,
       xinyeHeld: false,
       decoyLeader: "",
-      lordName: ""
+      lordName: "",
+      anminPoints: 0,
+      beizhanPoints: 0,
+      pendingToasts: []
     };
   }
 
@@ -151,6 +154,7 @@
         background: list[i].background,
         personality: list[i].personality,
         role: list[i].role || "",
+        portrait: list[i].portrait || "",
         reason: list[i].reason || ""
       });
     }
@@ -258,14 +262,11 @@
     }
   }
 
-  /* 軍隊用劇本上限，其餘三項仍然以 100 為頂。順序係軍隊、民心、糧草、聲望。 */
+  /* 見底先完局。見頂（100 或兵力危機線）唔再回傳 *_100。順序係軍隊、民心、糧草、威望。 */
   function findBurstStat() {
     for (var i = 0; i < STAT_KEYS.length; i++) {
       var key = STAT_KEYS[i];
-      var value = state.stats[key];
-      var high = key === "army" ? armyLimit() : 100;
-      if (value <= 0) return key + "_0";
-      if (value >= high) return key + "_100";
+      if (state.stats[key] <= 0) return key + "_0";
     }
     return null;
   }
@@ -279,6 +280,262 @@
       if (state.stats[keys[i]] < 0) state.stats[keys[i]] = 0;
       if (state.stats[keys[i]] > 100) state.stats[keys[i]] = 100;
     }
+  }
+
+  function hasAnyFlag(list) {
+    if (!list || !list.length) return false;
+    for (var i = 0; i < list.length; i++) {
+      if (state.flags.indexOf(list[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function removeFlags(list) {
+    if (!list || !list.length) return;
+    state.flags = state.flags.filter(function (flag) {
+      return list.indexOf(flag) === -1;
+    });
+  }
+
+  function pushToast(text) {
+    if (!text) return;
+    if (!state.pendingToasts) state.pendingToasts = [];
+    state.pendingToasts.push(text);
+  }
+
+  function pushNotice(note) {
+    if (!note) return;
+    state.notices.push(note);
+  }
+
+  function unlockCatalog(key) {
+    var ending = state.scenario && state.scenario.extremeEndings && state.scenario.extremeEndings[key];
+    if (!ending || !window.GameStorage || typeof window.GameStorage.unlockEnding !== "function") return;
+    try {
+      window.GameStorage.unlockEnding(state.factionId, ending, ending.category || "glory");
+    } catch (err) {
+      return;
+    }
+  }
+
+  function pressureOn(key) {
+    return state.flags.indexOf("pressure_" + key) !== -1 && state.stats[key] >= 80;
+  }
+
+  function refreshHoldReady() {
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (state.flags.indexOf("xinye_hold_ready") !== -1) return;
+    var keys = ["xinye_anmin", "xinye_qingxian", "xinye_beizhan", "xinye_zhengjun"];
+    var n = 0;
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      if (state.flags.indexOf(keys[i]) !== -1) n += 1;
+    }
+    if (n === 4 || (n >= 3 && state.stats.people >= 60 && state.stats.food >= 45)) {
+      addFlags(["xinye_hold_ready"]);
+    }
+  }
+
+  function applyPolicy(choice) {
+    if (!choice || !choice.policy || !state.scenario || state.scenario.id !== "liubei") return;
+    var policy = choice.policy;
+    if (policy.track === "anmin" && typeof policy.delta === "number") {
+      state.anminPoints = Math.max(0, (state.anminPoints || 0) + policy.delta);
+      if (state.anminPoints >= 2) addFlags(["xinye_anmin"]);
+    }
+    if (policy.track === "beizhan" && typeof policy.delta === "number") {
+      state.beizhanPoints = Math.max(0, (state.beizhanPoints || 0) + policy.delta);
+      if (state.beizhanPoints >= 2) addFlags(["xinye_beizhan"]);
+    }
+    if (policy.track === "qingxian" && policy.done) {
+      addFlags(["xinye_qingxian"]);
+      if (policy.declare) addFlags(["xinye_declare_hold"]);
+    }
+    if (policy.track === "zhengjun" && policy.done) addFlags(["xinye_zhengjun"]);
+    refreshHoldReady();
+  }
+
+  function warnText(key) {
+    if (key === "people") return "民心將滿。跟住你嘅街坊多，糧會開始吃緊。";
+    if (key === "food") return "糧草將滿。倉越滿，敵我都越會睇住。";
+    if (key === "prestige") return "威望將滿。個名越響，風就越大。";
+    return "";
+  }
+
+  function peakNotice(key) {
+    if (!state.scenario || state.scenario.id !== "liubei") {
+      var ending = state.scenario && state.scenario.extremeEndings && state.scenario.extremeEndings[key + "_100"];
+      return {
+        kind: "peak",
+        kicker: "滿檔",
+        title: ending && ending.title ? ending.title : "",
+        body: ending && ending.desc ? ending.desc : ""
+      };
+    }
+    var book = {
+      people: {
+        title: "百姓擁你",
+        body: "逃難嘅人都肯叫你一聲使君。未打赤壁，呢份民心已經係本錢——但張口都要米。"
+      },
+      food: {
+        title: "糧足可戰",
+        body: "糧倉滿到可以開船。聯軍會睇住你嘅米；敵軍亦會。"
+      },
+      prestige: {
+        title: "威名過江",
+        body: "個名過咗江。孫權肯見你，曹操都要多派探子。樹大，風就大。"
+      }
+    };
+    var line = book[key] || { title: "", body: "" };
+    return { kind: "peak", kicker: "滿檔", title: line.title, body: line.body };
+  }
+
+  function noteThresholds() {
+    var keys = ["people", "food", "prestige"];
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var value = state.stats[key];
+      if (value < 80 && state.flags.indexOf("pressure_" + key) !== -1) {
+        removeFlags(["pressure_" + key]);
+      }
+      if (state.scenario && state.scenario.id === "liubei" && value >= 80 && state.flags.indexOf("warn_" + key + "_80") === -1) {
+        addFlags(["warn_" + key + "_80"]);
+        pushToast(warnText(key));
+      }
+      if (value >= 100) {
+        var seenPeak = state.flags.indexOf("peak_" + key) !== -1;
+        var pressing = state.flags.indexOf("pressure_" + key) !== -1;
+        var liubei = state.scenario && state.scenario.id === "liubei";
+        var reopen = liubei && seenPeak && !pressing;
+        if (!seenPeak || reopen) {
+          addFlags(["peak_" + key]);
+          if (liubei) {
+            addFlags(["pressure_" + key]);
+            if (key === "food" && state.flags.indexOf("peak_food_raid_done") === -1) addFlags(["peak_food_raid_pending"]);
+            if (key === "prestige" && state.flags.indexOf("peak_prestige_pressure_done") === -1) addFlags(["peak_prestige_pressure_pending"]);
+          }
+          pushNotice(peakNotice(key));
+          if (!seenPeak) unlockCatalog(key + "_100");
+        }
+      }
+    }
+    refreshHoldReady();
+  }
+
+  function eventDrawsFoodRisk(event) {
+    if (!event || event.id === "crisis_pay") return false;
+    if (event.insert) return true;
+    return event.special === "attack";
+  }
+
+  function applyFoodRaid(choice) {
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (!pressureOn("food")) return;
+    if (state.flags.indexOf("peak_food_raid_pending") === -1) return;
+    if (state.flags.indexOf("peak_food_raid_done") !== -1) return;
+    if (!eventDrawsFoodRisk(state.currentEvent)) return;
+    removeFlags(["peak_food_raid_pending"]);
+    addFlags(["peak_food_raid_done"]);
+    if (choice && choice.guardGranary) return;
+    state.stats.food -= 3;
+  }
+
+  function applyPrestigePressure(choice) {
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (!pressureOn("prestige")) return;
+    if (state.flags.indexOf("peak_prestige_pressure_pending") === -1) return;
+    if (state.flags.indexOf("peak_prestige_pressure_done") !== -1) return;
+    var event = state.currentEvent;
+    if (!event || (event.face !== "cao" && event.face !== "sun")) return;
+    if (!choice || (choice.hardLine !== "people" && choice.hardLine !== "food")) return;
+    state.stats[choice.hardLine] -= 2;
+    removeFlags(["peak_prestige_pressure_pending"]);
+    addFlags(["peak_prestige_pressure_done"]);
+  }
+
+  function shouldArmyCrisis() {
+    if (!state.scenario || state.scenario.id !== "liubei") return false;
+    if (state.stats.army < 80000) return false;
+    if (state.flags.indexOf("army_crisis_resolved") !== -1) return false;
+    if (state.currentEvent && state.currentEvent.id === "crisis_pay") return false;
+    return true;
+  }
+
+  function chargeChapterFood() {
+    if (!state.scenario || state.scenario.id !== "liubei") return false;
+    var unpaid = state.flags.indexOf("army_unpaid_risk") !== -1;
+    if (pressureOn("people")) state.stats.food -= 2;
+    if (unpaid) {
+      state.stats.food -= 8;
+      removeFlags(["army_unpaid_risk"]);
+      addFlags(["army_unpaid_risk_done"]);
+    }
+    if (unpaid && state.stats.food <= 0) {
+      clampStats();
+      var broke = (state.scenario.extremeEndings || {}).army_100;
+      finishEnding(broke, (broke && broke.category) || "death");
+      return true;
+    }
+    if (state.stats.food <= 0) {
+      clampStats();
+      var starved = (state.scenario.extremeEndings || {}).food_0;
+      finishEnding(starved, (starved && starved.category) || "death");
+      return true;
+    }
+    clampStats();
+    return false;
+  }
+
+  function zhugeNearMiss() {
+    var people = state.stats.people;
+    var prestige = state.stats.prestige;
+    if (people >= 55 && people <= 59 && prestige >= 55) return true;
+    if (prestige >= 50 && prestige <= 54 && people >= 60) return true;
+    return false;
+  }
+
+  function livingAdvisorName() {
+    var order = ["龐統", "徐庶", "司馬徽", "法正", "李鐵", "胡三", "諸葛亮"];
+    var i;
+    for (i = 0; i < order.length; i++) {
+      if (living(order[i])) return order[i];
+    }
+    return "";
+  }
+
+  function reopenZhuge() {
+    if (state.entryResolved) delete state.entryResolved.p2_visits;
+    removeFlags(["zhuge_refused"]);
+  }
+
+  function pushAfterLine(choice) {
+    if (state.ending || !choice || !choice.afterLine || !choice.afterLine.text) return;
+    var who = choice.afterLine.who || "";
+    if (state.currentEvent && state.currentEvent.id === "p3_after" && living("諸葛亮")) who = "諸葛亮";
+    pushNotice({
+      kind: "line",
+      kicker: who,
+      title: who,
+      body: choice.afterLine.text
+    });
+  }
+
+  function pushHoldNote(choice, held) {
+    if (state.ending || !choice || !choice.hold) return;
+    pushNotice({
+      kind: "line",
+      kicker: "",
+      title: "新野方針",
+      body: held
+        ? "一路安民、請賢、備戰、整軍，城裡有糧有人。呢一次，守城呢套用得著。"
+        : "方針未齊，單係人多冇用。硬守會好險；走定送街坊，可能更穩。"
+    });
+  }
+
+  function jiangdongNow() {
+    if (state.period >= 8) return true;
+    return state.here === "chaisang" || state.here === "chibi" || state.here === "jianye";
   }
 
   function copyControl(source) {
@@ -392,6 +649,12 @@
       merged.deathNext = alt.death.next || "";
       merged.deathHoldNext = alt.death.holdNext || "";
     }
+    merged.policy = alt.policy || null;
+    merged.policyLabel = alt.policyLabel || "";
+    merged.afterLine = alt.afterLine || null;
+    merged.crisis = alt.crisis || "";
+    merged.guardGranary = !!alt.guardGranary;
+    merged.hardLine = alt.hardLine || "";
     if (alt.lock) {
       merged.locked = true;
       merged.effect = {};
@@ -426,6 +689,9 @@
     if (!alt.setFlags) merged.setFlags = choice.setFlags;
     merged.recruit = null;
     merged.addRoster = alt.addRoster || [];
+    if (!alt.policy) merged.policy = null;
+    if (!alt.policyLabel) merged.policyLabel = "";
+    if (!alt.afterLine) merged.afterLine = null;
     return merged;
   }
 
@@ -507,7 +773,7 @@
     state.historyIds.push(eventId);
   }
 
-  function entryPasses(check) {
+  function entryPasses(check, event) {
     if (!check) return false;
     var tests = check.tests || [];
     var i;
@@ -515,6 +781,10 @@
       var test = tests[i];
       if (!test || !test.stat) return false;
       var value = state.stats[test.stat];
+      if (test.stat === "prestige" && event && typeof event.stage === "number" && event.stage >= 6 &&
+          state.flags.indexOf("pressure_people") !== -1) {
+        value += 5;
+      }
       if (typeof test.gte === "number" && value < test.gte) return false;
       if (typeof test.lte === "number" && value > test.lte) return false;
     }
@@ -526,7 +796,7 @@
   function applyEntry(event) {
     if (!event || !event.entryCheck || state.entryResolved[event.id]) return;
     var check = event.entryCheck;
-    var passed = entryPasses(check);
+    var passed = entryPasses(check, event);
     var branch = passed ? check.pass : check.fail;
     state.entryResolved[event.id] = passed ? "pass" : "fail";
     if (!branch) return;
@@ -535,6 +805,8 @@
     if (branch.setControl) applyControl(branch.setControl);
     if (branch.setHere) state.here = branch.setHere;
     if (branch.showBios) queueBios(branch.showBios, branch.bioReason || "相遇");
+    if (state.flags.indexOf("zhuge_accept") !== -1) addFlags(["xinye_qingxian"]);
+    refreshHoldReady();
   }
 
   function allLiving(names) {
@@ -690,7 +962,67 @@
     view.choices = hideSpentChoices(view.choices);
     applyStandIn(view, event);
     applyDecoyName(view, event);
+    if (event.id === "ins2_market" && (state.anminPoints || 0) < 2) {
+      view.dialogue = "市集有人話你請唔到臥龍，亦有人話新野嘅榜同稅仲未做齊。你可以出面講清楚，由得佢哋講，或者而家補一鋪安民。遲咗一拍，守城呢套都仲補得返。";
+    }
+    if (event.id === "p4_fire" && view.dialogue) {
+      var holdLine = "守定走，你自己揀。硬守成不成，要睇你一路嘅新野方針齊唔齊——唔係睇你而家人多就夠。";
+      if (view.dialogue.indexOf(holdLine) === -1) view.dialogue += holdLine;
+    }
+    if (event.id === "p2_visits" && state.entryResolved[event.id] === "fail") {
+      var revisitOpen = zhugeNearMiss() && state.flags.indexOf("zhuge_revisit_used") === -1;
+      if (!revisitOpen && view.dialogue.indexOf("城可唔可以守，未必要呢一扇門。") === -1) {
+        view.dialogue += "城可唔可以守，未必要呢一扇門。";
+      }
+      if (revisitOpen) {
+        view.choices = (view.choices || []).concat([{
+          text: "留下糧，改日再訪",
+          effect: { food: -3 },
+          setFlags: ["zhuge_revisit_used"],
+          addRoster: [],
+          removeRoster: [],
+          nextEventId: "p2_revisit",
+          policyLabel: ""
+        }]);
+      }
+    }
+    if (event.id === "crisis_pay" && view.choices && view.choices[2] && jiangdongNow()) {
+      view.choices[2].text = "向江東求糧";
+    }
+    appendDeclareHold(view, event);
+    refreshHoldReady();
+    view.choices = (view.choices || []).map(function (choice) {
+      if (!choice || !choice.hold) return choice;
+      choice.policyLabel = state.flags.indexOf("xinye_hold_ready") !== -1 ? "守城呢套已齊" : "方針未齊，硬守好險";
+      return choice;
+    });
     return view;
+  }
+
+  function appendDeclareHold(view, event) {
+    var allowed = { p2_ready: 1, p2_other: 1, p3_recruit: 1, p3_more: 1 };
+    if (!event || !allowed[event.id]) return;
+    if (!state.scenario || state.scenario.id !== "liubei") return;
+    if (state.flags.indexOf("xinye_qingxian") !== -1) return;
+    var who = livingAdvisorName();
+    if (!who) return;
+    var nextId = null;
+    if (event.id === "p2_other" || event.id === "p3_more") nextId = event.id === "p2_other" ? "p2_ready" : "p3_bowang";
+    if (event.id === "p3_recruit") nextId = "p3_bowang";
+    view.choices = (view.choices || []).concat([{
+      text: "同軍師講明：新野要守",
+      effect: {},
+      setFlags: [],
+      addRoster: [],
+      removeRoster: [],
+      nextEventId: nextId,
+      policy: { track: "qingxian", done: true, declare: true },
+      policyLabel: "方針・請賢完成",
+      afterLine: {
+        who: who,
+        text: "你講明要守新野。請賢唔一定係草廬嗰一扇門。守城呢套，呢一格我認。"
+      }
+    }]);
   }
 
   /* 張飛已經唔喺，暗渡漢水改由玩家手上另一個武將帶百姓。 */
@@ -736,9 +1068,18 @@
     for (i = 0; i < choices.length; i++) {
       var choice = choices[i];
       if (choice && choice.skipIfFlags && hasAllFlags(choice.skipIfFlags)) continue;
+      if (choice && choice.needFlags && !hasAllFlags(choice.needFlags)) continue;
+      if (choice && choice.hideFlags && hasAnyFlag(choice.hideFlags)) continue;
+      if (choice && typeof choice.anminBelow === "number" && (state.anminPoints || 0) >= choice.anminBelow) continue;
       next.push(choice);
     }
-    return next.length ? next : choices;
+    if (next.length) return next;
+    var gated = false;
+    for (i = 0; i < choices.length; i++) {
+      var item = choices[i];
+      if (item && (item.needFlags || item.hideFlags || typeof item.anminBelow === "number")) gated = true;
+    }
+    return gated ? [] : choices;
   }
 
   function noteXinyeHeld() {
@@ -767,8 +1108,9 @@
   function noteChapter(event) {
     if (!event || event.insert || typeof event.stage !== "number") return;
     if (state.seenStages.indexOf(event.stage) !== -1) return;
+    if (chargeChapterFood()) return;
     state.seenStages.push(event.stage);
-    state.notices.push({
+    state.notices.unshift({
       kind: "chapter",
       kicker: "進入章節",
       title: chapterWords(state.seenStages.length),
@@ -779,9 +1121,13 @@
   function presentEvent(event) {
     state.currentEvent = event || null;
     if (!event) return;
-    if (typeof event.stage === "number") state.period = event.stage;
+    if (typeof event.stage === "number" && !event.insert) state.period = event.stage;
     placeLord(event);
     noteChapter(event);
+    if (state.ending) {
+      state.currentEvent = null;
+      return;
+    }
     if (event.id === "p4_hold_win") noteXinyeHeld();
     if (event.id === "p4_stand") noteXinyeSacked();
     if (event.setControl) applyControl(event.setControl);
@@ -816,7 +1162,10 @@
       xinyeSacked: !!state.xinyeSacked,
       xinyeHeld: !!state.xinyeHeld,
       decoyLeader: state.decoyLeader || "",
-      lordName: state.lordName || ""
+      lordName: state.lordName || "",
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      pendingToasts: state.pendingToasts ? state.pendingToasts.slice() : []
     };
   }
 
@@ -846,6 +1195,9 @@
     state.xinyeHeld = !!saved.xinyeHeld;
     state.decoyLeader = saved.decoyLeader || "";
     state.lordName = saved.lordName || "";
+    state.anminPoints = saved.anminPoints || 0;
+    state.beizhanPoints = saved.beizhanPoints || 0;
+    state.pendingToasts = saved.pendingToasts ? saved.pendingToasts.slice() : [];
   }
 
   function resolveEnding(ending) {
@@ -1131,8 +1483,26 @@
       control: copyControl(state.control),
       here: state.here || "",
       mood: typeof state.mood === "number" ? state.mood : null,
-      lordName: state.lordName || ""
+      lordName: state.lordName || "",
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0,
+      toasts: takeToasts(),
+      peaks: peakLabels()
     };
+  }
+
+  function takeToasts() {
+    var list = state.pendingToasts ? state.pendingToasts.slice() : [];
+    state.pendingToasts = [];
+    return list;
+  }
+
+  function peakLabels() {
+    var labels = [];
+    if (pressureOn("people")) labels.push("百姓擁你");
+    if (pressureOn("food")) labels.push("糧足可戰");
+    if (pressureOn("prestige")) labels.push("威名過江");
+    return labels;
   }
 
   function cleanLordName(name) {
@@ -1208,10 +1578,13 @@
     var saved = checkpoint();
     try {
       var nextOverride = null;
+      var holdOk = false;
+      refreshHoldReady();
       if (choice.hold) {
         if (holdSucceeds(choice.hold)) {
           nextOverride = choice.hold.success;
           addFlags(choice.hold.setFlags || ["held_xinye"]);
+          holdOk = true;
         } else if (choice.hold.fail) {
           nextOverride = choice.hold.fail;
         }
@@ -1219,6 +1592,8 @@
 
       applyEffect(choice.effect);
       if (typeof choice.setArmy === "number" && isFinite(choice.setArmy)) state.stats.army = choice.setArmy;
+      applyFoodRaid(choice);
+      applyPrestigePressure(choice);
 
       var burstKey = findBurstStat();
       if (burstKey) {
@@ -1229,14 +1604,36 @@
         return snapshot();
       }
 
-      /* 未爆表先夾回上限，供畫面顯示。判定本身用加總後嘅實際數值。 */
       clampStats();
+      noteThresholds();
       addFlags(choice.setFlags);
+      if (choice.reopenZhuge) reopenZhuge();
       if (choice.decoyLeader) state.decoyLeader = choice.decoyLeader;
-      applyHoldLine(choice);
+      applyPolicy(choice);
       changeRoster(choice.addRoster, choice.removeRoster);
       applyControl(choice.setControl);
       if (choice.setHere) state.here = choice.setHere;
+
+      if (state.currentEvent && state.currentEvent.id === "crisis_pay") {
+        removeFlags(["army_crisis_pending"]);
+        addFlags(["army_crisis_resolved"]);
+        if (choice.crisis === "granary") addFlags(["army_unpaid_risk"]);
+        unlockCatalog("army_100");
+        state.turnCount += 1;
+        rememberEvent("crisis_pay");
+        var resumed = resolveNextEvent(choice, null);
+        if (!resumed) {
+          settleFinalEnding();
+          return snapshot();
+        }
+        if (resumed.needsAdvisor && advisorCount() === 0) {
+          finishStory("liubei_no_advisor");
+          return snapshot();
+        }
+        pushAfterLine(choice);
+        presentEvent(resumed);
+        return snapshot();
+      }
 
       var deathNextId = applyDeath(choice, nextOverride);
       if (deathNextId === "__mood__") {
@@ -1253,6 +1650,7 @@
           return snapshot();
         }
         clampStats();
+        noteThresholds();
       }
 
       state.turnCount += 1;
@@ -1281,21 +1679,35 @@
         return snapshot();
       }
 
-      /* 插入只放喺兩期之間，唔好插喺「人殺到」同打法中間。 */
+      if (shouldArmyCrisis()) {
+        state.resumeEventId = nextEvent.id;
+        addFlags(["army_crisis_pending"]);
+        pushAfterLine(choice);
+        pushHoldNote(choice, holdOk);
+        presentEvent(findEventById("crisis_pay"));
+        return snapshot();
+      }
+
+      /* 插入只放喺兩期之間，唔好插喺「人殺到」同打法中間。危機場唔再抽插入。 */
       var betweenPeriods = nextEvent && isPeriodOpener(nextEvent) &&
-        answered && typeof answered.stage === "number" && answered.stage !== nextEvent.stage;
+        answered && answered.id !== "crisis_pay" &&
+        typeof answered.stage === "number" && answered.stage !== nextEvent.stage;
       if (!forcedDeath && betweenPeriods && !state.insertUsed[answered.stage]) {
         if (Math.random() < insertChance(answered.stage)) {
           var insert = pickInsert(answered.stage);
           if (insert) {
             state.insertUsed[answered.stage] = true;
             state.resumeEventId = nextEvent.id;
+            pushAfterLine(choice);
+            pushHoldNote(choice, holdOk);
             presentEvent(insert);
             return snapshot();
           }
         }
       }
 
+      pushAfterLine(choice);
+      pushHoldNote(choice, holdOk);
       presentEvent(nextEvent);
       return snapshot();
     } catch (err) {
@@ -1406,7 +1818,9 @@
       xinyeHeld: !!state.xinyeHeld,
       decoyLeader: state.decoyLeader || "",
       chapterLabel: chapterWords(chapterIndex()),
-      periodName: periodName()
+      periodName: periodName(),
+      anminPoints: state.anminPoints || 0,
+      beizhanPoints: state.beizhanPoints || 0
     };
   }
 
@@ -1442,6 +1856,9 @@
     state.xinyeSacked = !!data.xinyeSacked;
     state.xinyeHeld = !!data.xinyeHeld;
     state.decoyLeader = typeof data.decoyLeader === "string" ? data.decoyLeader : "";
+    state.anminPoints = typeof data.anminPoints === "number" && isFinite(data.anminPoints) ? data.anminPoints : 0;
+    state.beizhanPoints = typeof data.beizhanPoints === "number" && isFinite(data.beizhanPoints) ? data.beizhanPoints : 0;
+    state.pendingToasts = [];
     state.currentEvent = findEventById(data.currentEventId);
     if (!state.currentEvent) {
       restore(saved);

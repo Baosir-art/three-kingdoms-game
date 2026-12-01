@@ -68,6 +68,11 @@
   var manualBio = null;
   var galleryTab = "endings";
   var mapPin = null;
+  var debugOverride = null;
+  var shownPortrait = "";
+  var portraitToken = 0;
+  var chapterToken = 0;
+  var chapterArmed = false;
 
   function byId(id) {
     return document.getElementById(id);
@@ -82,6 +87,57 @@
       byId("screen-" + key).hidden = key !== name;
     });
     document.body.classList.toggle("is-front", name === "select");
+    document.body.classList.toggle("is-playing", name === "play");
+  }
+
+  function debugEnabled() {
+    if (debugOverride !== null) return debugOverride;
+    try {
+      if (/[?&]debug=1(?:&|$)/.test(window.location.search)) return true;
+      if (window.localStorage && window.localStorage.getItem("tk.debug") === "1") return true;
+    } catch (err) {
+      return false;
+    }
+    return false;
+  }
+
+  function applyDebug() {
+    var node = byId("play-debug");
+    if (node) node.hidden = !debugEnabled();
+  }
+
+  function toggleDebug() {
+    debugOverride = !debugEnabled();
+    try {
+      window.localStorage.setItem("tk.debug", debugOverride ? "1" : "0");
+    } catch (err) {
+      return;
+    }
+    applyDebug();
+  }
+
+  function endingSoonText(endingId) {
+    var chibi = [
+      "liubei_east_wind", "liubei_raid", "liubei_retreat", "liubei_death_battle",
+      "liubei_true", "liubei_city_fire", "liubei_city_raid", "liubei_city_retreat"
+    ];
+    var west = [
+      "liubei_warlord", "liubei_lied_brother", "liubei_wuxi_grudge", "liubei_empty_hands"
+    ];
+    if (chibi.indexOf(endingId) !== -1) return "江上呢一段收到呢度。華容同南郡，尚未寫入。";
+    if (west.indexOf(endingId) !== -1) return "你冇行赤壁江上，而係由漢水入武陵、取江陵。呢條路到呢度收科。";
+    if (endingId) return "呢一鋪到此為止。";
+    return "";
+  }
+
+  function armyFillMax(value, scenario) {
+    var segments = scenario && scenario.armyScale && scenario.armyScale.segments;
+    if (!segments || !segments.length) return statMax(scenario, "army");
+    var i;
+    for (i = 0; i < segments.length; i++) {
+      if (value <= segments[i]) return segments[i];
+    }
+    return segments[segments.length - 1];
   }
 
   function statMax(scenario, key) {
@@ -158,14 +214,42 @@
         fill.classList.remove("is-low", "is-high");
         return;
       }
-      var max = statMax(scenario, stat.key);
+      var scaleMax = statMax(scenario, stat.key);
       var value = stats[stat.key];
-      var shown = Math.max(0, Math.min(max, value));
-      var ratio = max ? shown / max : 0;
-      valueNode.textContent = formatStat(shown, max, stat.key);
+      var fillMax = stat.key === "army" ? armyFillMax(value, scenario) : scaleMax;
+      var shown = Math.max(0, Math.min(fillMax, value));
+      var ratio = fillMax ? shown / fillMax : 0;
+      valueNode.textContent = formatStat(Math.max(0, value), scaleMax, stat.key);
       fill.style.width = (ratio * 100) + "%";
       fill.classList.toggle("is-low", ratio <= 0.2);
       fill.classList.toggle("is-high", ratio >= 0.8);
+      if (stat.key === "army") {
+        var note = meter.querySelector(".meter-note");
+        if (note) note.hidden = !(scenario && scenario.armyScale && scenario.armyScale.max > 100);
+      }
+    });
+  }
+
+  function renderPolicy(state) {
+    var bar = byId("policy-bar");
+    if (!bar) return;
+    var show = state && state.scenario && state.scenario.id === "liubei" && state.period >= 1 && state.period <= 4 && !state.ending;
+    bar.hidden = !show;
+    if (!show) return;
+    clearNode(bar);
+    var name = document.createElement("span");
+    name.className = "policy-name";
+    name.textContent = "新野方針";
+    bar.appendChild(name);
+    var flags = state.flags || [];
+    [["xinye_anmin", "安民"], ["xinye_qingxian", "請賢"], ["xinye_beizhan", "備戰"], ["xinye_zhengjun", "整軍"]].forEach(function (cell) {
+      var item = document.createElement("span");
+      item.className = "policy-cell" + (flags.indexOf(cell[0]) !== -1 ? " is-done" : "");
+      var mark = document.createElement("i");
+      mark.setAttribute("aria-hidden", "true");
+      item.appendChild(mark);
+      item.appendChild(document.createTextNode(cell[1]));
+      bar.appendChild(item);
     });
   }
 
@@ -186,6 +270,7 @@
       period.hidden = false;
       var periodText = (state.chapterLabel || ("第 " + state.period + " 章")) + "：" + state.periodName;
       if (typeof state.mood === "number") periodText += " · 情緒 " + state.mood;
+      if (state.peaks && state.peaks.length) periodText += " · " + state.peaks.join(" · ");
       period.textContent = periodText;
     } else {
       period.hidden = true;
@@ -218,10 +303,13 @@
       special.textContent = specialText || "";
     }
     byId("play-dialogue").textContent = event && event.dialogue ? event.dialogue : "";
+    renderThreshold(event, state);
+    renderStagePortrait(event, state);
 
     byId("play-debug").textContent = "回合 " + state.turnCount +
       " · 階段 " + (event && event.stage ? event.stage : "—") +
       " · " + (event && event.id ? event.id : "—");
+    applyDebug();
 
     var choices = byId("play-choices");
     clearNode(choices);
@@ -262,6 +350,12 @@
         delta.className = "choice-delta";
         delta.textContent = aside;
         button.appendChild(delta);
+      }
+      if (choice.policyLabel) {
+        var policy = document.createElement("span");
+        policy.className = "choice-policy";
+        policy.textContent = choice.policyLabel;
+        button.appendChild(policy);
       }
       if (choice.deathChance && choice.deathTarget && state.roster && state.roster.indexOf(choice.deathTarget) !== -1) {
         var risk = document.createElement("span");
@@ -312,9 +406,101 @@
       list.appendChild(wrap);
     });
 
+    var soon = byId("ending-soon");
+    if (soon) soon.textContent = endingSoonText(ending && ending.endingId);
     setDelta(lastDelta);
     showScreen("ending");
     title.focus();
+  }
+
+  function renderThreshold(event, state) {
+    var node = byId("play-threshold");
+    if (!node) return;
+    var ids = { p1_xinye: 1, p1_gate: 1, p2_visits: 1 };
+    if (!event || !ids[event.id] || !state || !state.stats) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.hidden = false;
+    node.textContent = "民心 " + Math.round(state.stats.people) + "／60　威望 " + Math.round(state.stats.prestige) + "／55";
+  }
+
+  function stageUrls(name) {
+    return {
+      webp: encodeURI("assets/portraits/" + name + ".webp"),
+      jpg: encodeURI("assets/portraits/" + name + ".jpg")
+    };
+  }
+
+  function renderStagePortrait(event, state) {
+    var figure = byId("play-portrait");
+    if (!figure) return;
+    var name = event && event.character ? event.character : "";
+    if (!name) {
+      figure.hidden = true;
+      shownPortrait = "";
+      return;
+    }
+    figure.hidden = false;
+    if (name === shownPortrait) return;
+    var bios = state && state.scenario && state.scenario.bios ? state.scenario.bios : {};
+    var info = bios[name] || {};
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var next = ++portraitToken;
+    function paint() {
+      if (next !== portraitToken) return;
+      var img = byId("play-portrait-img");
+      var seal = byId("play-portrait-seal");
+      var caption = byId("play-portrait-name");
+      if (caption) caption.textContent = name;
+      if (info.portrait) {
+        var urls = stageUrls(name);
+        if (seal) seal.hidden = true;
+        if (img) {
+          img.hidden = false;
+          img.alt = name;
+          img.dataset.fallback = "";
+          img.onerror = function () {
+            if (img.dataset.fallback === "jpg") {
+              img.hidden = true;
+              if (seal) {
+                seal.hidden = false;
+                seal.textContent = "";
+                var mark = document.createElement("span");
+                mark.textContent = name;
+                seal.appendChild(mark);
+              }
+              return;
+            }
+            img.dataset.fallback = "jpg";
+            img.src = urls.jpg;
+          };
+          img.src = urls.webp;
+        }
+      } else {
+        if (img) {
+          img.hidden = true;
+          img.removeAttribute("src");
+          img.alt = "";
+        }
+        if (seal) {
+          seal.hidden = false;
+          seal.textContent = "";
+          var mark = document.createElement("span");
+          mark.textContent = name;
+          seal.appendChild(mark);
+        }
+      }
+      figure.classList.remove("is-fading");
+      shownPortrait = name;
+    }
+    if (!reduce && shownPortrait) {
+      figure.classList.add("is-fading");
+      setTimeout(paint, 250);
+      return;
+    }
+    paint();
   }
 
   function endingEntries(scenario) {
@@ -404,10 +590,22 @@
   function portraitNode(info, unlocked) {
     var frame = document.createElement("div");
     frame.className = "portrait" + (unlocked ? "" : " is-empty") + (unlocked && info.portrait ? " has-photo" : "");
-    if (unlocked && info.portrait) {
+    if (unlocked && info.portrait && info.name) {
       var img = document.createElement("img");
-      img.src = info.portrait;
+      img.src = encodeURI("assets/portraits/thumbs/" + info.name + ".webp");
       img.alt = info.name || "";
+      img.addEventListener("error", function () {
+        frame.classList.remove("has-photo");
+        img.remove();
+        var mark = document.createElement("span");
+        mark.className = "portrait-mark";
+        mark.textContent = info.role === "軍師" ? "師" : "將";
+        var wait = document.createElement("span");
+        wait.className = "portrait-wait";
+        wait.textContent = "畫像未補";
+        frame.appendChild(mark);
+        frame.appendChild(wait);
+      });
       frame.appendChild(img);
       return frame;
     }
@@ -764,13 +962,46 @@
     }
     modal.hidden = false;
     var card = modal.querySelector(".notice-card");
+    var chapter = note.kind === "chapter";
     if (card) {
       card.classList.toggle("is-loss", note.kind === "loss");
       card.classList.toggle("is-occupy", note.kind === "occupy" || note.kind === "hold");
+      card.classList.toggle("is-chapter", chapter);
     }
+    modal.classList.toggle("is-chapter-open", chapter);
     byId("notice-kicker").textContent = note.kicker || "";
     byId("notice-title").textContent = note.title || "";
     byId("notice-body").textContent = note.body || "";
+    var button = byId("dismiss-notice");
+    if (chapter) {
+      if (!chapterArmed) {
+        chapterArmed = true;
+        armChapterCard();
+      }
+    } else {
+      chapterArmed = false;
+      chapterToken += 1;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function armChapterCard() {
+    var token = ++chapterToken;
+    var button = byId("dismiss-notice");
+    if (button) button.disabled = true;
+    setTimeout(function () {
+      if (token !== chapterToken) return;
+      var live = byId("dismiss-notice");
+      if (live) live.disabled = false;
+    }, 1000);
+    setTimeout(function () {
+      if (token !== chapterToken) return;
+      var modal = byId("notice-modal");
+      if (!modal || modal.hidden) return;
+      var live = byId("dismiss-notice");
+      if (live) live.disabled = false;
+      dismissNotice();
+    }, 3500);
   }
 
   function renderBio(state) {
@@ -798,8 +1029,17 @@
     if (photo) {
       if (bio.portrait) {
         photo.hidden = false;
-        photo.src = bio.portrait;
         photo.alt = bio.name || "";
+        photo.dataset.fallback = "";
+        photo.onerror = function () {
+          if (!bio.name || photo.dataset.fallback === "jpg") {
+            photo.hidden = true;
+            return;
+          }
+          photo.dataset.fallback = "jpg";
+          photo.src = encodeURI("assets/portraits/" + bio.name + ".jpg");
+        };
+        photo.src = bio.portrait;
       } else {
         photo.hidden = true;
         photo.removeAttribute("src");
@@ -904,9 +1144,18 @@
   }
 
   function dismissNotice() {
+    var button = byId("dismiss-notice");
+    if (button && button.disabled) return;
+    var previous = window.GameEngine.getState();
+    var wasChapter = previous && previous.notices && previous.notices[0] && previous.notices[0].kind === "chapter";
     var state = window.GameEngine.dismissNotice();
     persistRun(state);
     renderAll(state);
+    if (wasChapter && state.notices && state.notices[0] && window.GameSound) {
+      var kind = state.notices[0].kind;
+      if (kind === "loss") window.GameSound.play("loss");
+      else if (kind === "occupy" || kind === "hold") window.GameSound.play("success");
+    }
   }
 
   function persistRun(state) {
@@ -943,7 +1192,9 @@
 
   function renderAll(state) {
     renderRunLabel(state);
+    renderPolicy(state);
     renderMeters(state && state.stats, state && state.scenario);
+    if (state && state.toasts && state.toasts.length) showToast(state.toasts.join("　"));
     if (state && state.ending) renderEnding(state);
     else if (state && activeEvent(state)) renderPlay(state);
     renderBio(state);
@@ -1117,7 +1368,7 @@
   }
 
   function loadPoster() {
-    var files = ["poster.JPG", "poster.jpg", "assets/poster.jpg", "assets/poster.png", "assets/poster.webp"];
+    var files = ["poster.webp", "poster.jpg", "assets/poster.jpg", "assets/poster.png", "assets/poster.webp"];
     var img = byId("gate-poster");
     var fallback = byId("poster-fallback");
     if (!img) return;
@@ -1252,16 +1503,16 @@
     var fresh = freshNotices(before, after);
     var kinds = {};
     for (i = 0; i < fresh.length; i++) kinds[fresh[i].kind] = true;
+    if (kinds.chapter) {
+      window.GameSound.play("chapter");
+      return;
+    }
     if (died || kinds.loss) {
       window.GameSound.play("loss");
       return;
     }
     if (kinds.occupy || kinds.hold) {
       window.GameSound.play("success");
-      return;
-    }
-    if (kinds.chapter) {
-      window.GameSound.play("chapter");
       return;
     }
     if (fallback) window.GameSound.play(fallback);
@@ -1312,7 +1563,6 @@
       }
     }
       setDelta(delta);
-      showToast(delta);
       renderAll(state);
       persistRun(state);
     } catch (err) {
@@ -1444,6 +1694,21 @@
       else if (byId("lang-menu") && !byId("lang-menu").hidden) closeLangMenu();
       else if (byId("feedback-step") && !byId("feedback-step").hidden) showOpening("gate");
     });
+    var period = byId("period-label");
+    if (period) {
+      var taps = 0;
+      var tappedAt = 0;
+      period.addEventListener("click", function () {
+        var now = Date.now();
+        taps = now - tappedAt > 1600 ? 1 : taps + 1;
+        tappedAt = now;
+        if (taps >= 5) {
+          taps = 0;
+          toggleDebug();
+        }
+      });
+    }
+    applyDebug();
     renderMeters(null);
     showScreen("select");
     loadPoster();
