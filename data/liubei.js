@@ -534,6 +534,7 @@
       { stage: 13, name: "突襲江陵", startEventId: "p13_news", here: "wuling" }
     ],
     bios: {
+      "劉備": { name: "劉備", role: "主公", portrait: "assets/portraits/劉備.webp" },
       "關羽": { name: "關羽", role: "武將", portrait: "assets/portraits/關羽.webp", birthplace: "河東解縣", background: "賣棗出身，同你同張飛結拜。由涿郡跟到新野，刀都未放下。", personality: "傲、重義。最憎人背後話佢，對自己人可以忍。" },
       "張飛": { name: "張飛", role: "武將", portrait: "assets/portraits/張飛.webp", birthplace: "涿郡", background: "賣酒屠戶出身，把聲音大過鼓。衝陣永遠排第一。", personality: "直腸直肚。對兄弟真心，一發起上嚟連你都要拉住。" },
       "趙雲": { name: "趙雲", role: "武將", portrait: "assets/portraits/趙雲.webp", birthplace: "常山真定", background: "本來喺公孫瓚手下，後來睇中你先跟過嚟。衝陣係為護人。", personality: "穩陣、乾淨。唔肯用百姓擋刀。" },

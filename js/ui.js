@@ -654,7 +654,9 @@
         if (!bios[name]) bios[name] = book[name];
       });
     });
-    var names = Object.keys(bios);
+    var names = Object.keys(bios).filter(function (name) {
+      return !(bios[name] && bios[name].role === "主公");
+    });
     var unlockedCount = names.filter(function (name) {
       return window.GameStorage.isPersonUnlocked(name);
     }).length;
@@ -1677,6 +1679,11 @@
       return;
     }
     byId("app").addEventListener("click", onClick);
+    var lordPortrait = byId("lord-shu-portrait");
+    if (lordPortrait) {
+      lordPortrait.src = encodeURI("assets/portraits/thumbs/劉備.webp");
+      lordPortrait.alt = "劉備";
+    }
     var nameForm = byId("name-form");
     if (nameForm) {
       nameForm.addEventListener("submit", function (event) {

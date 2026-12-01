@@ -547,6 +547,21 @@ body.is-front #gate-step {
 
 .lord-wei { box-shadow: inset 3px 0 0 var(--wei), var(--shadow); }
 .lord-shu { box-shadow: inset 3px 0 0 var(--shu), var(--shadow); }
+
+.lord-shu .lord-faction {
+  overflow: hidden;
+  padding: 0;
+  border-color: rgba(214, 178, 122, 0.55);
+}
+
+.lord-shu .lord-faction img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+}
 .lord-wu { box-shadow: inset 3px 0 0 var(--wu), var(--shadow); }
 
 .lord-card .lord-name {
