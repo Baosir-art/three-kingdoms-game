@@ -37,6 +37,8 @@
     if (extra.deathRoll) choice.deathRoll = extra.deathRoll;
     if (extra.guanDecide) choice.guanDecide = true;
     if (extra.meet) choice.meet = extra.meet;
+    if (extra.hideWhenDead) choice.hideWhenDead = true;
+    if (extra.unlockCard) choice.unlockCard = true;
     if (extra.death && extra.death.name) {
       choice.deathChance = typeof extra.death.chance === "number" ? extra.death.chance : 0.1;
       choice.deathTarget = extra.death.name;
@@ -92,7 +94,7 @@
     if (extra.ifGone) alt.ifGone = extra.ifGone;
     if (extra.map) alt.setControl = extra.map;
     if (extra.ending) alt.endingId = extra.ending;
-    if (extra.lock) alt.lock = true;
+    if (typeof extra.setArmy === "number") alt.setArmy = extra.setArmy;
     return alt;
   }
 
@@ -1016,6 +1018,7 @@
                 dialogue: "夏侯惇殺到博望坡。胡三話裝醉引佢入坡。你亦可以照張飛咁衝。"
               }
             ],
+            /* 換計例外：人唔在場就換另一條唔靠佢出手嘅計，可以無 lock。唔好用嚟換成「你自己頂」。 */
             choices: [
               opt("埋土炮火雷燒坡", { army: -600, food: -2, prestige: 2 }, "p3_liti", {
                 flags: ["wild_cannon"],
@@ -1399,6 +1402,7 @@
               }
             ],
             choices: [
+              /* 換計例外：火雷換酒壇，唔係叫你自己頂李鐵。 */
               opt("火雷炸開西門再走", { army: -800, food: -2, prestige: 2 }, "p4_flee", {
                 flags: ["wild_blast"],
                 map: { xinye: "cao", fancheng: "cao" },
@@ -1607,14 +1611,16 @@
         whenGone: {
           "關羽": {
             character: "劉備",
-            dialogue: "關羽已經戰死，白河只剩殘兵。上游有水，可以淹追兵；你亦可以快馬走，唔再回頭。"
+            dialogue: "關羽已經戰死，白河只剩殘兵。上游有水，卻再沒有人守閘。你可以快馬走，亦可以拆渡口擋一擋。"
           }
         },
         dialogue: "關羽守住白河。上游有水，可以淹追兵；你亦可以快馬走，唔再回頭。",
         choices: [
           opt("開水淹追兵", { army: -300, prestige: 2, food: -1 }, "p4_xiang", {
             flags: ["flooded_baihe"],
-            death: { name: "關羽", battle: "白河水淹", next: "die_xinye_guan", chance: 0.3 }
+            need: "關羽",
+            death: { name: "關羽", battle: "白河水淹", next: "die_xinye_guan", chance: 0.3 },
+            ifGone: gone("關羽已倒，呢招冇咗", {}, null, { lock: true })
           }),
           opt("快馬走，唔好戀戰", { army: 200, people: 1 }, "p4_xiang")
         ]
@@ -1655,7 +1661,9 @@
           opt("慢行，邊個都唔好丟", { army: -200, people: 2, food: -3, prestige: 2 }, "p4_xiang", { map: { xinye: "cao" } }),
           opt("分兵斷後，大隊先走", { army: -700, people: 1, prestige: 1 }, "p4_xiang", {
             map: { xinye: "cao", fancheng: "cao" },
-            death: { name: "趙雲", battle: "新野斷後", next: "die_xinye_zhao", chance: 0.25 }
+            need: "趙雲",
+            death: { name: "趙雲", battle: "新野斷後", next: "die_xinye_zhao", chance: 0.25 },
+            ifGone: gone("趙雲已倒，呢招冇咗", {}, null, { lock: true })
           })
         ]
       },
@@ -1939,7 +1947,7 @@
             flags: ["zhuge_rear"],
             need: "諸葛亮",
             remove: ["諸葛亮"],
-            ifGone: gone("新野留守你自己派人，印你帶住", { prestige: 1 }, "p6_south_meet", { flags: ["self_garrison"] })
+            ifGone: gone("諸葛亮已倒，呢招冇咗", {}, null, { lock: true })
           })
         ]
       },
@@ -2069,7 +2077,7 @@
             flags: ["zhuge_rear"],
             need: "諸葛亮",
             remove: ["諸葛亮"],
-            ifGone: gone("帳裡邊個出計就邊個，你自己去談", { prestige: 1 }, "p6_meet", { flags: ["self_talk"] })
+            ifGone: gone("諸葛亮已倒，呢招冇咗", {}, null, { lock: true })
           })
         ]
       },
@@ -2541,6 +2549,11 @@
             needFlags: ["fire_attack"],
             map: { chibi: "allied", wulin: "allied" }
           }),
+          opt("先收兵回江夏，唔即刻追", { people: 1, food: 1 }, null, {
+            ending: "liubei_east_wind",
+            needFlags: ["fire_attack"],
+            unlockCard: true
+          }),
           opt("收到呢度，兩邊都未追盡", { people: 1, prestige: 1 }, "p15_ash", {
             needFlags: ["fire_short"]
           }),
@@ -2555,6 +2568,11 @@
             flags: ["claimed_raid"],
             needFlags: ["raid_success"],
             map: { wulin: "allied", chibi: "allied" }
+          }),
+          opt("先收兵回江夏，唔即刻追", { people: 1, food: 1 }, null, {
+            ending: "liubei_raid",
+            needFlags: ["raid_success"],
+            unlockCard: true
           }),
           opt("收到呢度，兩邊都未追盡", { people: 1, prestige: 1 }, "p15_ash", {
             needFlags: ["raid_ambushed"]
@@ -2613,7 +2631,8 @@
             remove: ["張飛"],
             ifGone: gone("張飛已倒，你叫殘兵打響旗向東南", { people: -4, prestige: -4, food: -2 }, "p11_night", {
               setArmy: 3000,
-              flags: ["banner_decoy", "abandoned_people"]
+              flags: ["banner_decoy", "abandoned_people"],
+              lock: true
             })
           }),
           opt("唔講穿，只話去江夏就有糧", { people: -6, prestige: -6, food: -3 }, "p11_night", {
@@ -2623,7 +2642,8 @@
             remove: ["張飛"],
             ifGone: gone("張飛已倒，你把「去江夏」三字插上旗", { people: -6, prestige: -6, food: -2 }, "p11_night", {
               setArmy: 3000,
-              flags: ["banner_decoy", "abandoned_people", "lied_to_people"]
+              flags: ["banner_decoy", "abandoned_people", "lied_to_people"],
+              lock: true
             })
           }),
           opt("對住張飛，好耐先交得出印", { people: -2, prestige: -1, food: -3 }, "p11_night", {
@@ -2633,7 +2653,8 @@
             remove: ["張飛"],
             ifGone: gone("張飛已倒，你望住東南，最後都係叫旗隊先走", { people: -2, prestige: -2, food: -2 }, "p11_night", {
               setArmy: 3000,
-              flags: ["banner_decoy", "abandoned_people", "faced_fei"]
+              flags: ["banner_decoy", "abandoned_people", "faced_fei"],
+              lock: true
             })
           })
         ]
@@ -2658,7 +2679,7 @@
             flags: ["ford_by_night"],
             need: "趙雲",
             death: { name: "趙雲", battle: "夜渡漢水", next: "die_han_zhao", chance: 0.1 },
-            ifGone: gone("趙雲已倒，你自己下馬探水", { army: -200 }, "p11_shan", { flags: ["ford_by_night"] })
+            ifGone: gone("趙雲已倒，呢招冇咗", {}, null, { lock: true })
           }),
           opt("帶埋幾家人一齊走", { people: 3, army: -200, prestige: 1 }, "p11_shan", { flags: ["took_families"] })
         ]
@@ -2692,12 +2713,12 @@
           opt("關羽亮刀，先震住場面", { army: -150, prestige: -1 }, "p12_flood", {
             flags: ["showed_blade"],
             need: "關羽",
-            ifGone: gone("關羽已倒，你自己亮刀", { army: -200, prestige: -1 }, "p12_flood", { flags: ["showed_blade"] })
+            ifGone: gone("關羽已倒，呢招冇咗", {}, null, { lock: true })
           }),
           opt("叫趙雲上高處睇水勢", { army: -50, prestige: 1 }, "p12_flood", {
             flags: ["watched_water"],
             need: "趙雲",
-            ifGone: gone("趙雲已倒，你自己爬上高處", { army: -100 }, "p12_flood", { flags: ["watched_water"] })
+            ifGone: gone("趙雲已倒，呢招冇咗", {}, null, { lock: true })
           })
         ]
       },
@@ -2821,10 +2842,7 @@
             need: "沙摩柯",
             map: { jiangling: "liubei" },
             death: { name: "沙摩柯", battle: "攀攻江陵", next: "die_shamoke", chance: 0.15 },
-            ifGone: gone("沙摩柯已倒，你自己帶人攀城", { army: -700 }, "p13_pincer", {
-              flags: ["scaled_wall"],
-              map: { jiangling: "liubei" }
-            })
+            ifGone: gone("沙摩柯已倒，呢招冇咗", {}, null, { lock: true })
           }),
           opt("燒倉，唔入城", { food: 2, prestige: -2, people: -1 }, "p13_pincer", {
             flags: ["burned_granary"],
@@ -2852,10 +2870,7 @@
             map: { jiangling: "liubei", wuling: "liubei", chibi: "sun", wulin: "sun" },
             need: "關羽",
             death: { name: "關羽", battle: "追擊曹操殘兵", next: "die_jiangling_guan", chance: 0.2 },
-            ifGone: gone("關羽已倒，你自己帶人追一程", { army: -800, people: -4, prestige: -6 }, "p16_dawn", {
-              flags: ["broke_sun_liu", "held_jiangling"],
-              map: { jiangling: "liubei", wuling: "liubei", chibi: "sun" }
-            })
+            ifGone: gone("關羽已倒，呢招冇咗", {}, null, { lock: true })
           }),
           opt("燒完就退回武陵，江陵唔留", { army: 200, people: -4, prestige: -10 }, null, {
             ending: "liubei_empty_hands",
@@ -2881,9 +2896,9 @@
           lr: "烏林糧營亂過之後，北岸未穩。北軍不是被火燒盡，係缺糧、自亂，先撤。探子回報：曹操不走大路，改入華容小道。路窄、泥濘，人馬奪路，殘騎面有飢色。要截就喺呢一陣。你可以派關羽、張飛、趙雲，或者自己去。唔追，呢一仗就計到江上。"
         },
         choices: [
-          opt("派關羽去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "關羽", flags: ["sent_guan_huarong"], afterLine: { who: "關羽", text: "得令。截得住，我等你出令，先唔自己專擅。" }, ifGone: gone("關羽已倒，呢條路派唔到佢", {}, null, { lock: true }) }),
-          opt("派張飛去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "張飛", flags: ["sent_fei_huarong"], afterLine: { who: "張飛", text: "截住就斬。大哥若要留人，到時自己拉我。" }, ifGone: gone("張飛已倒，呢條路派唔到佢", {}, null, { lock: true }) }),
-          opt("派趙雲去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "趙雲", flags: ["sent_yun_huarong"], afterLine: { who: "趙雲", text: "我去封路口。放定斬，等你一句。" }, ifGone: gone("趙雲已倒，呢條路派唔到佢", {}, null, { lock: true }) }),
+          opt("派關羽去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "關羽", hideWhenDead: true, flags: ["sent_guan_huarong"], afterLine: { who: "關羽", text: "得令。截得住，我等你出令，先唔自己專擅。" }, ifGone: gone("關羽已倒，呢招冇咗", {}, null, { lock: true }) }),
+          opt("派張飛去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "張飛", hideWhenDead: true, flags: ["sent_fei_huarong"], afterLine: { who: "張飛", text: "截住就斬。大哥若要留人，到時自己拉我。" }, ifGone: gone("張飛已倒，呢招冇咗", {}, null, { lock: true }) }),
+          opt("派趙雲去華容截住", { army: -200, prestige: 1 }, "p14_pass", { need: "趙雲", hideWhenDead: true, flags: ["sent_yun_huarong"], afterLine: { who: "趙雲", text: "我去封路口。放定斬，等你一句。" }, ifGone: gone("趙雲已倒，呢招冇咗", {}, null, { lock: true }) }),
           opt("自己帶人去華容", { army: -300, prestige: 1 }, "p14_pass", { flags: ["liu_at_huarong"], afterLine: { who: "劉備", text: "呢一截路，我自己去睇。" } }),
           opt("唔追，呢一仗計到江上", { people: 1, food: 1 }, null, { ending: "liubei_east_wind", needFlags: ["claimed_fire"], afterLine: { who: "劉備", text: "殘軍交俾泥路。我哋收兵。" } }),
           opt("唔追，呢一仗計到江上", { people: 1, food: 1 }, null, { ending: "liubei_raid", needFlags: ["claimed_raid"], afterLine: { who: "劉備", text: "殘軍交俾泥路。我哋收兵。" } })
@@ -2909,9 +2924,9 @@
           follow: "關羽跟在側邊，沒有搶先。刀在，令未下。"
         },
         choices: [
-          opt("封死前後，等殘軍入來", { prestige: 1 }, "p14_meet", { afterLine: { who: "劉備", text: "前後封住。入得嚟，就出唔去。" } }),
-          opt("讓過一半，只截中間", { people: 1 }, "p14_meet", { afterLine: { who: "劉備", text: "讓散兵先過，中間先下手。主的若在隊裡，先唔好打草驚蛇。" } }),
-          opt("再派一隊堵住北口", { army: -100, food: -1 }, "p14_meet", { afterLine: { who: "劉備", text: "北口再堵一截。泥路越窄，越走唔甩。" } })
+          opt("封死前後，等殘軍入來", { prestige: 1 }, "p14_meet", { flags: ["sealed_pass"], afterLine: { who: "劉備", text: "前後封住。入得嚟，就出唔去。" } }),
+          opt("讓過一半，只截中間", { people: 1 }, "p14_meet", { flags: ["let_half"], afterLine: { who: "劉備", text: "讓散兵先過，中間先下手。主的若在隊裡，先唔好打草驚蛇。" } }),
+          opt("再派一隊堵住北口", { army: -100, food: -1 }, "p14_meet", { flags: ["blocked_north"], afterLine: { who: "劉備", text: "北口再堵一截。泥路越窄，越走唔甩。" } })
         ]
       },
       {
@@ -3110,6 +3125,8 @@
         scripts: {
           a: "江陵城頭掛住你嘅旗。張飛在你身邊。沙摩柯若仍在，佢嘅人亦入咗城；武陵同江陵都在你手上。曹操後路斷過，北軍已經唔係眼前最大嘅事。可係東吳同你翻咗臉——周瑜喺江上收成，卻話呢座城本應係東吳用命換嘅。天亮之後，城是你的，盟已經沒有。",
           a2: "江陵城頭掛住你嘅旗。張飛在你身邊。沙摩柯攀城之後再沒有落返嚟。蠻兵仲喺城裡，首領不在。武陵同江陵仍在你手上。曹操後路斷過，北軍已經唔係眼前最大嘅事。可係東吳同你翻咗臉——周瑜喺江上收成，卻話呢座城本應係東吳用命換嘅。天亮之後，城是你的，盟已經沒有。",
+          aDeadFei: "江陵城頭掛住你嘅旗。帳裡再沒有張飛。沙摩柯若仍在，佢嘅人亦入咗城；武陵同江陵都在你手上。曹操後路斷過，北軍已經唔係眼前最大嘅事。可係東吳同你翻咗臉——周瑜喺江上收成，卻話呢座城本應係東吳用命換嘅。天亮之後，城是你的，盟已經沒有。",
+          aDeadBoth: "江陵城頭掛住你嘅旗。帳裡再沒有張飛。沙摩柯攀城之後再沒有落返嚟。蠻兵仲喺城裡，首領不在。武陵同江陵仍在你手上。曹操後路斷過，北軍已經唔係眼前最大嘅事。可係東吳同你翻咗臉——周瑜喺江上收成，卻話呢座城本應係東吳用命換嘅。天亮之後，城是你的，盟已經沒有。",
           b: "江陵同武陵你守住。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。帳裡空出一截位置——張飛人在城裡，卻不入帳，亦不再叫你大哥。十萬人做過餌那一筆，冇因為你佔住城就勾銷。天亮之後，要先面對細佬，定先面對東吳，都躲不開。",
           b2: "江陵同武陵你守住。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。細佬沒有活著回來。城是你的，帳裡卻再沒有人叫你大哥。天亮之後，要先面對東吳，都躲不開。",
           c: "江陵你守住。沙摩柯帶人返咗山，武陵不再歸你。五溪記住你趁山洪搶過倉。曹操後路斷過，東吳同你翻咗臉，周瑜喺江上收成。張飛還在你身邊，可係山界那一側，已經不是自己人。天亮之後，東吳要城，五溪記仇，兩頭都要顧。",
@@ -3139,6 +3156,8 @@
         scripts: {
           a: "張飛入帳，矛靠在案邊。「東吳要城，就讓佢嚟。門交俾我。」沙摩柯若在，會問另一句：武陵的人喺呢座城，算客，定算自己人。漢兵同五溪的人要分門、分糧。呢一晚排得好，城就齊；排得不好，東吳未到，自己先爭。",
           a2: "張飛入帳，矛靠在案邊。「東吳要城，就讓佢嚟。門交俾我。」蠻兵還在城裡，首領不在。分門分糧，更要你親口定。",
+          aDeadFei: "帳裡再沒有張飛入來。沙摩柯若在，會問：武陵的人喺呢座城，算客，定算自己人。漢兵同五溪的人要分門、分糧。要害那一門，要另外派人守。呢一晚排得好，城就齊；排得不好，東吳未到，自己先爭。",
+          aDeadBoth: "帳裡再沒有張飛入來。蠻兵還在城裡，首領不在。分門分糧，更要你親口定。要害那一門，要另外派人守。",
           aSaw: "你先把帳裡的人召齊。",
           vanguard: "先前五溪為你做過前鋒。今日若把佢哋只當外兵，帳裡會有人記得。",
           named: "你對山裡講過要取江陵。城拿下了，呢句要有對應。",
@@ -3151,7 +3170,13 @@
         },
         choices: [
           opt("糧同門，漢兵五溪一齊守", { people: 1, prestige: 1 }, "p16_wu", { meet: "a", flags: ["shared_gates"], afterLine: { who: "劉備", text: "呢座城係一齊拿下的，就一齊守。糧按人分，門按隊輪。" } }),
-          opt("要害交張飛，五溪守外圍", { prestige: 1 }, "p16_wu", { meet: "a", flags: ["fei_core"], afterLine: { who: "張飛", text: "內門我守。大哥要五溪在外，我就認這一句。" } }),
+          opt("要害交張飛，五溪守外圍", { prestige: 1 }, "p16_wu", {
+            meet: "a",
+            flags: ["fei_core"],
+            need: "張飛",
+            afterLine: { who: "張飛", text: "內門我守。大哥要五溪在外，我就認這一句。" },
+            ifGone: gone("張飛已倒，呢招冇咗", {}, null, { lock: true })
+          }),
           opt("先安五溪，免城裡再生事", { food: -2, people: 1 }, "p16_wu", { meet: "a", flags: ["man_settled"], afterLine: { who: "劉備", text: "糧先送到五溪那一營。城要守，自己人更不能先亂。" } }),
           opt("自己去南門找張飛", { people: 1, prestige: 1 }, "p16_wu", { meet: "b", flags: ["went_to_fei"], afterLine: { who: "張飛", text: "城裡有百姓。東吳若來，我斬東吳。你的帳，我仍不入。" } }),
           opt("把南門交俾佢獨立守，唔強求入帳", { prestige: 1 }, "p16_wu", { meet: "b", flags: ["gave_fei_gate"], afterLine: { who: "張飛", text: "我守呢一門。不是為你這聲大哥。" } }),
