@@ -75,7 +75,10 @@
   var chapterToken = 0;
   var chapterArmed = false;
   var sceneKeyShown = "";
+  var sceneKeyPending = "";
   var sceneFront = 0;
+  var sceneToken = 0;
+  var sceneFailed = {};
 
   function byId(id) {
     return document.getElementById(id);
@@ -1199,10 +1202,17 @@
   }
 
   function hideScene() {
-    var root = byId("scene-bg");
-    if (root) root.hidden = true;
-    document.body.classList.remove("has-scene");
+    sceneToken += 1;
+    sceneKeyPending = "";
     sceneKeyShown = "";
+    var root = byId("scene-bg");
+    if (root) {
+      root.hidden = true;
+      var layers = root.querySelectorAll(".scene-bg-layer");
+      var i;
+      for (i = 0; i < layers.length; i++) layers[i].classList.remove("is-on");
+    }
+    document.body.classList.remove("has-scene");
   }
 
   function hideFrontScene() {
@@ -1240,16 +1250,89 @@
     img.src = urls.webp;
   }
 
-  /* 今次只鋪新野、南陽西山、樊城。其餘章節保持原來深色底。 */
+  /* 十二個地點按場景 id 對圖，唔再睇 here，避免第2、3章殘留新野。
+     預留檔（assets/backgrounds/，webp 同 jpg，1280×720）未到就當冇圖，保持深色底：
+     bg-bowang、bg-xiangyang、bg-changban、bg-hanjin、bg-chaisang、bg-jiangxia、
+     bg-chibi、bg-huarong、bg-jiangling、bg-jingshan、bg-wuling。
+     已接入：bg-xinye、bg-nanyang、bg-fancheng、bg-longzhong。 */
+  var SCENE_BG = {};
+
+  function paintScenes(ids, key) {
+    var i;
+    for (i = 0; i < ids.length; i++) {
+      if (SCENE_BG[ids[i]]) throw new Error("背景重複：" + ids[i]);
+      SCENE_BG[ids[i]] = key;
+    }
+  }
+
+  paintScenes([
+    "ins1_zhou", "ins1_bandit",
+    "p1_xinye", "p1_hearts", "p1_army", "p1_gate",
+    "ins4_rice", "ins4_lane",
+    "p4_fire", "p4_more", "p4_more2", "p4_pangtong", "p4_xushu", "p4_fazheng", "p4_sima",
+    "p4_flee", "p4_stand", "p4_people", "p4_hold_win", "p4_counter", "p4_held_after",
+    "die_xinye_guan", "die_xinye_fei", "die_xinye_zhao", "die_lei_xinye", "die_hu_xinye",
+    "die_hu_hold", "die_lei_hold",
+    "ins2_market", "p5_sally", "p5_held_join"
+  ], "xinye");
+  paintScenes(["p1_fan"], "fancheng");
+  paintScenes(["p2_wild"], "nanyang");
+  paintScenes([
+    "p2_visits", "p2_revisit", "p2_plan", "p2_brothers", "ins2_scout", "p2_other"
+  ], "longzhong");
+  paintScenes([
+    "ins3_horse", "ins3_toast",
+    "p3_bowang", "p3_ambush", "p3_hold", "p3_liti", "p3_rock", "p3_husan", "p3_brush",
+    "p3_charge", "p3_pangtong", "p3_xushu", "p3_fazheng", "p3_sima", "p3_recruit",
+    "p3_after", "p3_more", "p3_more2",
+    "die_bowang_fei", "die_bowang_guan", "die_lei_bowang", "die_hu_bowang"
+  ], "bowang");
+  paintScenes(["p4_xiang", "p4_refused", "p11_split"], "xiangyang");
+  paintScenes([
+    "p5_changban", "p5_zhao", "p5_fei", "p5_self",
+    "die_changban_zhao", "die_changban_fei", "die_changban_guan",
+    "ins5_cart", "ins5_shield"
+  ], "changban");
+  paintScenes(["p5_cross", "p11_night", "die_han_zhao"], "hanjin");
+  paintScenes([
+    "ins6_ahai", "ins6_rain",
+    "p6_from_xinye", "p6_south_meet", "p6_jiangxia", "p6_qi", "p6_own", "p6_levy", "p6_meet",
+    "p15_ash", "p15_sun", "p15_city", "p15_fork"
+  ], "jiangxia");
+  paintScenes([
+    "ins7_tea", "ins7_gate",
+    "p7_city_name", "p7_city_hall", "p7_chai", "p7_debate", "p7_quan", "p7_yu", "p7_hall",
+    "p8_grain_ship", "p8_two_cities", "p8_prep", "p8_split"
+  ], "chaisang");
+  paintScenes([
+    "p8_water", "p8_poach", "p8_eve", "ins8_boat", "ins8_rite",
+    "ins9_bet", "ins9_shot",
+    "p9_chain", "p9_wind", "p9_grain", "p9_fake", "p9_ready",
+    "die_pang_oil", "die_huang_grain", "die_fa_fake", "die_lei_chibi", "die_hu_chibi",
+    "ins10_word",
+    "p10_battle", "p10_fire", "p10_melee", "p10_raid", "p10_end", "p10_death",
+    "die_xu_fire", "die_chibi_fei", "die_chibi_guan", "die_liao_ambush", "die_chibi_zhao",
+    "p15_wave", "p14_order"
+  ], "chibi");
+  paintScenes(["p11_shan"], "jingshan");
+  paintScenes([
+    "p12_arrive", "p12_flood", "p12_oath", "p12_oath_cold", "p13_news"
+  ], "wuling");
+  paintScenes([
+    "p13_fall", "p13_pincer", "die_shamoke",
+    "p16_dawn", "p16_house", "p16_wu", "p16_gate",
+    "die_jl_fei", "die_jl_shamoke"
+  ], "jiangling");
+  paintScenes([
+    "p14_pass", "p14_meet", "p14_fight",
+    "die_huarong_guan", "die_huarong_fei", "die_huarong_zhao"
+  ], "huarong");
+
   function sceneFor(state) {
     var event = activeEvent(state);
     var id = event && event.id ? event.id : "";
-    if (id === "p1_fan") return "fancheng";
-    if (id === "p2_wild") return "nanyang";
-    var stage = state && typeof state.period === "number" ? state.period : 0;
-    var here = state && state.here ? state.here : "";
-    if ((stage === 1 || stage === 4) && here === "xinye") return "xinye";
-    return "";
+    if (id === "crisis_pay") id = (state && (state.sceneAtId || state.resumeEventId)) || "";
+    return (id && SCENE_BG[id]) || "";
   }
 
   function renderScene(state) {
@@ -1257,40 +1340,62 @@
     if (!root) return;
     var playing = document.body.classList.contains("is-playing") && state && !state.ending;
     var key = playing ? sceneFor(state) : "";
-    if (!key) {
+    if (!key || sceneFailed[key]) {
       hideScene();
       return;
     }
-    root.hidden = false;
-    document.body.classList.add("has-scene");
-    if (key === sceneKeyShown) return;
-    var first = !sceneKeyShown;
-    sceneKeyShown = key;
+    if (key === sceneKeyShown || key === sceneKeyPending) return;
     var layers = root.querySelectorAll(".scene-bg-layer");
     if (!layers.length) return;
+    var first = !sceneKeyShown;
     var next = first ? sceneFront : (sceneFront ? 0 : 1);
     var img = layers[next];
     var urls = {
       webp: encodeURI("assets/backgrounds/bg-" + key + ".webp"),
       jpg: encodeURI("assets/backgrounds/bg-" + key + ".jpg")
     };
+    sceneToken += 1;
+    var generation = sceneToken;
+    sceneKeyPending = key;
+    var probe = new Image();
+    var step = "webp";
     function show() {
+      if (generation !== sceneToken) return;
       var i;
       for (i = 0; i < layers.length; i++) layers[i].classList.toggle("is-on", layers[i] === img);
       sceneFront = next;
+      sceneKeyShown = key;
+      sceneKeyPending = "";
+      root.hidden = false;
+      document.body.classList.add("has-scene");
     }
-    img.dataset.fallback = "";
-    img.alt = "";
-    img.onerror = function () {
-      if (img.dataset.fallback === "jpg") return;
-      img.dataset.fallback = "jpg";
-      img.src = urls.jpg;
+    function fail() {
+      if (generation !== sceneToken) return;
+      sceneFailed[key] = true;
+      sceneKeyPending = "";
+      hideScene();
+    }
+    probe.onload = function () {
+      if (generation !== sceneToken) return;
+      img.alt = "";
+      img.onload = function () {
+        if (generation !== sceneToken) return;
+        if (img.getAttribute("src") !== probe.src) return;
+        show();
+      };
+      img.src = probe.src;
+      if (img.complete && img.naturalWidth) show();
     };
-    if (img.getAttribute("src") === urls.webp && img.complete && img.naturalWidth) show();
-    else {
-      img.onload = show;
-      img.src = urls.webp;
-    }
+    probe.onerror = function () {
+      if (generation !== sceneToken) return;
+      if (step === "webp") {
+        step = "jpg";
+        probe.src = urls.jpg;
+        return;
+      }
+      fail();
+    };
+    probe.src = urls.webp;
   }
 
   function renderAll(state) {

@@ -24,6 +24,7 @@
       seenBios: [],
       fallen: [],
       resumeEventId: "",
+      sceneAtId: "",
       insertUsed: {},
       control: {},
       here: "",
@@ -1879,6 +1880,7 @@
 
   function presentEvent(event) {
     state.currentEvent = event || null;
+    if (!event || event.id !== "crisis_pay") state.sceneAtId = "";
     if (!event) return;
     if (typeof event.stage === "number" && !event.insert) state.period = event.stage;
     placeLord(event);
@@ -1914,6 +1916,7 @@
       seenBios: state.seenBios.slice(),
       fallen: state.fallen.slice(),
       resumeEventId: state.resumeEventId || "",
+      sceneAtId: state.sceneAtId || "",
       insertUsed: copyMap(state.insertUsed),
       control: copyControl(state.control),
       here: state.here || "",
@@ -1949,6 +1952,7 @@
     state.seenBios = saved.seenBios || [];
     state.fallen = saved.fallen ? saved.fallen.slice() : [];
     state.resumeEventId = saved.resumeEventId || "";
+    state.sceneAtId = saved.sceneAtId || "";
     state.insertUsed = saved.insertUsed || {};
     state.control = saved.control || {};
     state.here = saved.here || "";
@@ -2321,6 +2325,8 @@
       fallen: state.fallen.slice(),
       control: copyControl(state.control),
       here: state.here || "",
+      sceneAtId: state.sceneAtId || "",
+      resumeEventId: state.resumeEventId || "",
       mood: typeof state.mood === "number" ? state.mood : null,
       lordName: state.lordName || "",
       anminPoints: state.anminPoints || 0,
@@ -2599,6 +2605,8 @@
 
       if (shouldArmyCrisis()) {
         state.resumeEventId = nextEvent.id;
+        /* 軍餉插播沿用剛才嗰場嘅地點圖，唔另備一張。 */
+        state.sceneAtId = answered && answered.id ? answered.id : "";
         addFlags(["army_crisis_pending"]);
         pushAfterLine(choice);
         pushHoldNote(choice, holdOk);
@@ -2735,6 +2743,7 @@
       seenBios: state.seenBios.slice(),
       fallen: state.fallen.slice(),
       resumeEventId: state.resumeEventId || "",
+      sceneAtId: state.sceneAtId || "",
       insertUsed: copyMap(state.insertUsed),
       control: copyControl(state.control),
       here: state.here || "",
@@ -2777,6 +2786,7 @@
     state.seenBios = stringList(data.seenBios);
     state.fallen = stringList(data.fallen);
     state.resumeEventId = typeof data.resumeEventId === "string" ? data.resumeEventId : "";
+    state.sceneAtId = typeof data.sceneAtId === "string" ? data.sceneAtId : "";
     state.insertUsed = copyMap(data.insertUsed);
     state.control = copyControl(data.control);
     state.here = typeof data.here === "string" ? data.here : "";
