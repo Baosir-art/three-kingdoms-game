@@ -92,6 +92,7 @@
     document.body.classList.toggle("is-front", name === "select");
     document.body.classList.toggle("is-playing", name === "play");
     if (name !== "play") hideScene();
+    if (name !== "select") hideFrontScene();
   }
 
   function debugEnabled() {
@@ -270,6 +271,9 @@
     name.className = "policy-name";
     name.textContent = "新野準備";
     bar.appendChild(name);
+    var grid = document.createElement("span");
+    grid.className = "policy-grid";
+    bar.appendChild(grid);
     var flags = state.flags || [];
     [
       ["xinye_anmin", "安民", state.anminPoints || 0],
@@ -286,7 +290,7 @@
       if (done) mark.textContent = "✓";
       item.appendChild(mark);
       item.appendChild(document.createTextNode(cell[1]));
-      bar.appendChild(item);
+      grid.appendChild(item);
     });
   }
 
@@ -1189,6 +1193,41 @@
     sceneKeyShown = "";
   }
 
+  function hideFrontScene() {
+    var root = byId("front-scene");
+    if (root) root.hidden = true;
+    document.body.classList.remove("is-step-gate", "is-step-feedback", "is-step-name", "is-step-resume", "is-step-lord");
+  }
+
+  function renderFrontScene(step) {
+    var root = byId("front-scene");
+    if (!root) return;
+    var scenes = { gate: "xinye", feedback: "xinye", name: "nanyang", resume: "nanyang", lord: "fancheng" };
+    var key = scenes[step] || "";
+    document.body.classList.remove("is-step-gate", "is-step-feedback", "is-step-name", "is-step-resume", "is-step-lord");
+    if (!key) {
+      root.hidden = true;
+      return;
+    }
+    document.body.classList.add("is-step-" + step);
+    root.hidden = false;
+    var img = root.querySelector(".front-scene-img");
+    if (!img || img.dataset.key === key) return;
+    img.dataset.key = key;
+    var urls = {
+      webp: encodeURI("assets/backgrounds/bg-" + key + ".webp"),
+      jpg: encodeURI("assets/backgrounds/bg-" + key + ".jpg")
+    };
+    img.dataset.fallback = "";
+    img.alt = "";
+    img.onerror = function () {
+      if (img.dataset.fallback === "jpg") return;
+      img.dataset.fallback = "jpg";
+      img.src = urls.jpg;
+    };
+    img.src = urls.webp;
+  }
+
   /* 今次只鋪新野、南陽西山、樊城。其餘章節保持原來深色底。 */
   function sceneFor(state) {
     var event = activeEvent(state);
@@ -1445,6 +1484,7 @@
   }
 
   function showOpening(step) {
+    renderFrontScene(step);
     var brand = byId("brand-bar");
     var gate = byId("gate-step");
     var feedback = byId("feedback-step");
