@@ -579,6 +579,7 @@
     }
     var scenarios = window.SCENARIOS || {};
     var stats = window.GameStorage.getUnlockStats(scenarios);
+    var savedEndings = window.GameStorage.getUnlockedEndings ? window.GameStorage.getUnlockedEndings() : {};
     var overall = stats.overall || { unlocked: 0, total: 0 };
     byId("gallery-overall").textContent = "成就 " + overall.unlocked + " / " + overall.total;
 
@@ -616,10 +617,12 @@
           epithetLine.textContent = entry.ending.epithet;
           row.appendChild(epithetLine);
         }
-        if (unlocked && entry.ending.desc) {
+        var stored = savedEndings[entry.ending.id] || savedEndings[scenario.id + "_" + entry.ending.id];
+        var shownDesc = (stored && stored.desc) || entry.ending.desc;
+        if (unlocked && shownDesc) {
           var brief = document.createElement("p");
           brief.className = "ending-brief";
-          brief.textContent = entry.ending.desc;
+          brief.textContent = shownDesc;
           row.appendChild(brief);
         }
         list.appendChild(row);
@@ -946,6 +949,13 @@
     renderMap();
   }
 
+  function paintNoticeLine(id, text) {
+    var node = byId(id);
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
+  }
+
   function renderNotice(state) {
     var modal = byId("notice-modal");
     if (!modal) return;
@@ -969,6 +979,8 @@
     modal.classList.toggle("is-chapter-open", chapter);
     byId("notice-kicker").textContent = note.kicker || "";
     byId("notice-title").textContent = note.title || "";
+    paintNoticeLine("notice-epithet", note.epithet);
+    paintNoticeLine("notice-epithet-extra", note.epithetExtra);
     byId("notice-body").textContent = note.body || "";
     var button = byId("dismiss-notice");
     if (chapter) {
