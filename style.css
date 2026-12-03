@@ -1901,6 +1901,9 @@ body.is-step-lord .front-scene::after {
     justify-content: center;
   }
 
+  /* Wrapper exists so narrow screens can center the pair. On desktop it generates no box. */
+  .play-main { display: contents; }
+
   .play-portrait { grid-area: portrait; align-self: start; }
   #screen-play .play-panel {
     grid-area: panel;
@@ -2203,13 +2206,18 @@ body.is-step-lord .front-scene::after {
   body.is-playing #screen-play {
     flex: 1 1 auto;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  body.is-playing .play-main {
+    flex: 1 1 auto;
+    min-height: 0;
     display: grid;
     grid-template-columns: 7.4rem minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "portrait panel"
-      "dock dock";
+    grid-template-areas: "portrait panel";
+    grid-template-rows: minmax(0, min(100%, max-content));
     gap: 8px 10px;
+    align-content: center;
     align-items: start;
   }
   body.is-playing .play-portrait { grid-area: portrait; align-self: start; }
@@ -2241,7 +2249,7 @@ body.is-step-lord .front-scene::after {
   body.is-playing .year, body.is-playing .who { font-size: 0.72rem; }
   body.is-playing #play-title { font-size: 1.15rem; }
   body.is-playing #screen-play .play-dock {
-    grid-area: dock;
+    flex: none;
     position: static;
     margin: 0;
     padding: 0;
@@ -2367,6 +2375,17 @@ body.is-step-lord .front-scene::after {
 }
 
 @media (max-width: 1099px) {
+  body.is-front #gate-step {
+    justify-content: center;
+    min-height: 0;
+  }
+  body.is-front.is-step-name #screen-select,
+  body.is-front.is-step-lord #screen-select {
+    justify-content: center;
+    align-items: center;
+    min-height: 0;
+    overflow: auto;
+  }
   body.is-front .app {
     padding-right: 12px;
     padding-left: 12px;

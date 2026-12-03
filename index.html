@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國 : 問鼎</title>
-  <link rel="stylesheet" href="style.css?v=play12">
+  <link rel="stylesheet" href="style.css?v=play14">
 </head>
 <body>
   <div id="scene-bg" class="scene-bg" hidden>
@@ -175,21 +175,23 @@
       </section>
 
       <section id="screen-play" class="screen" hidden>
-        <figure id="play-portrait" class="play-portrait" hidden>
-          <div class="play-portrait-frame">
-            <img id="play-portrait-img" alt="" hidden>
-            <div id="play-portrait-seal" class="play-seal" hidden></div>
-          </div>
-          <figcaption id="play-portrait-name"></figcaption>
-        </figure>
-        <article class="panel play-panel">
-          <p id="play-year" class="year"></p>
-          <p id="play-who" class="who"></p>
-          <h2 id="play-title" tabindex="-1"></h2>
-          <p id="play-special" class="play-special" hidden></p>
-          <p id="play-dialogue" class="dialogue"></p>
-          <p id="play-threshold" class="play-threshold" hidden></p>
-        </article>
+        <div class="play-main">
+          <figure id="play-portrait" class="play-portrait" hidden>
+            <div class="play-portrait-frame">
+              <img id="play-portrait-img" alt="" hidden>
+              <div id="play-portrait-seal" class="play-seal" hidden></div>
+            </div>
+            <figcaption id="play-portrait-name"></figcaption>
+          </figure>
+          <article class="panel play-panel">
+            <p id="play-year" class="year"></p>
+            <p id="play-who" class="who"></p>
+            <h2 id="play-title" tabindex="-1"></h2>
+            <p id="play-special" class="play-special" hidden></p>
+            <p id="play-dialogue" class="dialogue"></p>
+            <p id="play-threshold" class="play-threshold" hidden></p>
+          </article>
+        </div>
         <div class="play-dock">
           <p id="play-delta" class="last-delta" hidden></p>
           <p id="play-debug" class="debug" hidden></p>
