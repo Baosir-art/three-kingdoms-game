@@ -1297,12 +1297,14 @@
   paintScenes([
     "ins6_ahai", "ins6_rain",
     "p6_from_xinye", "p6_south_meet", "p6_jiangxia", "p6_qi", "p6_own", "p6_levy", "p6_meet",
+    "beat_led_qi", "beat_led_meet",
     "p15_ash", "p15_sun", "p15_city", "p15_fork"
   ], "jiangxia");
   paintScenes([
     "ins7_tea", "ins7_gate",
     "p7_city_name", "p7_city_hall", "p7_chai", "p7_debate", "p7_quan", "p7_yu", "p7_hall",
-    "p8_grain_ship", "p8_two_cities", "p8_prep", "p8_split"
+    "p8_grain_ship", "p8_two_cities", "p8_prep", "p8_split",
+    "beat_ally_prep", "beat_ally_cities", "beat_zhuge_prep", "beat_zhuge_cities"
   ], "chaisang");
   paintScenes([
     "p8_water", "p8_poach", "p8_eve", "ins8_boat", "ins8_rite",
@@ -1331,7 +1333,10 @@
   function sceneFor(state) {
     var event = activeEvent(state);
     var id = event && event.id ? event.id : "";
-    if (id === "crisis_pay") id = (state && (state.sceneAtId || state.resumeEventId)) || "";
+    if (id === "crisis_pay" || (event && event.beat)) {
+      var hostScene = state && (state.sceneAtId || state.resumeEventId);
+      if (hostScene && SCENE_BG[hostScene]) id = hostScene;
+    }
     return (id && SCENE_BG[id]) || "";
   }
 

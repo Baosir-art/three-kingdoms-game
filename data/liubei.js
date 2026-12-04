@@ -3036,7 +3036,8 @@
           probed: "你已經派人探過：對岸營未散。使節亦知你不是兩眼一抹黑。",
           leads: "江上本係周瑜領。佢而家仍以主帥口吻來問，唔係同你平分一場未完嘅仗。",
           argued: "先前你同佢爭過令。呢一封書，比旁人所見更短、更硬。",
-          soloWar: "江東本來就不是把全部兵借死俾你。今日呢封書，更見各算各。"
+          soloWar: "江東本來就不是把全部兵借死俾你。今日呢封書，更見各算各。",
+          broke: "來使補一句：開船前「荊州打完點分」，你沒有守。"
         },
         choices: [
           opt("答應再出江，等東吳一齊", { prestige: 1 }, "p15_city", { flags: ["pledged_second"], afterLine: { who: "劉備", text: "未分勝負，我就再打。等東吳船到，一齊出。" } }),
@@ -3206,7 +3207,9 @@
           went: "張飛仍不入帳，可係東吳來了，佢沒有離城。",
           ignored: "南門那一側，張飛還坐不坐得住，而家沒有人敢向你保證。",
           gift: "山上那幾夜暫時安靜。鹽鐵送出去了，回音未到，至少未見火把下山。",
-          strike: "你出過山。人還沒全部收回來，東吳已經到了。江陵這一邊，比昨夜更薄。"
+          strike: "你出過山。人還沒全部收回來，東吳已經到了。江陵這一邊，比昨夜更薄。",
+          mainBroke: "東吳兵臨江陵外圍，尚未攻門，先來索城。來使帶周瑜的話：江上是東吳先頂住北軍。開船前你把分地推後，盟是你先鬆的。呢座城本應係戰利，今日就要還。魯肅若在場，只硬勸一句：北人還沒走遠。再把仗打穿，便宜不會留俾你。城不會因為呢句勸而自己打開。交，定不交，仍要你答。",
+          wroteBroke: "你先寫過回書，話城不交。東吳兵還是到了，只係來使先把你那封書擲在案上。來使帶周瑜的話：江上是東吳先頂住北軍。開船前你把分地推後，盟是你先鬆的。呢座城本應係戰利，今日就要還。魯肅若在場，只硬勸一句：北人還沒走遠。再把仗打穿，便宜不會留俾你。城不會因為呢句勸而自己打開。交，定不交，仍要你答。"
         },
         choices: [
           opt("閉門死守，城不交", { food: -1, prestige: 1 }, "p16_gate", { flags: ["hold_vs_wu"], afterLine: { who: "劉備", text: "城是我守住的。門不開。誰要，就在城下自己去拿。" } }),
@@ -3226,6 +3229,7 @@
         scripts: {
           hold: "門關住。東吳在城下紮營，箭可及牆，尚未堆土。糧按日在減。城裡的人望住你：守到對方退，還是守到自己先空。",
           parley: "你出到城外，魯肅把話講完：東吳可以先退一箭之地，條件是你開倉分一部分江陵的米，並且承認呢座城日後再議。周瑜的軍還在，時限不長。你沒有把城交出去的義務，可係呢一席話，可以換成暫時唔打，也可以談崩。",
+          parleyBroke: "你出到城外。魯肅開口就提開船前那一句：分地你推後了，今日不是來同你講交情。東吳可以先退一箭之地，條件是你開倉，把江陵的米再多分一截出去，並且承認呢座城日後再議。周瑜的軍就在身後，時限更短。你仍沒有把城交出去的義務。呢一席話，可以換成暫時唔打，亦可以即刻談崩。",
           strike: "你先出城打了一場。東吳沒有潰，你亦沒有一鼓把人趕離江陵。兩邊在城外的坡上停住，都在等下一句：再衝，收兵，定改口去談。",
           raidHold: "你夜襲對方營栅。東吳亂過一陣，其後收遠。江陵門還在。",
           raidFall: "山上的人還沒全部收回來，你又把僅餘的兵送去襲營。回來時，城上一角已經失守。江陵守不住第二場。",
@@ -3277,6 +3281,120 @@
       wake("die_chibi_zhao", 10, 208, "趙雲夜襲戰死", "趙雲衝到烏林最前，再冇人跟得切。", "p10_death", "少咗子龍，逼住改打法"),
       wake("die_han_zhao", 11, 208, "趙雲夜渡戰死", "趙雲喺漢水淺灘探路，水急，人冇再上到岸。精騎少咗開路嘅人。", "p11_shan", "少咗子龍，逼住改打法"),
       wake("die_shamoke", 13, 208, "沙摩柯攀城戰死", "沙摩柯攀上江陵城頭，門開咗，人就冇再落返嚟。蠻兵仲喺城裡。", "p13_pincer", "少咗首領，逼住改打法")
+    ],
+    scriptBeats: [
+      {
+        id: "beat_led_qi",
+        beat: true,
+        returnTo: "p6_qi",
+        stage: 6,
+        year: 208,
+        character: "劉琦",
+        title: "百姓舊願",
+        dialogue: "劉琦望住跟你入城嘅街坊：「使君把人帶到江夏。當日應承過唔丟低佢哋。倉可以開一截，或者留一隊守住。你而家點落實。」",
+        choices: [
+          opt("開倉，先安頓跟到嘅人", { food: -2 }, null, {
+            flags: ["led_debt_done"],
+            afterLine: { who: "劉琦", text: "倉開一截。人先有口飯，城裡嘅米就緊咗。" }
+          }),
+          opt("留一隊，守住呢批人", { army: -200 }, null, {
+            flags: ["led_debt_done"],
+            afterLine: { who: "劉琦", text: "你留一隊喺城。街坊有人守，出江嘅人手就少一截。" }
+          }),
+          opt("先顧眼前，街坊以後再算", { people: -2, prestige: -1 }, null, {
+            flags: ["led_debt_done"],
+            afterLine: { who: "劉琦", text: "人你帶入嚟，安頓你卻推後。呢筆帳，江夏會記。" }
+          })
+        ]
+      },
+      {
+        id: "beat_led_meet",
+        beat: true,
+        returnTo: "p6_meet",
+        stage: 6,
+        year: 208,
+        character: "父老",
+        title: "百姓舊願",
+        dialogue: "城門口幾個跟到嚟嘅父老攔住：「使君，我哋跟你由新野走到呢度。倉開唔開，人留唔留，你當日有過一句。而家要有個實。」",
+        choices: [
+          opt("開倉，先安頓跟到嘅人", { food: -2 }, null, {
+            flags: ["led_debt_done"],
+            afterLine: { who: "父老", text: "倉門一開，跟到嘅人先肯住低。" }
+          }),
+          opt("留一隊，守住呢批人", { army: -200 }, null, {
+            flags: ["led_debt_done"],
+            afterLine: { who: "父老", text: "有兵守住營邊，我哋先敢歇。" }
+          }),
+          opt("先顧眼前，街坊以後再算", { people: -2, prestige: -1 }, null, {
+            flags: ["led_debt_done"],
+            afterLine: { who: "父老", text: "跟你走到呢度，原來倉亦不開，人亦不留。呢句說話，街坊記低咗。" }
+          })
+        ]
+      },
+      {
+        id: "beat_ally_prep",
+        beat: true,
+        returnTo: "p8_prep",
+        stage: 8,
+        year: 208,
+        character: "周瑜",
+        title: "聯盟舊願",
+        dialogue: "周瑜收起糧單，望你一眼：「廳上聯盟定咗。荊州若打下來，點分，你讓唔讓一步。而家要有一句。」",
+        choices: [
+          opt("照舊約，讓一步", { food: -2 }, null, {
+            flags: ["alliance_debt_done"],
+            afterLine: { who: "周瑜", text: "你讓呢一截。帥印仍在我度，糧卻先過到江東船上。" }
+          }),
+          opt("先出江，分地以後再算", { prestige: -2 }, null, {
+            flags: ["alliance_debt_done", "broke_alliance"],
+            afterLine: { who: "周瑜", text: "你當日稱過聯盟，而家卻把分地推後。呢句說話，往後入廳會再提起。" }
+          })
+        ]
+      },
+      {
+        id: "beat_ally_cities",
+        beat: true,
+        returnTo: "p8_two_cities",
+        stage: 8,
+        year: 208,
+        character: "魯肅",
+        title: "聯盟舊願",
+        dialogue: "魯肅喺船頭攔住：「當日廳上稱過聯盟。荊州打完點分，開船之前要有一句。」",
+        choices: [
+          opt("照舊約，讓一步", { food: -2 }, null, {
+            flags: ["alliance_debt_done"],
+            afterLine: { who: "魯肅", text: "你肯讓一步。聯盟二字，今日先有個實。" }
+          }),
+          opt("先出江，分地以後再算", { prestige: -2 }, null, {
+            flags: ["alliance_debt_done", "broke_alliance"],
+            afterLine: { who: "魯肅", text: "盟約掛在口，分地卻不肯先讓。往後再入廳，人會記得今日呢一句。" }
+          })
+        ]
+      },
+      {
+        id: "beat_zhuge_prep",
+        beat: true,
+        returnTo: "p8_prep",
+        stage: 8,
+        year: 208,
+        character: "諸葛亮",
+        title: "歸帳",
+        dialogue: "諸葛亮入帳，把扇一收：「江夏倉我理過一輪。該帶走嘅米，我帶返帳。」",
+        beatResolve: { effect: { food: 2 }, rejoin: "諸葛亮", flags: ["zhuge_returned"] },
+        choices: []
+      },
+      {
+        id: "beat_zhuge_cities",
+        beat: true,
+        returnTo: "p8_two_cities",
+        stage: 8,
+        year: 208,
+        character: "諸葛亮",
+        title: "歸帳",
+        dialogue: "諸葛亮入帳：「新野我守過。城頭嘅旗還在。該帶走嘅米，我帶返帳。」",
+        beatResolve: { effect: { food: 2 }, rejoin: "諸葛亮", flags: ["zhuge_returned"] },
+        choices: []
+      }
     ],
     insertEvents: inserts
   };
