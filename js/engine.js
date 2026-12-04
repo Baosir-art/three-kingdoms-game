@@ -1327,6 +1327,7 @@
       view.character = living("諸葛亮") ? "諸葛亮" : "劉備";
       if (hasFlag("asked_yu_next")) view.dialogue = scriptLine(event, living("諸葛亮") ? "asked" : "askedSolo");
       else view.dialogue = scriptLine(event, living("諸葛亮") ? "main" : "solo");
+      if (hasFlag("broke_alliance")) view.dialogue += scriptLine(event, "broke");
       if (hasFlag("probed_north")) view.dialogue += scriptLine(event, "probed");
       if (hasFlag("yu_leads")) view.dialogue += scriptLine(event, "leads");
       if (hasFlag("argued_yu")) view.dialogue += scriptLine(event, "argued");
@@ -1406,7 +1407,8 @@
       }
     }
     if (key === "p16_wu") {
-      view.dialogue = hasFlag("wrote_wu") ? scriptLine(event, "wrote") : scriptLine(event, "main");
+      if (hasFlag("broke_alliance")) view.dialogue = hasFlag("wrote_wu") ? scriptLine(event, "wroteBroke") : scriptLine(event, "mainBroke");
+      else view.dialogue = hasFlag("wrote_wu") ? scriptLine(event, "wrote") : scriptLine(event, "main");
       if (hasFlag("shared_gates") || hasFlag("man_settled")) view.dialogue += scriptLine(event, "shared");
       if (hasFlag("fei_core") || hasFlag("gave_fei_gate")) view.dialogue += scriptLine(event, "core");
       if (hasFlag("went_to_fei")) view.dialogue += scriptLine(event, "went");
@@ -1417,6 +1419,7 @@
     if (key === "p16_gate") {
       var group = hasFlag("parley_wu") ? "parley" : (hasFlag("strike_wu") ? "strike" : "hold");
       view.dialogue = scriptLine(event, group);
+      if (group === "parley" && hasFlag("broke_alliance")) view.dialogue = scriptLine(event, "parleyBroke");
       view.choices = (view.choices || []).filter(function (choice) {
         if (!choice || choice.gateGroup !== group) return false;
         if (choice.needFlags && !hasAllFlags(choice.needFlags)) return false;
@@ -1439,6 +1442,70 @@
         }
         if (next.deathRoll === "jl") return withDeath(next, jlDeath());
         return next;
+      });
+    }
+    tuneBrokeHall(view, event);
+  }
+
+  function withBrokeEffect(choice, effect) {
+    var next = copyOpt(choice);
+    next.effect = effect;
+    return next;
+  }
+
+  function withBrokeLine(choice, text, afterText, effect) {
+    var next = copyOpt(choice);
+    if (text) next.text = text;
+    if (effect) next.effect = effect;
+    if (afterText) next.afterLine = { who: "劉備", text: afterText };
+    return next;
+  }
+
+  /* 食言之後廳堂更硬。無旗唔入呢度，原對白同原效果留喺劇本。 */
+  function tuneBrokeHall(view, event) {
+    if (!event || !hasFlag("broke_alliance")) return;
+    var id = event.id;
+    if (id === "p15_sun") {
+      view.choices = (view.choices || []).map(function (choice) {
+        if (!choice) return choice;
+        if (choice.text === "答應再出江，等東吳一齊") return withBrokeEffect(choice, { food: -1 });
+        if (choice.text === "先守，唔好再折兵") return withBrokeEffect(choice, { prestige: -1 });
+        if (choice.text === "同東吳講清楚：我先顧自己座城") return withBrokeEffect(choice, { prestige: -2 });
+        return choice;
+      });
+    }
+    if (id === "p15_fork") {
+      view.choices = (view.choices || []).map(function (choice) {
+        if (!choice) return choice;
+        if (choice.text === "再出江，打過第二場") return withBrokeEffect(choice, { army: -300 });
+        if (choice.text === "收兵守城，呢一段先到此") return withBrokeEffect(choice, { people: 1, food: 1, prestige: -1 });
+        if (choice.text === "同東吳各守各岸，不再強求一齊打") return withBrokeEffect(choice, { prestige: -2, people: 1 });
+        return choice;
+      });
+    }
+    if (id === "p16_wu") {
+      view.choices = (view.choices || []).map(function (choice) {
+        if (!choice) return choice;
+        if (choice.text === "閉門死守，城不交") return withBrokeEffect(choice, { food: -2, prestige: 1 });
+        if (choice.text === "出城談判，唔交城，先換雙方收兵") {
+          return withBrokeLine(choice, "出城見使，唔交城，先聽收兵條件", "我出城見使。城不交。對方若肯收兵，開價只會更硬。", { prestige: 1, food: -1 });
+        }
+        return choice;
+      });
+    }
+    if (id === "p16_gate" && hasFlag("parley_wu")) {
+      view.choices = (view.choices || []).map(function (choice) {
+        if (!choice) return choice;
+        if (choice.text === "開倉分米，城不交，換雙方收兵") {
+          return withBrokeLine(choice, "開倉再分一截米，城不交，換雙方收兵", "米我可以再分一截。城，仍然不寫在你的帳上。", { food: -4, people: 1, prestige: 1 });
+        }
+        if (choice.text === "米同城都不讓，談判到此為止") {
+          return withBrokeLine(choice, "", "話我聽完。城同倉，我都不開。呢席到此為止。", {});
+        }
+        if (choice.text === "承認日後再議，先換對方退兵") {
+          return withBrokeLine(choice, "", "城今日是我的。日後再議，我認這一句。盟，我不再同你提。你先退。");
+        }
+        return choice;
       });
     }
   }
