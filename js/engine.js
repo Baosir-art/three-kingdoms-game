@@ -39,7 +39,8 @@
       beizhanPoints: 0,
       pendingToasts: [],
       pendingEndingId: "",
-      deferEndingId: ""
+      deferEndingId: "",
+      beatHostId: ""
     };
   }
 
@@ -205,7 +206,7 @@
 
   function findEventById(eventId) {
     if (!eventId || !state.scenario) return null;
-    var lists = [state.scenario.events || [], state.scenario.insertEvents || []];
+    var lists = [state.scenario.events || [], state.scenario.insertEvents || [], state.scenario.scriptBeats || []];
     for (var n = 0; n < lists.length; n++) {
       var events = lists[n];
       for (var i = 0; i < events.length; i++) {
@@ -842,6 +843,44 @@
     return !!name && state.roster.indexOf(name) !== -1;
   }
 
+  /* 派出未歸帳：唔算戰死。只限正路第 5–10 章。 */
+  function zhugeRearActive() {
+    if (state.fallen.indexOf("諸葛亮") !== -1) return false;
+    if (!hasFlag("zhuge_rear") || hasFlag("zhuge_returned")) return false;
+    var stage = state.currentEvent && typeof state.currentEvent.stage === "number"
+      ? state.currentEvent.stage
+      : state.period;
+    return stage >= 5 && stage <= 10;
+  }
+
+  function lockDispatched(choice) {
+    var merged = copyChoice(choice);
+    merged.text = "孔明已派出，呢招冇咗";
+    merged.locked = true;
+    merged.effect = {};
+    merged.setFlags = [];
+    merged.nextEventId = null;
+    merged.addRoster = [];
+    merged.removeRoster = [];
+    merged.endingId = null;
+    merged.hold = null;
+    merged.setControl = null;
+    merged.deathChance = 0;
+    merged.deathTarget = "";
+    merged.deathBattle = "";
+    merged.deathNext = "";
+    merged.deathHoldNext = "";
+    merged.ifGone = null;
+    merged.afterLine = null;
+    return merged;
+  }
+
+  /* 歸帳唔走 addRoster，避免「諸葛亮 加入」同新班底卡。 */
+  function rejoinSilent(name) {
+    if (!name || state.fallen.indexOf(name) !== -1) return;
+    if (state.roster.indexOf(name) === -1) state.roster.push(name);
+  }
+
   /* 人唔喺班底，換成另一條選項。戰死唔會再顯示成「已喺營」。 */
   function overlayGone(choice, alt) {
     var merged = {};
@@ -924,6 +963,7 @@
   /* 人已經喺班底或者已經戰死，招募選項換成替代獎勵，唔會再收入同一個人。 */
   function resolveChoice(choice) {
     if (!choice) return choice;
+    if (choice.need === "諸葛亮" && zhugeRearActive() && !living("諸葛亮")) return lockDispatched(choice);
     var guard = 0;
     while (choice.need && !living(choice.need) && choice.ifGone && guard < 8) {
       choice = overlayGone(choice, choice.ifGone);
@@ -1074,6 +1114,8 @@
     var name = event && event.character;
     var alt = book && name && book[name];
     if (!alt || living(name)) return;
+    /* 臨時離帳唔好套用戰死換詞。群儒呢場原句冇寫戰死，可以共用。 */
+    if (name === "諸葛亮" && zhugeRearActive() && event.id !== "p7_debate") return;
     if (alt.character) view.character = alt.character;
     if (alt.title) view.title = alt.title;
     if (alt.dialogue) view.dialogue = alt.dialogue;
@@ -1401,6 +1443,117 @@
     }
   }
 
+  function cloneEffect(effect) {
+    var next = {};
+    var source = effect || {};
+    var key;
+    for (key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) next[key] = source[key];
+    }
+    return next;
+  }
+
+  function chainSpeaker(name) {
+    return living(name) ? name : "周瑜";
+  }
+
+  /* 一計還一計：只改效果同 afterLine，唔改選項文，唔加第四條。 */
+  function repayChoice(choice) {
+    if (!choice || choice.locked) return choice;
+    var flags = choice.setFlags || [];
+    var fire = flags.indexOf("plan_fire") !== -1;
+    var grain = flags.indexOf("plan_grain") !== -1;
+    var fake = flags.indexOf("plan_fake") !== -1;
+    var risk = hasFlag("pangtong_risk") || hasFlag("pang_xinye");
+    var path = hasFlag("fazheng_path") || hasFlag("fa_xinye");
+    var boostFire = fire && hasFlag("ambush_bowang");
+    var boostGrain = grain && (hasFlag("xushu_grain") || hasFlag("xu_xinye"));
+    var boostFake = fake && (risk || path);
+    if (!boostFire && !boostGrain && !boostFake) return choice;
+    var next = copyChoice(choice);
+    next.effect = cloneEffect(choice.effect);
+    if (boostFire) {
+      var army = typeof next.effect.army === "number" ? next.effect.army : 0;
+      next.effect.army = army + 100;
+      next.afterLine = {
+        who: chainSpeaker("諸葛亮"),
+        text: "博望你放過火。船一貼近，火路你識行，人少折一截。"
+      };
+    } else if (boostGrain) {
+      var food = typeof next.effect.food === "number" ? next.effect.food : 0;
+      next.effect.food = food + 1;
+      next.afterLine = {
+        who: chainSpeaker("徐庶"),
+        text: "搬糧呢條路，你跟過。烏林嗰倉，口更準，米多入一截。"
+      };
+    } else if (boostFake) {
+      var prestige = typeof next.effect.prestige === "number" ? next.effect.prestige : 0;
+      next.effect.prestige = prestige + 1;
+      if (risk && path) {
+        next.afterLine = {
+          who: "周瑜",
+          text: "險路同小路你都跟過。過江呢一步，先有人信。"
+        };
+      } else if (risk) {
+        next.afterLine = {
+          who: chainSpeaker("龐統"),
+          text: "險路你行過。過江呢封信，先有人信。"
+        };
+      } else {
+        next.afterLine = {
+          who: chainSpeaker("法正"),
+          text: "小路你抄過。詐降呢一步，口風先對得住。"
+        };
+      }
+    }
+    return next;
+  }
+
+  function applyChainRepay(view, event) {
+    if (!event || event.id !== "p9_chain") return;
+    view.choices = (view.choices || []).map(repayChoice);
+  }
+
+  function awayForHost(event) {
+    if (!event || state.fallen.indexOf("諸葛亮") !== -1) return false;
+    if (!hasFlag("zhuge_rear") || hasFlag("zhuge_returned")) return false;
+    var stage = typeof event.stage === "number" ? event.stage : state.period;
+    return stage >= 5 && stage <= 10;
+  }
+
+  /* 歸帳先，再收舊願，最後先係原場。 */
+  function leadingBeat(event) {
+    if (!event || event.beat || !event.id) return null;
+    if (awayForHost(event)) {
+      if (event.id === "p8_prep" && !hasFlag("held_xinye")) return findEventById("beat_zhuge_prep");
+      if (event.id === "p8_two_cities" && hasFlag("held_xinye")) return findEventById("beat_zhuge_cities");
+    }
+    if (hasFlag("led_people") && !hasFlag("led_debt_done")) {
+      if (event.id === "p6_qi") return findEventById("beat_led_qi");
+      if (event.id === "p6_meet") return findEventById("beat_led_meet");
+    }
+    if (hasFlag("alliance_sun") && !hasFlag("alliance_debt_done")) {
+      if (event.id === "p8_prep" && !hasFlag("held_xinye")) return findEventById("beat_ally_prep");
+      if (event.id === "p8_two_cities" && hasFlag("held_xinye")) return findEventById("beat_ally_cities");
+    }
+    return null;
+  }
+
+  function applyBeatResolve(view, event) {
+    if (!event || !event.beat || !event.beatResolve) return;
+    var spec = event.beatResolve;
+    view.choices = [{
+      text: "知道",
+      effect: spec.effect || {},
+      setFlags: spec.flags ? spec.flags.slice() : [],
+      addRoster: [],
+      removeRoster: [],
+      nextEventId: null,
+      rejoin: spec.rejoin || "",
+      locked: false
+    }];
+  }
+
   function resolveView(event) {
     if (!event) return null;
     var view = {
@@ -1412,6 +1565,7 @@
       dialogue: event.dialogue,
       special: event.special || "",
       insert: !!event.insert,
+      beat: !!event.beat,
       choices: event.choices || []
     };
     var branchLocked = false;
@@ -1495,6 +1649,8 @@
     relabelNightChild(view, event);
     applyDeathSubstitutes(view, event);
     applyHuarongDispatch(view, event);
+    applyBeatResolve(view, event);
+    applyChainRepay(view, event);
     refreshHoldReady();
     return view;
   }
@@ -1879,8 +2035,22 @@
   }
 
   function presentEvent(event) {
+    var lead = event && !event.beat ? leadingBeat(event) : null;
+    var hostId = "";
+    if (lead) {
+      hostId = event.id;
+      event = lead;
+    }
     state.currentEvent = event || null;
-    if (!event || event.id !== "crisis_pay") state.sceneAtId = "";
+    if (hostId) {
+      state.beatHostId = hostId;
+      state.sceneAtId = hostId;
+    } else if (event && event.id === "crisis_pay") {
+      state.beatHostId = "";
+    } else if (!(event && event.beat)) {
+      state.sceneAtId = "";
+      state.beatHostId = "";
+    }
     if (!event) return;
     if (typeof event.stage === "number" && !event.insert) state.period = event.stage;
     placeLord(event);
@@ -1932,6 +2102,7 @@
       pendingToasts: state.pendingToasts ? state.pendingToasts.slice() : [],
       pendingEndingId: state.pendingEndingId || "",
       deferEndingId: state.deferEndingId || "",
+      beatHostId: state.beatHostId || "",
       saveSeq: saveSeq
     };
   }
@@ -1968,6 +2139,7 @@
     state.pendingToasts = saved.pendingToasts ? saved.pendingToasts.slice() : [];
     state.pendingEndingId = saved.pendingEndingId || "";
     state.deferEndingId = saved.deferEndingId || "";
+    state.beatHostId = saved.beatHostId || "";
     saveSeq = saved.saveSeq || 0;
     saveCommit = false;
   }
@@ -2267,6 +2439,7 @@
     if (!choice || !choice.deathTarget || typeof choice.deathChance !== "number") return null;
     var name = choice.deathTarget;
     if (name === "張飛" && state.flags.indexOf("fei_estranged") !== -1) return null;
+    if (name === "諸葛亮" && zhugeRearActive()) return null;
     if (state.fallen.indexOf(name) !== -1) return null;
     if (state.roster.indexOf(name) === -1) return null;
     if (Math.random() >= choice.deathChance) return null;
@@ -2445,6 +2618,35 @@
     var saved = checkpoint();
     saveCommit = true;
     try {
+      if (state.currentEvent && state.currentEvent.beat) {
+        applyEffect(choice.effect);
+        if (typeof choice.setArmy === "number" && isFinite(choice.setArmy)) state.stats.army = choice.setArmy;
+        var beatBurst = findBurstStat();
+        if (beatBurst) {
+          var beatExtreme = (state.scenario.extremeEndings || {})[beatBurst];
+          if (!beatExtreme) throw new Error("找不到對應的極端結局。");
+          clampStats();
+          finishEnding(beatExtreme, beatExtreme.category || "extreme");
+          return snapshot();
+        }
+        clampStats();
+        noteThresholds();
+        addFlags(choice.setFlags);
+        if (choice.rejoin) rejoinSilent(choice.rejoin);
+        state.turnCount += 1;
+        var beatAnswered = state.currentEvent;
+        rememberEvent(beatAnswered && beatAnswered.id);
+        var hostId = state.beatHostId || (beatAnswered && beatAnswered.returnTo) || "";
+        var host = findEventById(hostId);
+        pushAfterLine(choice);
+        if (!host) {
+          settleFinalEnding();
+          return snapshot();
+        }
+        presentEvent(host);
+        return snapshot();
+      }
+
       var nextOverride = null;
       var holdOk = false;
       refreshHoldReady();
@@ -2759,6 +2961,7 @@
       beizhanPoints: state.beizhanPoints || 0,
       pendingEndingId: state.pendingEndingId || "",
       deferEndingId: state.deferEndingId || "",
+      beatHostId: state.beatHostId || "",
       saveSeq: saveSeq
     };
   }
@@ -2800,6 +3003,7 @@
     state.beizhanPoints = typeof data.beizhanPoints === "number" && isFinite(data.beizhanPoints) ? data.beizhanPoints : 0;
     state.pendingEndingId = typeof data.pendingEndingId === "string" ? data.pendingEndingId : "";
     state.deferEndingId = typeof data.deferEndingId === "string" ? data.deferEndingId : "";
+    state.beatHostId = typeof data.beatHostId === "string" ? data.beatHostId : "";
     saveSeq = typeof data.saveSeq === "number" && isFinite(data.saveSeq) ? data.saveSeq : 0;
     saveCommit = false;
     state.pendingToasts = [];
