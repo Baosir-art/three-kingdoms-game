@@ -2096,7 +2096,7 @@ body.is-step-lord .front-scene::after {
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    padding: 4px 10px 6px;
+    padding: calc(40px + env(safe-area-inset-top)) 10px 6px;
     overflow: hidden;
   }
   body.is-playing .stage {
@@ -2215,7 +2215,6 @@ body.is-step-lord .front-scene::after {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding-top: 48px;
   }
   body.is-playing .play-main {
     flex: 1 1 auto;
@@ -2239,6 +2238,9 @@ body.is-step-lord .front-scene::after {
   body.is-playing .play-portrait-frame img {
     height: 9.2rem;
     aspect-ratio: auto;
+  }
+  body.is-playing .play-portrait-frame {
+    max-height: calc(100% - 1.8rem);
   }
   body.is-playing .play-portrait figcaption {
     margin-top: 4px;
