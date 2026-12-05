@@ -1325,7 +1325,7 @@
     "p12_arrive", "p12_flood", "p12_oath", "p12_oath_cold", "p13_news"
   ], "wuling");
   paintScenes([
-    "p13_fall", "p13_pincer", "die_shamoke",
+    "p13_fall", "p13_pincer", "die_shamoke", "die_jiangling_guan",
     "p16_dawn", "p16_house", "p16_wu", "p16_gate",
     "die_jl_fei", "die_jl_shamoke"
   ], "jiangling");
@@ -1337,7 +1337,8 @@
   function sceneFor(state) {
     var event = activeEvent(state);
     var id = event && event.id ? event.id : "";
-    if (id === "crisis_pay" || (event && event.beat)) {
+    /* crisis_pay、節拍，同曹軍探子都冇自己嘅圖，沿用已記住嘅上一場。 */
+    if (id === "crisis_pay" || id === "p2_ready" || (event && event.beat)) {
       var hostScene = state && (state.sceneAtId || state.resumeEventId);
       if (hostScene && SCENE_BG[hostScene]) id = hostScene;
     }

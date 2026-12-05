@@ -2104,6 +2104,8 @@
   function presentEvent(event) {
     var lead = event && !event.beat ? leadingBeat(event) : null;
     var hostId = "";
+    var previousId = state.currentEvent && state.currentEvent.id ? state.currentEvent.id : "";
+    var previousBeat = !!(state.currentEvent && state.currentEvent.beat);
     if (lead) {
       hostId = event.id;
       event = lead;
@@ -2114,6 +2116,12 @@
       state.sceneAtId = hostId;
     } else if (event && event.id === "crisis_pay") {
       state.beatHostId = "";
+    } else if (event && event.id === "p2_ready") {
+      state.beatHostId = "";
+      /* 曹軍探子沿用入嚟之前嗰場。再播同一場，或者由 crisis_pay 返回，都唔好改寫已記住嘅地點。 */
+      if (!previousBeat && previousId && previousId !== "p2_ready" && previousId !== "crisis_pay") {
+        state.sceneAtId = previousId;
+      }
     } else if (!(event && event.beat)) {
       state.sceneAtId = "";
       state.beatHostId = "";
