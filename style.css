@@ -1231,15 +1231,23 @@ body.is-front #gate-step {
 .bio-kicker,
 .bio-place {
   margin: 0 0 8px;
-  color: var(--gold);
+  color: var(--gold-dim);
   letter-spacing: 0.08em;
 }
 
 .bio-card p { line-height: 1.7; }
 
-.bio-card.is-death {
+#bio-modal .bio-card h2 { color: var(--gold); }
+
+#bio-modal #bio-bg,
+#bio-modal #bio-trait { color: var(--paper); }
+
+#bio-modal .bio-card.is-death {
   border-color: #9c3428;
-  box-shadow: 0 0 0 3px rgba(156, 52, 40, 0.45);
+  box-shadow:
+    0 0 0 3px rgba(156, 52, 40, 0.45),
+    inset 0 0 0 3px #16110c,
+    inset 0 0 0 4px rgba(230, 201, 138, 0.65);
 }
 
 .bio-kicker.is-death { color: #e7b2a4; }
@@ -1249,23 +1257,85 @@ body.is-front #gate-step {
   justify-content: center;
 }
 
+/* 提示通告、入章、人物簡介共用一張絲絹暗金紙：淡墨暈、雙線、四角短金。零新圖。 */
+#notice-modal .notice-card,
+#bio-modal .bio-card {
+  border: 1px solid #b8925a;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 3px #16110c,
+    inset 0 0 0 4px rgba(230, 201, 138, 0.65);
+  background-color: #12100e;
+  background-image:
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    linear-gradient(#e6c98a, #e6c98a),
+    repeating-linear-gradient(0deg, rgba(230, 201, 138, 0.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(230, 201, 138, 0.05) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 0 0, rgba(0, 0, 0, 0.4), transparent 46%),
+    radial-gradient(circle at 100% 0, rgba(0, 0, 0, 0.4), transparent 46%),
+    radial-gradient(circle at 0 100%, rgba(0, 0, 0, 0.4), transparent 46%),
+    radial-gradient(circle at 100% 100%, rgba(0, 0, 0, 0.4), transparent 46%),
+    radial-gradient(circle at 50% 0%, rgba(230, 201, 138, 0.16), transparent 58%),
+    linear-gradient(180deg, #2a221a, #12100e);
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-size:
+    12px 1px, 1px 12px,
+    12px 1px, 1px 12px,
+    12px 1px, 1px 12px,
+    12px 1px, 1px 12px,
+    auto, auto, auto, auto, auto, auto, auto, auto;
+  background-position:
+    left 8px top 8px, left 8px top 8px,
+    right 8px top 8px, right 8px top 8px,
+    left 8px bottom 8px, left 8px bottom 8px,
+    right 8px bottom 8px, right 8px bottom 8px,
+    0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
 #notice-modal .notice-card {
+  position: relative;
   width: min(22rem, 100%);
   margin: 0;
-  border-radius: 18px;
   text-align: center;
 }
 
 .notice-card { text-align: center; }
-.notice-card h2 {
+
+#notice-modal .notice-layout,
+#notice-modal #dismiss-notice {
+  position: relative;
+  z-index: 1;
+}
+
+#notice-modal .notice-card h2 {
   margin: 0 0 10px;
-  font-size: 1.85rem;
+  color: var(--gold);
+  font-size: 1.4rem;
   letter-spacing: 0.14em;
 }
-.notice-card #notice-body {
+
+#notice-modal .notice-card #notice-kicker {
+  margin: 0 0 6px;
+  color: var(--gold-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+#notice-modal .notice-card #notice-body {
   margin: 0 0 16px;
+  color: var(--paper);
+  font-size: 1rem;
   line-height: 1.7;
 }
+
 .notice-epithet {
   margin: 0 0 8px;
   color: var(--gold);
@@ -1273,16 +1343,54 @@ body.is-front #gate-step {
   line-height: 1.55;
 }
 .notice-epithet[hidden] { display: none !important; }
-.notice-card.is-loss {
-  border-color: #9c3428;
-  box-shadow: 0 0 0 3px rgba(156, 52, 40, 0.45);
-}
-.notice-card.is-loss .bio-kicker { color: #e7b2a4; }
 
-.notice-card.is-occupy {
-  border-color: #c48e2a;
-  box-shadow: 0 0 0 3px rgba(196, 142, 42, 0.35);
+#notice-modal .notice-card.is-loss {
+  border-color: #9c3428;
+  box-shadow:
+    0 0 0 3px rgba(156, 52, 40, 0.45),
+    inset 0 0 0 3px #16110c,
+    inset 0 0 0 4px rgba(230, 201, 138, 0.65);
 }
+#notice-modal .notice-card.is-loss #notice-kicker { color: #e7b2a4; }
+
+#notice-modal .notice-card.is-occupy {
+  border-color: #c48e2a;
+  box-shadow:
+    0 0 0 3px rgba(196, 142, 42, 0.35),
+    inset 0 0 0 3px #16110c,
+    inset 0 0 0 4px rgba(230, 201, 138, 0.65);
+}
+
+/* 有現成縮圖先排側邊圓像；其餘通告維持純文字置中。 */
+#notice-modal .notice-card.has-portrait .notice-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  text-align: left;
+}
+
+#notice-modal .notice-card.has-portrait .notice-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+.notice-portrait {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  margin-top: 2px;
+  object-fit: cover;
+  object-position: top center;
+  border: 1px solid #b8925a;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #16110c,
+    0 0 14px 2px rgba(0, 0, 0, 0.4);
+  filter: sepia(0.12);
+}
+
+.notice-portrait[hidden] { display: none !important; }
 
 .choice-risk { color: #6e241c; }
 
@@ -1644,21 +1752,24 @@ body.is-playing #bio-modal.modal {
   -webkit-backdrop-filter: blur(5px);
 }
 
-.notice-card.is-chapter {
+#notice-modal .notice-card.is-chapter {
   width: min(40rem, 100%);
   padding: 42px 28px 28px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(230, 201, 138, 0.18), transparent 58%),
-    linear-gradient(180deg, rgba(42, 34, 26, 0.98), rgba(18, 15, 12, 0.98));
 }
 
-.notice-card.is-chapter h2 {
+#notice-modal .notice-card.is-chapter #notice-kicker {
+  display: none !important;
+}
+
+#notice-modal .notice-card.is-chapter h2 {
+  position: relative;
+  z-index: 1;
   font-size: clamp(2.6rem, 8vw, 4.4rem);
   letter-spacing: 0.28em;
   color: var(--gold);
 }
 
-.notice-card.is-chapter h2::after {
+#notice-modal .notice-card.is-chapter h2::after {
   content: "";
   display: block;
   width: 4.8rem;
@@ -1667,16 +1778,58 @@ body.is-playing #bio-modal.modal {
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
 
-.notice-card.is-chapter #notice-body {
+#notice-modal .notice-card.is-chapter #notice-body {
   margin-top: 18px;
+  color: var(--paper);
   font-size: 1.35rem;
   letter-spacing: 0.22em;
-  color: var(--paper);
 }
 
 .notice-card.is-chapter .solid-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* 淡墨章號印：取章數，微旋，唔另繪圖，亦唔壓住章名。 */
+.notice-seal {
+  position: absolute;
+  z-index: 0;
+  top: 14px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 5.6rem;
+  height: 5.6rem;
+  margin: 0;
+  padding: 0 0.2rem;
+  color: rgba(230, 201, 138, 0.16);
+  border: 1px solid rgba(230, 201, 138, 0.22);
+  border-radius: 50%;
+  font-size: 2.7rem;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.notice-seal.is-long {
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+}
+
+.notice-seal[hidden] { display: none !important; }
+
+@media (max-width: 520px) {
+  #notice-modal .notice-seal {
+    top: 10px;
+    right: 10px;
+    width: 4.2rem;
+    height: 4.2rem;
+    font-size: 2rem;
+  }
+
+  #notice-modal .notice-seal.is-long { font-size: 1.05rem; }
 }
 
 .scene-bg {

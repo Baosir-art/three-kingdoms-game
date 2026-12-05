@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12100e">
   <title>三國 : 問鼎</title>
-  <link rel="stylesheet" href="style.css?v=play15">
+  <link rel="stylesheet" href="style.css?v=play17">
 </head>
 <body>
   <div id="scene-bg" class="scene-bg" hidden>
@@ -234,11 +234,17 @@
 
     <div id="notice-modal" class="modal" hidden>
       <div class="modal-card panel notice-card" role="dialog" aria-modal="true" aria-labelledby="notice-title">
-        <p id="notice-kicker" class="bio-kicker"></p>
-        <h2 id="notice-title"></h2>
-        <p id="notice-epithet" class="notice-epithet" hidden></p>
-        <p id="notice-epithet-extra" class="notice-epithet" hidden></p>
-        <p id="notice-body"></p>
+        <span id="notice-seal" class="notice-seal" hidden aria-hidden="true"></span>
+        <div class="notice-layout">
+          <img id="notice-portrait" class="notice-portrait" alt="" hidden>
+          <div class="notice-copy">
+            <p id="notice-kicker" class="bio-kicker" hidden></p>
+            <h2 id="notice-title"></h2>
+            <p id="notice-epithet" class="notice-epithet" hidden></p>
+            <p id="notice-epithet-extra" class="notice-epithet" hidden></p>
+            <p id="notice-body"></p>
+          </div>
+        </div>
         <button type="button" class="solid-btn" id="dismiss-notice" data-action="dismiss-notice">知道</button>
       </div>
     </div>
@@ -288,6 +294,6 @@
   <script src="js/storage.js?v=play4"></script>
   <script src="js/engine.js?v=play15"></script>
   <script src="js/sound.js?v=play4"></script>
-  <script src="js/ui.js?v=play15"></script>
+  <script src="js/ui.js?v=play17"></script>
 </body>
 </html>
