@@ -1683,6 +1683,7 @@ body.is-playing #bio-modal.modal {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
   background: #07090d;
 }
@@ -1710,6 +1711,50 @@ body.is-playing #bio-modal.modal {
     linear-gradient(180deg, rgba(7, 8, 12, 0.28) 0%, rgba(7, 8, 12, 0.12) 34%, rgba(7, 8, 12, 0.62) 72%, rgba(7, 8, 12, 0.86) 100%),
     radial-gradient(ellipse at center, transparent 28%, rgba(0, 0, 0, 0.42) 100%);
 }
+
+/* 推鏡只縮背景層。對白同選項喺 #app（z-index 1），唔跟住放大。 */
+@keyframes scene-push {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+.scene-bg.is-push .scene-bg-layer {
+  transform-origin: center center;
+  animation: scene-push 11s ease-in-out 1 forwards;
+}
+
+@keyframes scene-flash {
+  0% { box-shadow: inset 0 0 0 0 rgba(176, 28, 18, 0); }
+  40% { box-shadow: inset 0 0 72px 16px rgba(176, 28, 18, 0.42); }
+  100% { box-shadow: inset 0 0 0 0 rgba(176, 28, 18, 0); }
+}
+
+.scene-bg.is-flash::after {
+  animation: scene-flash 220ms ease-out 1 forwards;
+}
+
+@keyframes choice-tense {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-2px); }
+  60% { transform: translateX(2px); }
+  80% { transform: translateX(-1px); }
+}
+
+.choice-btn.is-tense {
+  animation: choice-tense 260ms ease-in-out 1;
+}
+
+/* 預留戰場插畫疊層。未有圖，預設隱藏，唔替代地點背景。 */
+.scene-cutin {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: none;
+}
+
+.scene-cutin[hidden] { display: none !important; }
 
 body.is-playing .app { position: relative; z-index: 1; }
 
@@ -1939,6 +1984,9 @@ body.is-step-lord .front-scene::after {
   .notice-card.is-chapter h2,
   .notice-card.is-chapter #notice-body,
   #notice-modal.is-chapter-open { animation: none; }
+  .scene-bg.is-push .scene-bg-layer,
+  .scene-bg.is-flash::after,
+  .choice-btn.is-tense { animation: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -79,6 +79,9 @@
   var sceneFront = 0;
   var sceneToken = 0;
   var sceneFailed = {};
+  var zoomEventId = "";
+  var zoomSeqKey = "";
+  var tensionEventId = "";
 
   function byId(id) {
     return document.getElementById(id);
@@ -1213,6 +1216,7 @@
       for (i = 0; i < layers.length; i++) layers[i].classList.remove("is-on");
     }
     document.body.classList.remove("has-scene");
+    if (!document.body.classList.contains("is-playing")) resetAtmosphereMemory();
   }
 
   function hideFrontScene() {
@@ -1403,6 +1407,173 @@
     probe.src = urls.webp;
   }
 
+  /* 慢推鏡只限呢幾場。beat 同 crisis_pay 唔喺名單，就算借住主場背景都唔推。 */
+  var ZOOM_EVENT_IDS = {
+    p10_battle: true,
+    p14_pass: true,
+    p14_meet: true,
+    p14_fight: true,
+    p16_gate: true,
+    p4_stand: true,
+    p10_death: true
+  };
+
+  /* 預留 3–4 幅戰場插畫。只係疊層，按事件 id 或旗號搵，唔寫入 SCENE_BG。而家留空。 */
+  var CUTIN_BY_EVENT = {
+    /* p10_battle: "battle",
+       p14_fight: "clash",
+       p16_gate: "siege",
+       p4_stand: "street" */
+  };
+  var CUTIN_BY_FLAG = {
+    /* sealed_pass: "ambush" */
+  };
+
+  function motionReduced() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function resetAtmosphereMemory() {
+    var root = byId("scene-bg");
+    if (root) {
+      root.classList.remove("is-push");
+      root.classList.remove("is-flash");
+    }
+    zoomEventId = "";
+    zoomSeqKey = "";
+    tensionEventId = "";
+    hideCutin();
+  }
+
+  function zoomWanted(event) {
+    if (!event || event.beat || event.id === "crisis_pay") return false;
+    return !!ZOOM_EVENT_IDS[event.id];
+  }
+
+  function syncSceneZoom(state) {
+    var root = byId("scene-bg");
+    if (!root) return;
+    var playing = document.body.classList.contains("is-playing") && state && !state.ending;
+    var event = playing ? activeEvent(state) : null;
+    var id = event && event.id ? event.id : "";
+    var wanted = playing && zoomWanted(event);
+    var bgKey = wanted ? (SCENE_BG[id] || "") : "";
+    var reduced = motionReduced();
+    if (!wanted || !bgKey || reduced) {
+      root.classList.remove("is-push");
+      zoomSeqKey = "";
+      if (wanted && reduced) zoomEventId = id;
+      else if (!(event && (event.beat || id === "crisis_pay"))) zoomEventId = "";
+      return;
+    }
+    if (zoomEventId === id) return;
+    if (zoomSeqKey === bgKey && root.classList.contains("is-push")) {
+      zoomEventId = id;
+      return;
+    }
+    root.classList.remove("is-push");
+    void root.offsetWidth;
+    root.classList.add("is-push");
+    zoomSeqKey = bgKey;
+    zoomEventId = id;
+  }
+
+  function choiceIsTense(choice, event, state) {
+    if (!choice || choice.locked) return false;
+    if (choice.deathChance && choice.deathTarget &&
+        state && state.roster && state.roster.indexOf(choice.deathTarget) !== -1) return true;
+    var id = event && event.id;
+    if (id === "p14_fight" && (choice.deathRoll === "slay" || choice.deathRoll === "capture")) return true;
+    if (id === "p16_gate" && choice.deathRoll === "jl") return true;
+    return false;
+  }
+
+  function eventIsTense(event, state) {
+    if (!event || event.beat || event.id === "crisis_pay") return false;
+    var choices = event.choices || [];
+    var i;
+    for (i = 0; i < choices.length; i++) {
+      if (choiceIsTense(choices[i], event, state)) return true;
+    }
+    return false;
+  }
+
+  function syncChoiceTension(state) {
+    var root = byId("scene-bg");
+    var playing = document.body.classList.contains("is-playing") && state && !state.ending;
+    var event = playing ? activeEvent(state) : null;
+    var id = event && event.id ? event.id : "";
+    var reduced = motionReduced();
+    var tense = playing && eventIsTense(event, state);
+    var buttons = document.querySelectorAll("#play-choices .choice-btn");
+    var i;
+    if (!tense || reduced) {
+      if (root) root.classList.remove("is-flash");
+      for (i = 0; i < buttons.length; i++) buttons[i].classList.remove("is-tense");
+      if (tense && reduced) tensionEventId = id;
+      else if (!(event && (event.beat || id === "crisis_pay"))) tensionEventId = "";
+      return;
+    }
+    if (tensionEventId === id) return;
+    tensionEventId = id;
+    var choices = event.choices || [];
+    for (i = 0; i < buttons.length; i++) {
+      var index = buttons[i].getAttribute("data-index");
+      if (index === null) continue;
+      if (choiceIsTense(choices[Number(index)], event, state)) buttons[i].classList.add("is-tense");
+    }
+    if (root) {
+      root.classList.remove("is-flash");
+      void root.offsetWidth;
+      root.classList.add("is-flash");
+    }
+  }
+
+  function cutinKeyFor(state) {
+    var event = activeEvent(state);
+    if (!event || event.beat || event.id === "crisis_pay") return "";
+    if (CUTIN_BY_EVENT[event.id]) return CUTIN_BY_EVENT[event.id];
+    var flags = state && state.flags ? state.flags : [];
+    var name;
+    for (name in CUTIN_BY_FLAG) {
+      if (Object.prototype.hasOwnProperty.call(CUTIN_BY_FLAG, name) &&
+          CUTIN_BY_FLAG[name] && flags.indexOf(name) !== -1) return CUTIN_BY_FLAG[name];
+    }
+    return "";
+  }
+
+  function hideCutin() {
+    var node = byId("scene-cutin");
+    if (!node) return;
+    node.hidden = true;
+    node.removeAttribute("data-cutin");
+  }
+
+  function showCutin(key) {
+    var node = byId("scene-cutin");
+    if (!node || !key) {
+      hideCutin();
+      return;
+    }
+    node.hidden = false;
+    node.setAttribute("data-cutin", key);
+  }
+
+  function syncCutin(state) {
+    var playing = document.body.classList.contains("is-playing") && state && !state.ending;
+    if (!playing) {
+      hideCutin();
+      return;
+    }
+    showCutin(cutinKeyFor(state));
+  }
+
+  function syncAtmosphere(state) {
+    syncSceneZoom(state);
+    syncChoiceTension(state);
+    syncCutin(state);
+  }
+
   function renderAll(state) {
     renderRunLabel(state);
     renderPolicy(state);
@@ -1413,6 +1584,7 @@
     renderBio(state);
     renderNotice(state);
     renderScene(state);
+    syncAtmosphere(state);
     var mapModal = byId("map-modal");
     if (mapModal && !mapModal.hidden) renderMap();
     if (state && state.notices && state.notices.length) {
