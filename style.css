@@ -1231,15 +1231,23 @@ body.is-front #gate-step {
 .bio-kicker,
 .bio-place {
   margin: 0 0 8px;
-  color: var(--gold);
+  color: var(--gold-dim);
   letter-spacing: 0.08em;
 }
 
 .bio-card p { line-height: 1.7; }
 
-.bio-card.is-death {
+#bio-modal .bio-card h2 { color: var(--gold); }
+
+#bio-modal #bio-bg,
+#bio-modal #bio-trait { color: var(--paper); }
+
+#bio-modal .bio-card.is-death {
   border-color: #9c3428;
-  box-shadow: 0 0 0 3px rgba(156, 52, 40, 0.45);
+  box-shadow:
+    0 0 0 3px rgba(156, 52, 40, 0.45),
+    inset 0 0 0 3px #16110c,
+    inset 0 0 0 4px rgba(230, 201, 138, 0.65);
 }
 
 .bio-kicker.is-death { color: #e7b2a4; }
@@ -1249,14 +1257,11 @@ body.is-front #gate-step {
   justify-content: center;
 }
 
-/* 提示通告同入章共用一張絲絹暗金紙：淡墨暈、雙線、四角短金。零新圖。 */
-#notice-modal .notice-card {
-  position: relative;
-  width: min(22rem, 100%);
-  margin: 0;
+/* 提示通告、入章、人物簡介共用一張絲絹暗金紙：淡墨暈、雙線、四角短金。零新圖。 */
+#notice-modal .notice-card,
+#bio-modal .bio-card {
   border: 1px solid #b8925a;
   border-radius: 18px;
-  text-align: center;
   box-shadow:
     inset 0 0 0 3px #16110c,
     inset 0 0 0 4px rgba(230, 201, 138, 0.65);
@@ -1293,6 +1298,13 @@ body.is-front #gate-step {
     left 8px bottom 8px, left 8px bottom 8px,
     right 8px bottom 8px, right 8px bottom 8px,
     0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+#notice-modal .notice-card {
+  position: relative;
+  width: min(22rem, 100%);
+  margin: 0;
+  text-align: center;
 }
 
 .notice-card { text-align: center; }
