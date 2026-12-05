@@ -74,6 +74,25 @@
   var endingHoldUntil = 0;
   var chapterToken = 0;
   var chapterArmed = false;
+  /* 側邊水墨圓像只認現成縮圖。主標對得上人名先落圓像；無檔或主標唔係人，通告就純文字置中。 */
+  var NOTICE_THUMBS = {
+    "阿海": ["webp"],
+    "龐統": ["webp"],
+    "劉備": ["webp", "jpg"],
+    "司馬徽": ["webp"],
+    "周倉": ["webp"],
+    "張遼": ["webp"],
+    "張飛": ["webp"],
+    "徐庶": ["webp"],
+    "徐晃": ["webp"],
+    "李鐵": ["webp"],
+    "沙摩柯": ["webp"],
+    "法正": ["webp"],
+    "胡三": ["webp"],
+    "諸葛亮": ["webp"],
+    "趙雲": ["webp"],
+    "關羽": ["webp"]
+  };
   var sceneKeyShown = "";
   var sceneKeyPending = "";
   var sceneFront = 0;
@@ -962,6 +981,51 @@
     node.hidden = !text;
   }
 
+  /* 章號印取「第」與「章」中間嗰截。第三章得一個「三」；第十章之後先寫成兩字。 */
+  function chapterSealGlyph(title) {
+    var text = title || "";
+    var matched = /^第(.+)章$/.exec(text);
+    if (matched && matched[1]) return matched[1];
+    if (!text) return "";
+    return text.charAt(Math.floor((text.length - 1) / 2));
+  }
+
+  function clearNoticePortrait(card) {
+    var photo = byId("notice-portrait");
+    if (card) card.classList.remove("has-portrait");
+    if (!photo) return;
+    photo.hidden = true;
+    photo.onerror = null;
+    photo.removeAttribute("src");
+    photo.alt = "";
+    photo.removeAttribute("data-name");
+  }
+
+  function paintNoticePortrait(card, name) {
+    var photo = byId("notice-portrait");
+    var exts = name && NOTICE_THUMBS[name];
+    if (!photo || !exts || !exts.length) {
+      clearNoticePortrait(card);
+      return;
+    }
+    if (card) card.classList.add("has-portrait");
+    if (photo.getAttribute("data-name") === name && photo.getAttribute("src") && !photo.hidden) return;
+    photo.alt = "";
+    photo.hidden = false;
+    photo.setAttribute("data-name", name);
+    var step = 0;
+    photo.onerror = function () {
+      if (photo.getAttribute("data-name") !== name) return;
+      step += 1;
+      if (step >= exts.length) {
+        clearNoticePortrait(card);
+        return;
+      }
+      photo.src = encodeURI("assets/portraits/thumbs/" + name + "." + exts[step]);
+    };
+    photo.src = encodeURI("assets/portraits/thumbs/" + name + "." + exts[0]);
+  }
+
   function renderNotice(state) {
     var modal = byId("notice-modal");
     if (!modal) return;
@@ -977,17 +1041,33 @@
     modal.hidden = false;
     var card = modal.querySelector(".notice-card");
     var chapter = note.kind === "chapter";
+    var title = note.title || "";
+    var kicker = note.kicker || "";
     if (card) {
       card.classList.toggle("is-loss", note.kind === "loss");
       card.classList.toggle("is-occupy", note.kind === "occupy" || note.kind === "hold");
       card.classList.toggle("is-chapter", chapter);
     }
     modal.classList.toggle("is-chapter-open", chapter);
-    byId("notice-kicker").textContent = note.kicker || "";
-    byId("notice-title").textContent = note.title || "";
+    var kickerNode = byId("notice-kicker");
+    var showKicker = !chapter && !!kicker && kicker !== title;
+    if (kickerNode) {
+      kickerNode.textContent = showKicker ? kicker : "";
+      kickerNode.hidden = !showKicker;
+    }
+    byId("notice-title").textContent = title;
     paintNoticeLine("notice-epithet", note.epithet);
     paintNoticeLine("notice-epithet-extra", note.epithetExtra);
     byId("notice-body").textContent = note.body || "";
+    var seal = byId("notice-seal");
+    if (seal) {
+      var glyph = chapter ? chapterSealGlyph(title) : "";
+      seal.textContent = glyph;
+      seal.hidden = !glyph;
+      seal.classList.toggle("is-long", glyph.length > 1);
+    }
+    if (chapter) clearNoticePortrait(card);
+    else paintNoticePortrait(card, title);
     var button = byId("dismiss-notice");
     if (chapter) {
       if (!chapterArmed) {
